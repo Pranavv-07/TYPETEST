@@ -62,7 +62,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
   onOpenAcademy,
   onOpenVerification
 }) => {
-  const { currentUser, classes, tests, submissions, certificates } = useApp();
+  const { currentUser, classes, students, tests, submissions, certificates } = useApp();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'achievements' | 'biometrics' | 'assigned' | 'leaderboard' | 'history' | 'certificates'>(initialTab || 'dashboard');
   const [assignedSubFilter, setAssignedSubFilter] = useState<'all' | 'active' | 'upcoming' | 'completed' | 'expired'>('all');
   const [selectedCertificate, setSelectedCertificate] = useState<StudentCertificate | null>(null);
@@ -75,8 +75,32 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
     }
   }, [initialTab]);
 
-  // Enrolled class
-  const studentClass = classes.find(c => c.id === currentUser?.classId) || classes[0];
+  // Resolve live student record so class assignment updates made after login take effect immediately
+  const liveStudent = useMemo(() => {
+    if (!currentUser || currentUser.role !== 'student') return null;
+    const rollUpper = (currentUser.rollNo || currentUser.username || '').trim().toUpperCase();
+    return (students || []).find(
+      s =>
+        s &&
+        (s.id === currentUser.id ||
+          (rollUpper && s.rollNo && s.rollNo.trim().toUpperCase() === rollUpper))
+    ) || null;
+  }, [students, currentUser]);
+
+  const effectiveClassId = liveStudent?.classId || currentUser?.classId || '';
+
+  // Enrolled class (match by classId or studentIds roster membership without misassigning unrelated classes)
+  const studentClass = useMemo(() => {
+    if (!classes || classes.length === 0) return undefined;
+    const targetIds = new Set(
+      [currentUser?.id, liveStudent?.id].filter(Boolean) as string[]
+    );
+    return classes.find(
+      c =>
+        (effectiveClassId && c.id === effectiveClassId) ||
+        (Array.isArray(c.studentIds) && c.studentIds.some(sid => targetIds.has(sid)))
+    );
+  }, [classes, effectiveClassId, currentUser?.id, liveStudent?.id]);
 
   // Academy assignments state and cloud synchronization
   const [academyAssignmentsList, setAcademyAssignmentsList] = useState(() => getAcademyAssignments());
@@ -101,7 +125,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
   const activeAcademyAssignments = useMemo(() => {
     const list = (academyAssignmentsList || []).filter(a => a && (a.status === 'active' || !a.status));
     if (!currentUser) return list;
-    const studentClassId = currentUser.classId || '';
+    const studentClassId = effectiveClassId;
     return list.filter(a => {
       if (!a) return false;
       const assignClass = (a.classId || '').trim().toLowerCase();
@@ -114,16 +138,27 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
         assignClassName.includes('all');
       return isGlobal || (studentClassId && a.classId === studentClassId) || (currentUser.id && a.classId === currentUser.id);
     });
-  }, [academyAssignmentsList, currentUser]);
+  }, [academyAssignmentsList, currentUser, effectiveClassId]);
 
   // Current time for availability checking
   const getServerDate = useServerTime();
   const now = getServerDate();
 
   // Filter assigned tests:
-  // Strictly tests assigned to this student specifically OR their enrolled class OR all classes
+  // Tests assigned to this student specifically OR their enrolled class OR all classes
   const visibleAssignedTests = useMemo(() => {
     if (!tests || !Array.isArray(tests)) return [];
+
+    const studentIdCandidates = new Set(
+      [currentUser?.id, liveStudent?.id].filter(Boolean) as string[]
+    );
+    const studentRollUpper = (liveStudent?.rollNo || currentUser?.rollNo || currentUser?.username || '')
+      .trim()
+      .toUpperCase();
+    const classIdCandidates = new Set(
+      [effectiveClassId, studentClass?.id].filter(Boolean).map(v => v!.trim())
+    );
+    const studentClassNameLower = (studentClass?.name || '').trim().toLowerCase();
 
     return tests.filter(t => {
       if (!t) return false;
@@ -134,19 +169,33 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
         return true;
       }
 
-      if (Array.isArray(t.assignedStudentIds) && currentUser.id && t.assignedStudentIds.includes(currentUser.id)) {
-        return true;
+      if (Array.isArray(t.assignedStudentIds) && t.assignedStudentIds.length > 0) {
+        const matchedStudent = t.assignedStudentIds.some(sid => {
+          const clean = (sid || '').trim();
+          return (
+            studentIdCandidates.has(clean) ||
+            (studentRollUpper && clean.toUpperCase() === studentRollUpper)
+          );
+        });
+        if (matchedStudent) return true;
       }
 
       if (Array.isArray(t.assignedClassIds) && t.assignedClassIds.length > 0) {
-        if (t.assignedClassIds.includes('all')) return true;
-        if (currentUser.classId && t.assignedClassIds.includes(currentUser.classId)) return true;
-        if (studentClass && t.assignedClassIds.includes(studentClass.id)) return true;
+        const matchedClass = t.assignedClassIds.some(cid => {
+          const clean = (cid || '').trim();
+          if (!clean) return false;
+          const lower = clean.toLowerCase();
+          if (lower === 'all' || lower === '*') return true;
+          if (classIdCandidates.has(clean)) return true;
+          if (studentClassNameLower && lower === studentClassNameLower) return true;
+          return false;
+        });
+        if (matchedClass) return true;
       }
 
       return false;
     });
-  }, [tests, currentUser, studentClass]);
+  }, [tests, currentUser, liveStudent, effectiveClassId, studentClass]);
 
   // Filter submissions by this student
   const studentSubmissions = useMemo(() => {

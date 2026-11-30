@@ -167,11 +167,12 @@ const withAuthTimeout = <T,>(promise: PromiseLike<T>, ms = 10000): Promise<T> =>
   ]);
 };
 
-const verifyStoredPassword = async (
+export const verifyStoredPassword = async (
   rawInput: string,
   trimmedInput: string,
   storedHash?: string | null,
-  nullHashFallbacks: string[] = []
+  nullHashFallbacks: string[] = [],
+  caseInsensitiveValues: string[] = []
 ): Promise<boolean> => {
   const hash = (storedHash ?? '').trim();
   if (hash) {
@@ -184,7 +185,22 @@ const verifyStoredPassword = async (
       }
       return false;
     }
-    return trimmedInput === hash || (rawInput !== trimmedInput && rawInput === hash);
+
+    if (trimmedInput === hash || (rawInput !== trimmedInput && rawInput === hash)) {
+      return true;
+    }
+
+    // For auto-assigned default roll-number passwords (e.g. stored as "26B11CS005"),
+    // allow case-insensitive match when user types "26b11cs005".
+    const upperHash = hash.toUpperCase();
+    if (
+      caseInsensitiveValues.some(val => val && val.trim().toUpperCase() === upperHash) &&
+      trimmedInput.toUpperCase() === upperHash
+    ) {
+      return true;
+    }
+
+    return false;
   }
 
   // Only allow default credentials when password_hash in DB is null/empty
@@ -192,6 +208,60 @@ const verifyStoredPassword = async (
     fb => fb && (trimmedInput === fb || trimmedInput.toUpperCase() === fb.toUpperCase())
   );
 };
+
+async function queryAuthRowsWithFallback(
+  table: 'admins' | 'trainers' | 'students',
+  trimmedId: string,
+  columns: string[]
+): Promise<{ data: any[] | null; error: any }> {
+  const quotedId = escapePostgrestLiteral(trimmedId);
+  const orExpr = columns.map(col => `${col}.ilike.${quotedId}`).join(',');
+  const primary = await supabase
+    .from(table)
+    .select('*')
+    .or(orExpr)
+    .limit(10);
+
+  if (!primary.error) {
+    return { data: primary.data || [], error: null };
+  }
+
+  console.warn(`Supabase ${table} primary .or() query failed (${primary.error.message}), retrying per-column fallback`);
+
+  const mergedRows: any[] = [];
+  const seenIds = new Set<string>();
+  let anySuccess = false;
+  let lastError: any = primary.error;
+
+  for (const col of columns) {
+    try {
+      const res = await supabase
+        .from(table)
+        .select('*')
+        .ilike(col, trimmedId)
+        .limit(10);
+      if (!res.error) {
+        anySuccess = true;
+        for (const row of res.data || []) {
+          const rowKey = String(row.id || row.roll_number || row.username || Math.random());
+          if (!seenIds.has(rowKey)) {
+            seenIds.add(rowKey);
+            mergedRows.push(row);
+          }
+        }
+      } else {
+        lastError = res.error;
+      }
+    } catch (err) {
+      lastError = err;
+    }
+  }
+
+  if (anySuccess) {
+    return { data: mergedRows, error: null };
+  }
+  return { data: null, error: lastError };
+}
 
 export async function authenticateWithDatabase(
   identifier: string,
@@ -207,28 +277,14 @@ export async function authenticateWithDatabase(
   let dbReached = false;
   let blockedStatusMessage: string | null = null;
 
-  // If Supabase is connected, query central tables in parallel with timeout protection
+  // If Supabase is connected, query central tables in parallel with timeout & column-fallback protection
   if (isSupabaseConfigured()) {
     try {
-      const quotedId = escapePostgrestLiteral(trimmedId);
-
       const [adminRes, trainerRes, studentRes] = await withAuthTimeout(
         Promise.allSettled([
-          supabase
-            .from('admins')
-            .select('*')
-            .or(`username.ilike.${quotedId},email.ilike.${quotedId}`)
-            .limit(10),
-          supabase
-            .from('trainers')
-            .select('*')
-            .or(`username.ilike.${quotedId},email.ilike.${quotedId}`)
-            .limit(10),
-          supabase
-            .from('students')
-            .select('*')
-            .or(`roll_number.ilike.${quotedId},email.ilike.${quotedId},username.ilike.${quotedId}`)
-            .limit(10)
+          queryAuthRowsWithFallback('admins', trimmedId, ['username', 'email']),
+          queryAuthRowsWithFallback('trainers', trimmedId, ['username', 'email']),
+          queryAuthRowsWithFallback('students', trimmedId, ['roll_number', 'email', 'username'])
         ]),
         10000
       );
@@ -240,8 +296,8 @@ export async function authenticateWithDatabase(
         for (const adminData of adminsList) {
           const valid = await verifyStoredPassword(pass, trimmedPass, adminData.password_hash, ['admin123', 'admin@123']);
           if (valid) {
-            if (adminData.status !== 'active') {
-              blockedStatusMessage = `Your administrator account is currently ${adminData.status || 'inactive'}. Please contact your Super Admin.`;
+            if (adminData.status && adminData.status !== 'active') {
+              blockedStatusMessage = `Your administrator account is currently ${adminData.status}. Please contact your Super Admin.`;
               continue;
             }
             return {
@@ -266,8 +322,8 @@ export async function authenticateWithDatabase(
         for (const trainerData of trainersList) {
           const valid = await verifyStoredPassword(pass, trimmedPass, trainerData.password_hash, ['trainer@123']);
           if (valid) {
-            if (trainerData.status !== 'active') {
-              blockedStatusMessage = `Your trainer account is currently ${trainerData.status || 'inactive'}. Please contact your Organization Administrator.`;
+            if (trainerData.status && trainerData.status !== 'active') {
+              blockedStatusMessage = `Your trainer account is currently ${trainerData.status}. Please contact your Organization Administrator.`;
               continue;
             }
             return {
@@ -297,7 +353,8 @@ export async function authenticateWithDatabase(
               pass,
               trimmedPass,
               studentData.password_hash,
-              rollUpper ? [rollUpper, '1234'] : ['1234']
+              rollUpper ? [rollUpper, '1234'] : ['1234'],
+              rollUpper ? [rollUpper] : []
             );
 
             if (isStudentPasswordValid) {
@@ -323,7 +380,7 @@ export async function authenticateWithDatabase(
 
           if (!blockedStatusMessage && studentsList.length > 0) {
             const nonActiveStudent = studentsList.find(s => s.status && s.status !== 'active');
-            if (nonActiveStudent && studentsList.every(s => s.status !== 'active')) {
+            if (nonActiveStudent && studentsList.every(s => s.status && s.status !== 'active')) {
               blockedStatusMessage = `Your student account is currently ${nonActiveStudent.status}. Please contact your Organization Administrator.`;
             }
           }
@@ -398,11 +455,14 @@ export async function authenticateWithDatabase(
       (s.username && s.username.toLowerCase() === lowerId)
   );
   for (const matchedStudent of matchedStudents) {
-    const fallbackPass = matchedStudent.password || matchedStudent.rollNo;
-    if (
-      (fallbackPass && trimmedPass === fallbackPass) ||
-      (!matchedStudent.password && (trimmedPass === '1234' || trimmedPass.toUpperCase() === matchedStudent.rollNo.toUpperCase()))
-    ) {
+    const rollUpper = (matchedStudent.rollNo || '').trim().toUpperCase();
+    const fallbackPass = (matchedStudent.password || matchedStudent.rollNo || '').trim();
+    const isDefaultRollPass = Boolean(rollUpper && fallbackPass.toUpperCase() === rollUpper);
+    const isMemoryPassValid =
+      (fallbackPass && (trimmedPass === fallbackPass || (isDefaultRollPass && trimmedPass.toUpperCase() === rollUpper))) ||
+      (!matchedStudent.password && (trimmedPass === '1234' || (rollUpper && trimmedPass.toUpperCase() === rollUpper)));
+
+    if (isMemoryPassValid) {
       if (matchedStudent.status === 'inactive' || matchedStudent.status === 'suspended') {
         return { success: false, message: `Your student account is currently ${matchedStudent.status}. Please contact your Organization Administrator.` };
       }
@@ -423,11 +483,13 @@ export async function authenticateWithDatabase(
             if (dbRow.status && dbRow.status !== 'active') {
               return { success: false, message: `Your student account is currently ${dbRow.status}. Please contact your Organization Administrator.` };
             }
+            const dbRollUpper = (dbRow.roll_number || matchedStudent.rollNo || '').trim().toUpperCase();
             const dbPassOk = await verifyStoredPassword(
               pass,
               trimmedPass,
               dbRow.password_hash,
-              [dbRow.roll_number || matchedStudent.rollNo, '1234']
+              dbRollUpper ? [dbRollUpper, '1234'] : ['1234'],
+              dbRollUpper ? [dbRollUpper] : []
             );
             if (!dbPassOk) {
               continue;
@@ -1233,9 +1295,33 @@ export async function deleteClass(id: string): Promise<void> {
 export async function fetchStudents(): Promise<Student[]> {
   if (isSupabaseConfigured()) {
     try {
-      const { data, error } = await supabase.from('students').select('*').order('roll_number');
-      if (!error && data) {
-        return data.map(s => ({
+      const pageSize = 1000;
+      let offset = 0;
+      const allRows: any[] = [];
+
+      while (true) {
+        const { data, error } = await supabase
+          .from('students')
+          .select('*')
+          .order('roll_number')
+          .range(offset, offset + pageSize - 1);
+
+        if (error) {
+          console.error('Supabase fetchStudents error:', error);
+          break;
+        }
+        if (!data || data.length === 0) {
+          break;
+        }
+        allRows.push(...data);
+        if (data.length < pageSize) {
+          break;
+        }
+        offset += pageSize;
+      }
+
+      if (allRows.length > 0 || offset === 0) {
+        return allRows.map(s => ({
           id: s.id,
           rollNo: s.roll_number,
           name: s.name,
@@ -1260,23 +1346,25 @@ export async function fetchStudents(): Promise<Student[]> {
 }
 
 export async function createStudent(studentData: Omit<Student, 'id' | 'createdAt'>): Promise<Student> {
-  const defaultPassword = studentData.password?.trim() || studentData.rollNo.toUpperCase().trim();
+  const rollUpper = studentData.rollNo.toUpperCase().trim();
+  const defaultPassword = studentData.password?.trim() || rollUpper;
   const newStudent: Student = {
     ...studentData,
+    rollNo: rollUpper,
     password: defaultPassword,
     id: `std-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
     createdAt: new Date().toISOString(),
-    avatarUrl: getStudentPhotoUrl(studentData.rollNo)
+    avatarUrl: getStudentPhotoUrl(rollUpper)
   };
 
   if (isSupabaseConfigured()) {
     try {
-      let classIdToUse = (studentData.classId && isValidUUID(studentData.classId)) ? studentData.classId : null;
-      let batchIdToUse = (studentData.batchId && isValidUUID(studentData.batchId)) ? studentData.batchId : null;
-      let deptIdToUse = (studentData.departmentId && isValidUUID(studentData.departmentId)) ? studentData.departmentId : null;
+      const classIdToUse = (studentData.classId && isValidUUID(studentData.classId)) ? studentData.classId : null;
+      const batchIdToUse = (studentData.batchId && isValidUUID(studentData.batchId)) ? studentData.batchId : null;
+      const deptIdToUse = (studentData.departmentId && isValidUUID(studentData.departmentId)) ? studentData.departmentId : null;
 
       const studentPayload: any = {
-        roll_number: studentData.rollNo.toUpperCase().trim(),
+        roll_number: rollUpper,
         name: studentData.name.trim(),
         email: studentData.email?.trim() || null,
         phone: studentData.phone?.trim() || null,
@@ -1284,11 +1372,19 @@ export async function createStudent(studentData: Omit<Student, 'id' | 'createdAt
         batch_id: batchIdToUse,
         department_id: deptIdToUse,
         password_hash: defaultPassword,
-        username: studentData.rollNo.toUpperCase().trim(),
+        username: rollUpper,
         status: studentData.status || 'active'
       };
 
       let { data, error } = await supabase.from('students').insert([studentPayload]).select().single();
+
+      // If username column is absent on legacy schemas, strip username and retry
+      if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('username'))) {
+        delete studentPayload.username;
+        const retryNoUsername = await supabase.from('students').insert([studentPayload]).select().single();
+        data = retryNoUsername.data;
+        error = retryNoUsername.error;
+      }
 
       // If foreign key constraint failed on class, batch, or department, retry without FK links
       if (error && error.code === '23503') {
@@ -1307,7 +1403,7 @@ export async function createStudent(studentData: Omit<Student, 'id' | 'createdAt
           throw new Error('Database tables are missing in Supabase. Please execute the setup SQL script in your Supabase SQL Editor before creating student accounts.');
         }
         if (error.code === '23505' || error.message?.includes('duplicate key') || error.message?.includes('unique constraint')) {
-          throw new Error(`A student with Roll Number "${studentData.rollNo.toUpperCase().trim()}" already exists.`);
+          throw new Error(`A student with Roll Number "${rollUpper}" already exists.`);
         }
         if (error.code === '22P02') {
           throw new Error(`Invalid data format for student with Roll Number "${studentData.rollNo}".`);
@@ -1327,9 +1423,11 @@ export async function createStudent(studentData: Omit<Student, 'id' | 'createdAt
           batchId: data.batch_id,
           departmentId: data.department_id,
           status: data.status,
-          createdAt: data.created_at
+          createdAt: data.created_at,
+          avatarUrl: getStudentPhotoUrl(data.roll_number)
         };
-        memoryStudents.push(persisted);
+        memoryStudents = [persisted, ...memoryStudents.filter(s => s.rollNo?.toUpperCase() !== persisted.rollNo?.toUpperCase())];
+        saveMemoryStudents(memoryStudents);
         return persisted;
       }
     } catch (e) {
@@ -1418,6 +1516,7 @@ export async function bulkImportStudents(
     name: string;
     email?: string;
     phone?: string;
+    password?: string;
     classId?: string;
     batchId?: string;
     departmentId?: string;
@@ -1431,14 +1530,22 @@ export async function bulkImportStudents(
     errors: []
   };
 
-  let existingRolls = new Set(memoryStudents.map(s => s.rollNo.toUpperCase()));
+  const existingRolls = new Set(memoryStudents.map(s => s.rollNo.toUpperCase()));
   if (isSupabaseConfigured()) {
     try {
-      const { data: dbStudents } = await supabase.from('students').select('roll_number');
-      if (dbStudents) {
+      let offset = 0;
+      const pageSize = 1000;
+      while (true) {
+        const { data: dbStudents, error } = await supabase
+          .from('students')
+          .select('roll_number')
+          .range(offset, offset + pageSize - 1);
+        if (error || !dbStudents || dbStudents.length === 0) break;
         dbStudents.forEach(s => {
           if (s.roll_number) existingRolls.add(s.roll_number.toUpperCase().trim());
         });
+        if (dbStudents.length < pageSize) break;
+        offset += pageSize;
       }
     } catch (e) {
       console.warn('Could not check existing students in Supabase before bulk import:', e);
@@ -1467,6 +1574,7 @@ export async function bulkImportStudents(
       name,
       email: r.email?.trim(),
       phone: r.phone?.trim(),
+      password: r.password?.trim() || undefined,
       classId: r.classId,
       batchId: r.batchId,
       departmentId: r.departmentId,
@@ -1686,35 +1794,145 @@ export async function purgePracticeModeTests(): Promise<{ deleted: number }> {
   return { deleted: totalDeleted };
 }
 
+const TEST_ASSIGNMENTS_CACHE_KEY = 'typetest_test_assignments_cache_v1';
+
+type AssignmentCacheEntry = {
+  classIds: string[];
+  studentIds: string[];
+};
+
+const loadTestAssignmentsCache = (): Record<string, AssignmentCacheEntry> => {
+  try {
+    const raw = localStorage.getItem(TEST_ASSIGNMENTS_CACHE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') return parsed;
+    }
+  } catch {}
+  return {};
+};
+
+const saveTestAssignmentCacheEntry = (testId: string, classIds: string[], studentIds: string[] = []) => {
+  try {
+    const current = loadTestAssignmentsCache();
+    current[testId] = {
+      classIds: Array.from(new Set(classIds)),
+      studentIds: Array.from(new Set(studentIds))
+    };
+    localStorage.setItem(TEST_ASSIGNMENTS_CACHE_KEY, JSON.stringify(current));
+  } catch {}
+};
+
+const resolveClassUuidsForAssignment = async (classIds: string[]): Promise<string[]> => {
+  const clean = Array.from(new Set((classIds || []).map(id => (id || '').trim()).filter(Boolean)));
+  if (clean.some(id => id.toLowerCase() === 'all')) {
+    const validFromMemory = memoryClasses.map(c => c.id).filter(isValidUUID);
+    if (isSupabaseConfigured()) {
+      try {
+        const { data, error } = await supabase.from('classes').select('id');
+        if (!error && data && data.length > 0) {
+          return Array.from(new Set(data.map((c: any) => c.id).filter(isValidUUID)));
+        }
+      } catch {}
+    }
+    return validFromMemory;
+  }
+  return clean.filter(isValidUUID);
+};
+
+const isRealTestContent = (title?: string, content?: string): boolean => {
+  if (!title || !content) return false;
+  const c = content.trim();
+  if (c === '' || c === 'PRACTICE_MODE' || c.includes('PRACTICE_MODE') || c === 'Practice') return false;
+  return true;
+};
+
 export async function fetchTests(): Promise<TypingTest[]> {
   let fetched: TypingTest[] = [];
+  let supabaseQuerySucceeded = false;
+  const assignmentsCache = loadTestAssignmentsCache();
+
   if (isSupabaseConfigured()) {
     try {
-      const { data, error } = await supabase
+      let rows: any[] | null = null;
+      let queryError: any = null;
+
+      const embeddedRes = await supabase
         .from('tests')
         .select('*, test_assignments(class_id, student_id)')
         .neq('content', 'PRACTICE_MODE')
         .not('content', 'eq', 'Practice')
         .order('created_at', { ascending: false });
 
-      if (!error && data) {
-        fetched = data
-          .filter(t => {
-            if (!t || !t.title || !t.content) return false;
-            const c = t.content.trim();
-            if (c === '' || c === 'PRACTICE_MODE' || c.includes('PRACTICE_MODE') || c === 'Practice') return false;
-            if (t.title.toLowerCase().startsWith('practice')) return false;
-            return true;
-          })
+      if (!embeddedRes.error && embeddedRes.data) {
+        rows = embeddedRes.data;
+        supabaseQuerySucceeded = true;
+      } else {
+        queryError = embeddedRes.error;
+        console.warn('Supabase embedded tests+test_assignments query failed, retrying separately:', queryError?.message);
+        const plainTestsRes = await supabase
+          .from('tests')
+          .select('*')
+          .neq('content', 'PRACTICE_MODE')
+          .not('content', 'eq', 'Practice')
+          .order('created_at', { ascending: false });
+
+        if (!plainTestsRes.error && plainTestsRes.data) {
+          rows = plainTestsRes.data;
+          supabaseQuerySucceeded = true;
+        }
+      }
+
+      // Fetch direct test_assignments as a backup/merge in case embedded join returned empty
+      const directAssignmentsMap = new Map<string, { classIds: Set<string>; studentIds: Set<string> }>();
+      try {
+        const { data: assignRows, error: assignErr } = await supabase
+          .from('test_assignments')
+          .select('test_id, class_id, student_id');
+        if (!assignErr && Array.isArray(assignRows)) {
+          for (const row of assignRows) {
+            if (!row?.test_id) continue;
+            if (!directAssignmentsMap.has(row.test_id)) {
+              directAssignmentsMap.set(row.test_id, { classIds: new Set(), studentIds: new Set() });
+            }
+            const bucket = directAssignmentsMap.get(row.test_id)!;
+            if (row.class_id) bucket.classIds.add(row.class_id);
+            if (row.student_id) bucket.studentIds.add(row.student_id);
+          }
+        } else if (assignErr) {
+          console.warn('Supabase test_assignments read error (check RLS policy):', assignErr.message);
+        }
+      } catch (assignFetchErr) {
+        console.warn('Supabase test_assignments fetch failed:', assignFetchErr);
+      }
+
+      if (rows) {
+        fetched = rows
+          .filter(t => t && isRealTestContent(t.title, t.content))
           .map(t => {
-            const classIds: string[] = [];
-            const studentIds: string[] = [];
-            if (t.test_assignments) {
+            const classIdsSet = new Set<string>();
+            const studentIdsSet = new Set<string>();
+
+            if (Array.isArray(t.test_assignments)) {
               t.test_assignments.forEach((ta: any) => {
-                if (ta.class_id) classIds.push(ta.class_id);
-                if (ta.student_id) studentIds.push(ta.student_id);
+                if (ta.class_id) classIdsSet.add(ta.class_id);
+                if (ta.student_id) studentIdsSet.add(ta.student_id);
               });
             }
+
+            const directBucket = directAssignmentsMap.get(t.id);
+            if (directBucket) {
+              directBucket.classIds.forEach(cId => classIdsSet.add(cId));
+              directBucket.studentIds.forEach(sId => studentIdsSet.add(sId));
+            }
+
+            // If Supabase test_assignments returned empty (e.g. RLS blocking anon read on test_assignments),
+            // preserve any assignments saved locally in this browser.
+            if (classIdsSet.size === 0 && studentIdsSet.size === 0 && assignmentsCache[t.id]) {
+              assignmentsCache[t.id].classIds.forEach(cId => classIdsSet.add(cId));
+              assignmentsCache[t.id].studentIds.forEach(sId => studentIdsSet.add(sId));
+            }
+
             return {
               id: t.id,
               title: t.title,
@@ -1724,8 +1942,8 @@ export async function fetchTests(): Promise<TypingTest[]> {
               content: t.content,
               timeLimit: t.time_limit_seconds,
               minAccuracy: Number(t.min_accuracy),
-              assignedClassIds: classIds,
-              assignedStudentIds: studentIds,
+              assignedClassIds: Array.from(classIdsSet),
+              assignedStudentIds: Array.from(studentIdsSet),
               isCustomAssignment: !t.is_prebuilt,
               startAt: t.start_time,
               endAt: t.end_time,
@@ -1742,14 +1960,40 @@ export async function fetchTests(): Promise<TypingTest[]> {
     }
   }
 
-  const baseTests = fetched.length > 0 ? fetched : memoryTests;
-  return baseTests.filter(t => {
-    if (!t || !t.title || !t.content) return false;
-    const c = t.content.trim();
-    if (c === '' || c === 'PRACTICE_MODE' || c.includes('PRACTICE_MODE') || c === 'Practice') return false;
-    if (t.title.toLowerCase().startsWith('practice')) return false;
-    return true;
-  });
+  if (supabaseQuerySucceeded) {
+    // Include any session-created fallback tests not yet in Supabase (excluding static INITIAL_TESTS)
+    const initialIds = new Set(INITIAL_TESTS.map(t => t.id));
+    const merged = [...fetched];
+    for (const mem of memoryTests) {
+      if (
+        mem &&
+        !initialIds.has(mem.id) &&
+        !merged.some(m => m.id === mem.id) &&
+        isRealTestContent(mem.title, mem.content)
+      ) {
+        merged.push(mem);
+      }
+    }
+    return merged;
+  }
+
+  return memoryTests
+    .filter(t => t && isRealTestContent(t.title, t.content))
+    .map(t => {
+      const cached = assignmentsCache[t.id];
+      if (
+        cached &&
+        (!t.assignedClassIds || t.assignedClassIds.length === 0) &&
+        (!t.assignedStudentIds || t.assignedStudentIds.length === 0)
+      ) {
+        return {
+          ...t,
+          assignedClassIds: cached.classIds,
+          assignedStudentIds: cached.studentIds
+        };
+      }
+      return t;
+    });
 }
 
 export async function createTest(testData: Omit<TypingTest, 'id' | 'isPrebuilt'>): Promise<TypingTest> {
@@ -1780,24 +2024,41 @@ export async function createTest(testData: Omit<TypingTest, 'id' | 'isPrebuilt'>
         status: testData.status || 'active'
       }]).select().single();
 
+      if (error) {
+        console.error('Supabase createTest insert error (check tests RLS policy):', error.message);
+      }
+
       if (!error && data) {
-        // Create assignments in Supabase
-        if (testData.assignedClassIds?.length > 0) {
-          const assigns = testData.assignedClassIds.map(cId => ({
+        const requestedClassIds = testData.assignedClassIds || [];
+        const requestedStudentIds = testData.assignedStudentIds || [];
+        const validClassUuids = await resolveClassUuidsForAssignment(requestedClassIds);
+        const validStudentUuids = requestedStudentIds.filter(isValidUUID);
+
+        if (validClassUuids.length > 0) {
+          const assigns = validClassUuids.map(cId => ({
             test_id: data.id,
             class_id: cId
           }));
-          await supabase.from('test_assignments').insert(assigns);
+          const { error: assignErr } = await supabase.from('test_assignments').insert(assigns);
+          if (assignErr) {
+            console.error('Supabase test_assignments class insert error:', assignErr.message);
+          }
         }
-        if (testData.assignedStudentIds?.length > 0) {
-          const studentAssigns = testData.assignedStudentIds.map(sId => ({
+        if (validStudentUuids.length > 0) {
+          const studentAssigns = validStudentUuids.map(sId => ({
             test_id: data.id,
             student_id: sId
           }));
-          await supabase.from('test_assignments').insert(studentAssigns);
+          const { error: stuAssignErr } = await supabase.from('test_assignments').insert(studentAssigns);
+          if (stuAssignErr) {
+            console.error('Supabase test_assignments student insert error:', stuAssignErr.message);
+          }
         }
 
-        return {
+        const effectiveClassIds = validClassUuids.length > 0 ? validClassUuids : requestedClassIds;
+        saveTestAssignmentCacheEntry(data.id, effectiveClassIds, requestedStudentIds);
+
+        const persisted: TypingTest = {
           id: data.id,
           title: data.title,
           description: data.description,
@@ -1806,8 +2067,8 @@ export async function createTest(testData: Omit<TypingTest, 'id' | 'isPrebuilt'>
           content: data.content,
           timeLimit: data.time_limit_seconds,
           minAccuracy: Number(data.min_accuracy),
-          assignedClassIds: testData.assignedClassIds || [],
-          assignedStudentIds: testData.assignedStudentIds || [],
+          assignedClassIds: effectiveClassIds,
+          assignedStudentIds: requestedStudentIds,
           isCustomAssignment: true,
           startAt: data.start_time,
           endAt: data.end_time,
@@ -1817,38 +2078,94 @@ export async function createTest(testData: Omit<TypingTest, 'id' | 'isPrebuilt'>
           status: data.status,
           createdAt: data.created_at
         };
+        memoryTests = [persisted, ...memoryTests.filter(t => t.id !== newTest.id && t.id !== persisted.id)];
+        return persisted;
       }
     } catch (e) {
       console.error(e);
     }
   }
+
+  saveTestAssignmentCacheEntry(newTest.id, newTest.assignedClassIds || [], newTest.assignedStudentIds || []);
   return newTest;
 }
 
 export async function updateTest(id: string, updates: Partial<TypingTest>): Promise<void> {
   memoryTests = memoryTests.map(t => t.id === id ? { ...t, ...updates } : t);
-  if (isSupabaseConfigured()) {
+  const currentMem = memoryTests.find(t => t.id === id);
+  if (updates.assignedClassIds !== undefined || updates.assignedStudentIds !== undefined) {
+    saveTestAssignmentCacheEntry(
+      id,
+      updates.assignedClassIds ?? currentMem?.assignedClassIds ?? [],
+      updates.assignedStudentIds ?? currentMem?.assignedStudentIds ?? []
+    );
+  }
+
+  if (isSupabaseConfigured() && isValidUUID(id)) {
     try {
-      await supabase.from('tests').update({
-        ...(updates.title && { title: updates.title }),
-        ...(updates.description !== undefined && { description: updates.description }),
-        ...(updates.content && { content: updates.content }),
-        ...(updates.timeLimit && { time_limit_seconds: updates.timeLimit, duration_minutes: Math.ceil(updates.timeLimit / 60) }),
-        ...(updates.minAccuracy && { min_accuracy: updates.minAccuracy }),
-        ...(updates.startAt !== undefined && { start_time: updates.startAt || null }),
-        ...(updates.endAt !== undefined && { end_time: updates.endAt || null }),
-        ...(updates.status && { status: updates.status }),
+      const testPatch: any = {
         updated_at: new Date().toISOString()
-      }).eq('id', id);
+      };
+      if (updates.title !== undefined) testPatch.title = updates.title;
+      if (updates.description !== undefined) testPatch.description = updates.description;
+      if (updates.content !== undefined) testPatch.content = updates.content;
+      if (updates.timeLimit !== undefined) {
+        testPatch.time_limit_seconds = updates.timeLimit;
+        testPatch.duration_minutes = Math.ceil(updates.timeLimit / 60);
+      }
+      if (updates.minAccuracy !== undefined) testPatch.min_accuracy = updates.minAccuracy;
+      if (updates.startAt !== undefined) testPatch.start_time = updates.startAt || null;
+      if (updates.endAt !== undefined) testPatch.end_time = updates.endAt || null;
+      if (updates.status !== undefined) testPatch.status = updates.status;
+
+      const { error: updateErr } = await supabase.from('tests').update(testPatch).eq('id', id);
+      if (updateErr) {
+        console.error('Supabase tests update error:', updateErr.message);
+      }
 
       if (updates.assignedClassIds !== undefined) {
-        await supabase.from('test_assignments').delete().eq('test_id', id);
-        const assigns = (updates.assignedClassIds || []).map(cId => ({
-          test_id: id,
-          class_id: cId
-        }));
-        if (assigns.length > 0) {
-          await supabase.from('test_assignments').insert(assigns);
+        const { error: delClassErr } = await supabase
+          .from('test_assignments')
+          .delete()
+          .eq('test_id', id)
+          .not('class_id', 'is', null);
+        if (delClassErr) {
+          console.error('Supabase test_assignments delete class error:', delClassErr.message);
+        }
+
+        const validClassUuids = await resolveClassUuidsForAssignment(updates.assignedClassIds || []);
+        if (validClassUuids.length > 0) {
+          const assigns = validClassUuids.map(cId => ({
+            test_id: id,
+            class_id: cId
+          }));
+          const { error: insClassErr } = await supabase.from('test_assignments').insert(assigns);
+          if (insClassErr) {
+            console.error('Supabase test_assignments insert class error:', insClassErr.message);
+          }
+        }
+      }
+
+      if (updates.assignedStudentIds !== undefined) {
+        const { error: delStuErr } = await supabase
+          .from('test_assignments')
+          .delete()
+          .eq('test_id', id)
+          .not('student_id', 'is', null);
+        if (delStuErr) {
+          console.error('Supabase test_assignments delete student error:', delStuErr.message);
+        }
+
+        const validStudentUuids = (updates.assignedStudentIds || []).filter(isValidUUID);
+        if (validStudentUuids.length > 0) {
+          const studentAssigns = validStudentUuids.map(sId => ({
+            test_id: id,
+            student_id: sId
+          }));
+          const { error: insStuErr } = await supabase.from('test_assignments').insert(studentAssigns);
+          if (insStuErr) {
+            console.error('Supabase test_assignments insert student error:', insStuErr.message);
+          }
         }
       }
     } catch (e) {
@@ -1859,7 +2176,7 @@ export async function updateTest(id: string, updates: Partial<TypingTest>): Prom
 
 export async function deleteTest(id: string): Promise<void> {
   memoryTests = memoryTests.filter(t => t.id !== id);
-  if (isSupabaseConfigured()) {
+  if (isSupabaseConfigured() && isValidUUID(id)) {
     try {
       await supabase.from('tests').delete().eq('id', id);
     } catch (e) {

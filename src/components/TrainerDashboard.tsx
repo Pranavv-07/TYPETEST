@@ -155,6 +155,12 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
   const [newClassId, setNewClassId] = useState(classes[0]?.id || '');
   const [newPassword, setNewPassword] = useState('1234');
 
+  React.useEffect(() => {
+    if (!newClassId && classes.length > 0) {
+      setNewClassId(classes[0].id);
+    }
+  }, [classes, newClassId]);
+
   // Excel Bulk Import Modal
   const [showExcelImportModal, setShowExcelImportModal] = useState(false);
 
@@ -168,11 +174,11 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
   const [newClassDesc, setNewClassDesc] = useState('');
 
   // Handle Save to Test Bank
-  const handleSaveToTestBank = (e: React.FormEvent) => {
+  const handleSaveToTestBank = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!testTitle.trim() || !testContent.trim()) return;
 
-    createCustomTest({
+    await createCustomTest({
       title: testTitle.trim(),
       category: testCategory,
       language: testCategory === 'code' ? testLang : 'none',
@@ -194,11 +200,11 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
   };
 
   // Handle Assigning a Saved Test to Batches
-  const handleConfirmAssignTest = (e: React.FormEvent) => {
+  const handleConfirmAssignTest = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!showAssignTestModal) return;
 
-    updateCustomTest(showAssignTestModal.id, {
+    await updateCustomTest(showAssignTestModal.id, {
       assignedClassIds: assignTargetClassIds,
       timeLimit: Number(assignDuration),
       startAt: assignStartAt ? new Date(assignStartAt).toISOString() : undefined,
@@ -213,15 +219,16 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
   };
 
   // Handle Add Single Student
-  const handleAddStudentSubmit = (e: React.FormEvent) => {
+  const handleAddStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newRollNo.trim() || !newName.trim()) return;
 
-    addStudent({
+    const targetClassId = newClassId || classes[0]?.id || undefined;
+    await addStudent({
       rollNo: newRollNo.trim().toUpperCase(),
       name: newName.trim(),
       email: newEmail.trim() || `${newRollNo.trim().toLowerCase()}@aditya.ac.in`,
-      classId: newClassId,
+      classId: targetClassId,
       batch: 'Batch 2024-28',
       status: 'active',
       password: newPassword.trim() || '1234'
@@ -235,11 +242,11 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
   };
 
   // Handle Edit Student
-  const handleEditStudentSubmit = (e: React.FormEvent) => {
+  const handleEditStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingStudent) return;
 
-    updateStudent(editingStudent.id, {
+    await updateStudent(editingStudent.id, {
       rollNo: editingStudent.rollNo,
       name: editingStudent.name,
       email: editingStudent.email,
@@ -1423,9 +1430,24 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
             <form onSubmit={handleConfirmAssignTest} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-2">
-                  Select Target Classes / Sections
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    Select Target Classes / Sections
+                  </label>
+                  {classes.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const allIds = classes.map(c => c.id);
+                        const allSelected = allIds.every(id => assignTargetClassIds.includes(id));
+                        setAssignTargetClassIds(allSelected ? [] : allIds);
+                      }}
+                      className="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
+                    >
+                      {classes.every(c => assignTargetClassIds.includes(c.id)) ? 'Clear All' : 'Select All Classes'}
+                    </button>
+                  )}
+                </div>
                 <div className="space-y-2 max-h-36 overflow-y-auto p-3 bg-slate-950 rounded-2xl border border-slate-800">
                   {classes.map(cls => {
                     const isChecked = assignTargetClassIds.includes(cls.id);
@@ -1562,7 +1584,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">Class Section</label>
                 <select
-                  value={newClassId}
+                  value={newClassId || classes[0]?.id || ''}
                   onChange={e => setNewClassId(e.target.value)}
                   className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:border-emerald-500 font-mono"
                 >

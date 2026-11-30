@@ -454,7 +454,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         .on('postgres_changes', { event: '*', schema: 'public', table: 'violations' }, debouncedFetchViolations);
     }
 
-    channel.on('postgres_changes', { event: '*', schema: 'public', table: 'tests' }, debouncedFetchTests);
+    channel
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tests' }, debouncedFetchTests)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'test_assignments' }, debouncedFetchTests);
 
     channel.subscribe();
 
