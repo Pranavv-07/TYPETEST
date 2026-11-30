@@ -3,7 +3,7 @@ import { useApp } from '../context/AppContext';
 import { Student, Trainer, TypingTest, Department, Batch, ClassRoom, StudentCertificate } from '../types';
 import { ExcelStudentImportModal } from './ExcelStudentImportModal';
 import { CertificateModal } from './CertificateModal';
-import { formatISTDate, formatISTDateTime } from '../utils/dateUtils';
+import { formatISTDate, formatISTDateTime, formatISTTime } from '../utils/dateUtils';
 import { downloadStudentImportTemplate, exportStudentsToExcel } from '../utils/excelUtils';
 import { StudentAvatar } from './StudentAvatar';
 import {
@@ -703,29 +703,32 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                 </span>
                 <span className="text-[10px] font-mono text-slate-400">Top 5</span>
               </h3>
-              {violations.length === 0 ? (
+              {(violations || []).length === 0 ? (
                 <div className="text-center py-6 text-xs text-slate-500">
                   <CheckCircle2 className="w-8 h-8 text-emerald-500/40 mx-auto mb-2" />
                   Zero proctoring violations recorded in active examinations.
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {violations.slice(0, 5).map(v => (
-                    <div
-                      key={v.id}
-                      className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-xs"
-                    >
-                      <div>
-                        <div className="font-bold text-slate-200">{v.studentName || 'Student'} ({v.rollNo || 'Candidate'})</div>
-                        <div className="text-[10px] text-rose-400 font-mono capitalize">
-                          {v.violationType.replace('_', ' ')}
+                  {(violations || []).slice(0, 5).map(v => {
+                    const timestampSource = v.recordedAt || v.timestamp;
+                    return (
+                      <div
+                        key={v.id}
+                        className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <div className="font-bold text-slate-200">{v.studentName || 'Student'} ({v.rollNo || 'Candidate'})</div>
+                          <div className="text-[10px] text-rose-400 font-mono capitalize">
+                            {(v.violationType || 'violation').replace(/_/g, ' ')}
+                          </div>
                         </div>
+                        <span className="text-[10px] text-slate-400 font-mono">
+                          {formatISTTime(timestampSource)}
+                        </span>
                       </div>
-                      <span className="text-[10px] text-slate-400 font-mono">
-                        {v.recordedAt.split('T')[1]?.substring(0, 5) || v.recordedAt.substring(11, 16)}
-                      </span>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -804,8 +807,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {departments.map(dept => {
-              const deptClasses = classes.filter(c => c.departmentId === dept.id);
+            {(departments || []).map(dept => {
+              const deptClasses = (classes || []).filter(c => c.departmentId === dept.id);
               return (
                 <div key={dept.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                   <div className="flex items-start justify-between">
@@ -828,7 +831,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                   </p>
                   <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-mono">
                     <span>{deptClasses.length} Active Classrooms</span>
-                    <span>Created {dept.createdAt}</span>
+                    <span>Created {formatISTDate(dept.createdAt)}</span>
                   </div>
                 </div>
               );
@@ -855,7 +858,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {batches.map(batch => (
+            {(batches || []).map(batch => (
               <div key={batch.id} className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
@@ -872,7 +875,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                   </button>
                 </div>
                 <div className="text-xs text-slate-400">
-                  Academic Timeline: {batch.startYear} – {batch.endYear}
+                  Academic Timeline: {batch.academicYear || batch.batchYear || `${batch.startYear || ''} – ${batch.endYear || ''}`}
                 </div>
               </div>
             ))}
@@ -1317,11 +1320,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                       <td className="p-3 font-semibold">{v.studentName || 'Student'}</td>
                       <td className="p-3">
                         <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px] uppercase font-bold border border-rose-500/30">
-                          {v.violationType}
+                          {v.violationType || 'violation'}
                         </span>
                       </td>
-                      <td className="p-3 font-mono text-slate-500 text-[10px]">{v.attemptId.substring(0, 12)}...</td>
-                      <td className="p-3 font-mono text-slate-400 text-[10px]">{v.recordedAt}</td>
+                      <td className="p-3 font-mono text-slate-500 text-[10px]">
+                        {v.attemptId ? `${String(v.attemptId).substring(0, 12)}...` : '—'}
+                      </td>
+                      <td className="p-3 font-mono text-slate-400 text-[10px]">
+                        {formatISTDateTime(v.recordedAt || v.timestamp)}
+                      </td>
                     </tr>
                   ))
                 )}
@@ -1502,9 +1509,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-slate-200 font-mono">
-                {auditLogs.map(log => (
+                {(auditLogs || []).map(log => (
                   <tr key={log.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="p-3 text-slate-400 text-[10px]">{log.createdAt}</td>
+                    <td className="p-3 text-slate-400 text-[10px]">{formatISTDateTime(log.createdAt)}</td>
                     <td className="p-3 font-bold text-cyan-400">{log.adminName}</td>
                     <td className="p-3">
                       <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-200 text-[10px] border border-slate-700">
@@ -1513,7 +1520,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                     </td>
                     <td className="p-3 capitalize text-slate-300">{log.entityType}</td>
                     <td className="p-3 text-slate-400 text-[10px] font-sans">
-                      {JSON.stringify(log.details)}
+                      {JSON.stringify(log.details || {})}
                     </td>
                   </tr>
                 ))}
@@ -1683,7 +1690,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                 }
               ].map(mod => {
                 const Icon = mod.icon;
-                const config = moduleControls[mod.key];
+                const config = moduleControls?.[mod.key];
                 const isDisabled = isModuleDisabled(mod.key);
 
                 return (

@@ -438,8 +438,9 @@ const MainLayout: React.FC = () => {
       <LoginModal
         isOpen={isLoginModalOpen}
         onClose={() => setIsLoginModalOpen(false)}
-        onSuccess={() => {
+        onSuccess={(role) => {
           setIsLoginModalOpen(false);
+          handleLoginSuccess(role);
         }}
       />
 

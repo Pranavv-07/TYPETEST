@@ -59,7 +59,9 @@ import {
   addMemoryCertificate,
   createCertificateRecord,
   updateCertificateStatusInDatabase,
-  generateUniqueCertificateId
+  generateUniqueCertificateId,
+  isValidUUID,
+  isFallbackAccountId
 } from '../services/supabaseService';
 import { syncAcademyFromCloud } from '../services/academyService';
 import { soundController } from '../utils/audio';
@@ -83,7 +85,7 @@ interface AppContextType {
   isDatabaseConnected: boolean;
   setSoundEnabled: (enabled: boolean) => void;
   refreshData: () => Promise<void>;
-  login: (identifier: string, pass: string) => Promise<{ success: boolean; message?: string }>;
+  login: (identifier: string, pass: string) => Promise<{ success: boolean; user?: User; message?: string }>;
   logout: () => void;
   // Departments
   createDepartment: (dept: Omit<Department, 'id' | 'createdAt'>) => Promise<Department>;
@@ -372,28 +374,43 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   }, [refreshData]);
 
 
-  // Validate session on load
+  // Validate session on load without false logouts on fallback IDs or transient errors
   useEffect(() => {
     const validateSession = async () => {
-      if (currentUser && isDatabaseConnected) {
-        // verify user still exists and is active
-        try {
-          const { data, error } = await supabase
-            .from(currentUser.role + 's')
-            .select('status')
-            .eq('id', currentUser.id)
-            .single();
-            
-          if (error || !data || data.status !== 'active') {
-            console.warn("Invalid session, logging out");
+      if (!currentUser || !isDatabaseConnected) return;
+      if (!isValidUUID(currentUser.id)) {
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase
+          .from(currentUser.role + 's')
+          .select('status')
+          .eq('id', currentUser.id)
+          .maybeSingle();
+
+        if (error) {
+          console.warn('Session validation skipped due to transient DB/network error:', error.message);
+          return;
+        }
+
+        if (!data) {
+          if (!isFallbackAccountId(currentUser.id)) {
+            console.warn('Session account no longer exists in database, logging out');
             logout();
           }
-        } catch (err) {
-          console.error("Session validation error:", err);
+          return;
         }
+
+        if (data.status && data.status !== 'active') {
+          console.warn('Account status is no longer active, logging out');
+          logout();
+        }
+      } catch (err) {
+        console.warn('Session validation error (keeping active session):', err);
       }
     };
-    
+
     validateSession();
   }, []);
 
@@ -452,11 +469,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // ==========================================================================
   // AUTHENTICATION
   // ==========================================================================
-  const login = async (identifier: string, pass: string): Promise<{ success: boolean; message?: string }> => {
+  const login = async (identifier: string, pass: string): Promise<{ success: boolean; user?: User; message?: string }> => {
     const res = await authenticateWithDatabase(identifier, pass);
     if (res.success && res.user) {
       setCurrentUser(res.user);
-      return { success: true };
+      return { success: true, user: res.user };
     }
     return {
       success: false,

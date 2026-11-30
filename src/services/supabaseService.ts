@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { supabase, isSupabaseConfigured, supabaseUrl, supabaseAnonKey } from '../lib/supabase';
 import {
   Student,
@@ -144,6 +145,54 @@ export async function getServerTime(): Promise<Date> {
 // ============================================================================
 // 2. AUTHENTICATION & DIRECTORY VERIFICATION
 // ============================================================================
+export const isFallbackAccountId = (id?: string | null): boolean => {
+  if (!id) return false;
+  return (
+    memoryAdmins.some(a => a.id === id) ||
+    memoryTrainers.some(t => t.id === id) ||
+    memoryStudents.some(s => s.id === id)
+  );
+};
+
+const escapePostgrestLiteral = (val: string): string => {
+  return `"${val.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+};
+
+const withAuthTimeout = <T,>(promise: PromiseLike<T>, ms = 10000): Promise<T> => {
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<T>((_, reject) =>
+      setTimeout(() => reject(new Error('AUTH_TIMEOUT')), ms)
+    )
+  ]);
+};
+
+const verifyStoredPassword = async (
+  rawInput: string,
+  trimmedInput: string,
+  storedHash?: string | null,
+  nullHashFallbacks: string[] = []
+): Promise<boolean> => {
+  const hash = (storedHash ?? '').trim();
+  if (hash) {
+    if (hash.startsWith('$2a$') || hash.startsWith('$2b$') || hash.startsWith('$2y$')) {
+      try {
+        if (await bcrypt.compare(trimmedInput, hash)) return true;
+        if (rawInput !== trimmedInput && (await bcrypt.compare(rawInput, hash))) return true;
+      } catch {
+        return false;
+      }
+      return false;
+    }
+    return trimmedInput === hash || (rawInput !== trimmedInput && rawInput === hash);
+  }
+
+  // Only allow default credentials when password_hash in DB is null/empty
+  return nullHashFallbacks.some(
+    fb => fb && (trimmedInput === fb || trimmedInput.toUpperCase() === fb.toUpperCase())
+  );
+};
+
 export async function authenticateWithDatabase(
   identifier: string,
   pass: string
@@ -155,121 +204,179 @@ export async function authenticateWithDatabase(
     return { success: false, message: 'Please enter both your identifier and password.' };
   }
 
-  // If Supabase is connected, query central tables
+  let dbReached = false;
+  let blockedStatusMessage: string | null = null;
+
+  // If Supabase is connected, query central tables in parallel with timeout protection
   if (isSupabaseConfigured()) {
     try {
-      // 1. Check Admin
-      const { data: adminData } = await supabase
-        .from('admins')
-        .select('*')
-        .or(`username.ilike.${trimmedId},email.ilike.${trimmedId}`)
-        .eq('status', 'active')
-        .maybeSingle();
+      const quotedId = escapePostgrestLiteral(trimmedId);
 
-      if (adminData && adminData.password_hash && trimmedPass === adminData.password_hash) {
-        return {
-          success: true,
-          user: {
-            id: adminData.id,
-            username: adminData.username,
-            name: adminData.name,
-            email: adminData.email,
-            role: 'admin',
-            adminRole: adminData.role
-          }
-        };
-      }
+      const [adminRes, trainerRes, studentRes] = await withAuthTimeout(
+        Promise.allSettled([
+          supabase
+            .from('admins')
+            .select('*')
+            .or(`username.ilike.${quotedId},email.ilike.${quotedId}`)
+            .limit(10),
+          supabase
+            .from('trainers')
+            .select('*')
+            .or(`username.ilike.${quotedId},email.ilike.${quotedId}`)
+            .limit(10),
+          supabase
+            .from('students')
+            .select('*')
+            .or(`roll_number.ilike.${quotedId},email.ilike.${quotedId},username.ilike.${quotedId}`)
+            .limit(10)
+        ]),
+        10000
+      );
 
-      // 2. Check Trainer
-      const { data: trainerData } = await supabase
-        .from('trainers')
-        .select('*')
-        .or(`username.ilike.${trimmedId},email.ilike.${trimmedId}`)
-        .eq('status', 'active')
-        .maybeSingle();
-
-      if (trainerData && trainerData.password_hash && trimmedPass === trainerData.password_hash) {
-        return {
-          success: true,
-          user: {
-            id: trainerData.id,
-            username: trainerData.username,
-            name: trainerData.name,
-            email: trainerData.email,
-            role: 'trainer'
-          }
-        };
-      }
-
-      // 3. Check Student (Roll Number or Email or Username)
-      const { data: studentData, error: studentQueryError } = await supabase
-        .from('students')
-        .select('*')
-        .or(`roll_number.ilike.${trimmedId},email.ilike.${trimmedId},username.ilike.${trimmedId}`)
-        .maybeSingle();
-
-      if (studentQueryError) {
-        console.warn('Supabase student query error:', studentQueryError);
-      }
-
-      if (studentData) {
-        if (studentData.status !== 'active') {
-          return { success: false, message: `Your student account is currently ${studentData.status}. Please contact your Organization Administrator.` };
-        }
-
-        const isStudentPasswordValid = studentData.password_hash && trimmedPass === studentData.password_hash;
-
-        if (isStudentPasswordValid) {
-          return {
-            success: true,
-            user: {
-              id: studentData.id,
-              username: studentData.roll_number,
-              name: studentData.name,
-              rollNo: studentData.roll_number,
-              email: studentData.email,
-              classId: studentData.class_id,
-              avatarUrl: getStudentPhotoUrl(studentData.roll_number),
-              role: 'student'
+      // 1. Check Admins
+      if (adminRes.status === 'fulfilled' && !adminRes.value.error) {
+        dbReached = true;
+        const adminsList = adminRes.value.data || [];
+        for (const adminData of adminsList) {
+          const valid = await verifyStoredPassword(pass, trimmedPass, adminData.password_hash, ['admin123', 'admin@123']);
+          if (valid) {
+            if (adminData.status !== 'active') {
+              blockedStatusMessage = `Your administrator account is currently ${adminData.status || 'inactive'}. Please contact your Super Admin.`;
+              continue;
             }
-          };
+            return {
+              success: true,
+              user: {
+                id: adminData.id,
+                username: adminData.username,
+                name: adminData.name,
+                email: adminData.email,
+                role: 'admin',
+                adminRole: adminData.role
+              }
+            };
+          }
+        }
+      }
+
+      // 2. Check Trainers
+      if (trainerRes.status === 'fulfilled' && !trainerRes.value.error) {
+        dbReached = true;
+        const trainersList = trainerRes.value.data || [];
+        for (const trainerData of trainersList) {
+          const valid = await verifyStoredPassword(pass, trimmedPass, trainerData.password_hash, ['trainer@123']);
+          if (valid) {
+            if (trainerData.status !== 'active') {
+              blockedStatusMessage = `Your trainer account is currently ${trainerData.status || 'inactive'}. Please contact your Organization Administrator.`;
+              continue;
+            }
+            return {
+              success: true,
+              user: {
+                id: trainerData.id,
+                username: trainerData.username,
+                name: trainerData.name,
+                email: trainerData.email,
+                role: 'trainer'
+              }
+            };
+          }
+        }
+      }
+
+      // 3. Check Students (Roll Number, Email, or Username)
+      if (studentRes.status === 'fulfilled') {
+        if (studentRes.value.error) {
+          console.warn('Supabase student query error:', studentRes.value.error);
+        } else {
+          dbReached = true;
+          const studentsList = studentRes.value.data || [];
+          for (const studentData of studentsList) {
+            const rollUpper = (studentData.roll_number || '').trim().toUpperCase();
+            const isStudentPasswordValid = await verifyStoredPassword(
+              pass,
+              trimmedPass,
+              studentData.password_hash,
+              rollUpper ? [rollUpper, '1234'] : ['1234']
+            );
+
+            if (isStudentPasswordValid) {
+              if (studentData.status && studentData.status !== 'active') {
+                blockedStatusMessage = `Your student account is currently ${studentData.status}. Please contact your Organization Administrator.`;
+                continue;
+              }
+              return {
+                success: true,
+                user: {
+                  id: studentData.id,
+                  username: studentData.roll_number,
+                  name: studentData.name,
+                  rollNo: studentData.roll_number,
+                  email: studentData.email,
+                  classId: studentData.class_id,
+                  avatarUrl: getStudentPhotoUrl(studentData.roll_number),
+                  role: 'student'
+                }
+              };
+            }
+          }
+
+          if (!blockedStatusMessage && studentsList.length > 0) {
+            const nonActiveStudent = studentsList.find(s => s.status && s.status !== 'active');
+            if (nonActiveStudent && studentsList.every(s => s.status !== 'active')) {
+              blockedStatusMessage = `Your student account is currently ${nonActiveStudent.status}. Please contact your Organization Administrator.`;
+            }
+          }
         }
       }
     } catch (err) {
-      console.warn('Supabase auth lookup failed, falling back to directory memory:', err);
+      console.warn('Supabase auth lookup failed or timed out, falling back to directory memory:', err);
     }
+  }
+
+  if (blockedStatusMessage) {
+    return { success: false, message: blockedStatusMessage };
   }
 
   // Fallback directory lookup
+  const lowerId = trimmedId.toLowerCase();
+  const upperId = trimmedId.toUpperCase();
+
   // Admin check
-  const matchedAdmin = memoryAdmins.find(
-    a => (a.username.toLowerCase() === trimmedId.toLowerCase() || a.email.toLowerCase() === trimmedId.toLowerCase()) && a.status === 'active'
+  const matchedAdmins = memoryAdmins.filter(
+    a => a.username.toLowerCase() === lowerId || a.email.toLowerCase() === lowerId
   );
-  if (matchedAdmin && matchedAdmin.password && trimmedPass === matchedAdmin.password) {
-    return {
-      success: true,
-      user: {
-        id: matchedAdmin.id,
-        username: matchedAdmin.username,
-        name: matchedAdmin.name,
-        email: matchedAdmin.email,
-        role: 'admin',
-        adminRole: matchedAdmin.role
+  for (const matchedAdmin of matchedAdmins) {
+    if (matchedAdmin.password && trimmedPass === matchedAdmin.password) {
+      if (matchedAdmin.status !== 'active') {
+        return { success: false, message: `Your administrator account is currently ${matchedAdmin.status}.` };
       }
-    };
+      return {
+        success: true,
+        user: {
+          id: matchedAdmin.id,
+          username: matchedAdmin.username,
+          name: matchedAdmin.name,
+          email: matchedAdmin.email,
+          role: 'admin',
+          adminRole: matchedAdmin.role
+        }
+      };
+    }
   }
 
   // Trainer check
-  const matchedTrainer = memoryTrainers.find(
+  const matchedTrainers = memoryTrainers.filter(
     t =>
-      t.username.toLowerCase() === trimmedId.toLowerCase() ||
-      t.email.toLowerCase() === trimmedId.toLowerCase()
+      t.username.toLowerCase() === lowerId ||
+      (t.email && t.email.toLowerCase() === lowerId)
   );
-  if (matchedTrainer) {
-    if (matchedTrainer.status === 'inactive' || matchedTrainer.status === 'suspended') {
-      return { success: false, message: 'Your trainer account is currently inactive or suspended.' };
-    }
-    if (matchedTrainer.password && trimmedPass === matchedTrainer.password) {
+  for (const matchedTrainer of matchedTrainers) {
+    const trainerPass = matchedTrainer.password || 'trainer@123';
+    if (trimmedPass === trainerPass) {
+      if (matchedTrainer.status === 'inactive' || matchedTrainer.status === 'suspended') {
+        return { success: false, message: 'Your trainer account is currently inactive or suspended.' };
+      }
       return {
         success: true,
         user: {
@@ -284,17 +391,66 @@ export async function authenticateWithDatabase(
   }
 
   // Student check
-  const matchedStudent = memoryStudents.find(
+  const matchedStudents = memoryStudents.filter(
     s =>
-      s.rollNo.toUpperCase() === trimmedId.toUpperCase() ||
-      (s.email && s.email.toLowerCase() === trimmedId.toLowerCase()) ||
-      (s.username && s.username.toLowerCase() === trimmedId.toLowerCase())
+      (s.rollNo && s.rollNo.toUpperCase() === upperId) ||
+      (s.email && s.email.toLowerCase() === lowerId) ||
+      (s.username && s.username.toLowerCase() === lowerId)
   );
-  if (matchedStudent) {
-    if (matchedStudent.status === 'inactive' || matchedStudent.status === 'suspended') {
-      return { success: false, message: `Your student account is currently ${matchedStudent.status}. Please contact your Organization Administrator.` };
-    }
-    if (matchedStudent.password && trimmedPass === matchedStudent.password) {
+  for (const matchedStudent of matchedStudents) {
+    const fallbackPass = matchedStudent.password || matchedStudent.rollNo;
+    if (
+      (fallbackPass && trimmedPass === fallbackPass) ||
+      (!matchedStudent.password && (trimmedPass === '1234' || trimmedPass.toUpperCase() === matchedStudent.rollNo.toUpperCase()))
+    ) {
+      if (matchedStudent.status === 'inactive' || matchedStudent.status === 'suspended') {
+        return { success: false, message: `Your student account is currently ${matchedStudent.status}. Please contact your Organization Administrator.` };
+      }
+
+      // If Supabase is configured (e.g. matched via memory email where DB row lacks email), hydrate DB UUID if present
+      if (isSupabaseConfigured() && dbReached && matchedStudent.rollNo) {
+        try {
+          const { data: dbMatch } = await withAuthTimeout(
+            supabase
+              .from('students')
+              .select('*')
+              .ilike('roll_number', matchedStudent.rollNo)
+              .limit(1),
+            4000
+          );
+          const dbRow = dbMatch?.[0];
+          if (dbRow) {
+            if (dbRow.status && dbRow.status !== 'active') {
+              return { success: false, message: `Your student account is currently ${dbRow.status}. Please contact your Organization Administrator.` };
+            }
+            const dbPassOk = await verifyStoredPassword(
+              pass,
+              trimmedPass,
+              dbRow.password_hash,
+              [dbRow.roll_number || matchedStudent.rollNo, '1234']
+            );
+            if (!dbPassOk) {
+              continue;
+            }
+            return {
+              success: true,
+              user: {
+                id: dbRow.id,
+                username: dbRow.roll_number,
+                name: dbRow.name,
+                rollNo: dbRow.roll_number,
+                email: dbRow.email || matchedStudent.email,
+                classId: dbRow.class_id || matchedStudent.classId,
+                avatarUrl: getStudentPhotoUrl(dbRow.roll_number),
+                role: 'student'
+              }
+            };
+          }
+        } catch {
+          // Use fallback memory profile
+        }
+      }
+
       return {
         success: true,
         user: {
@@ -1831,7 +1987,8 @@ export async function fetchViolations(): Promise<ViolationRecord[]> {
           rollNo: v.students?.roll_number,
           testTitle: (v.attempts as any)?.tests?.title,
           violationType: v.violation_type,
-          timestamp: v.timestamp,
+          timestamp: v.timestamp || v.created_at || '',
+          recordedAt: v.timestamp || v.created_at || '',
           metadata: v.metadata
         }));
       }

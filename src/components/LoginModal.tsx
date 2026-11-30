@@ -5,7 +5,7 @@ import { X, LogIn, AlertCircle, Sparkles, Lock, User } from 'lucide-react';
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess?: () => void;
+  onSuccess?: (role: 'trainer' | 'student' | 'admin') => void;
 }
 
 export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onSuccess }) => {
@@ -25,13 +25,27 @@ export const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onSucce
     try {
       const res = await login(identifier, password);
       if (res && res.success) {
-        if (onSuccess) onSuccess();
+        let role: 'trainer' | 'student' | 'admin' = res.user?.role || 'student';
+        if (!res.user?.role) {
+          try {
+            const raw = sessionStorage.getItem('testtype_session_user') || localStorage.getItem('testtype_session_user');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (parsed?.role === 'trainer' || parsed?.role === 'student' || parsed?.role === 'admin') {
+                role = parsed.role;
+              }
+            }
+          } catch {}
+        }
+        setPassword('');
+        setErrorMsg('');
+        if (onSuccess) onSuccess(role);
         onClose();
       } else {
         setErrorMsg(res?.message || 'Invalid credentials. Please verify your roll number, username, and password.');
       }
     } catch (err: any) {
-      setErrorMsg(err.message || 'Authentication error. Please verify your connection.');
+      setErrorMsg(err?.message || 'Authentication error. Please verify your connection.');
     } finally {
       setIsSubmitting(false);
     }
