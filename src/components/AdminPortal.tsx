@@ -1759,12 +1759,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                         <span className="text-[10px] text-slate-500">Live Customization</span>
                       </label>
                       <input
+                        key={`${mod.key}-${config?.statusMessage || ''}`}
                         type="text"
                         defaultValue={config?.statusMessage || 'This module is currently under development. Please focus on your practice and assessments.'}
                         onBlur={e => {
                           const val = e.target.value.trim();
                           if (val && val !== config?.statusMessage) {
-                            toggleModule(mod.key, isDisabled, val);
+                            toggleModule(mod.key, undefined, val);
                           }
                         }}
                         placeholder="e.g. This module is currently under development."

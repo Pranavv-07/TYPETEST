@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import {
   User,
   Student,
@@ -144,7 +144,7 @@ interface AppContextType {
   }) => Promise<StudentCertificate>;
   // Module / Feature Controls
   moduleControls: Record<PlatformModuleKey, ModuleControlConfig>;
-  toggleModule: (moduleKey: PlatformModuleKey, disabled: boolean, customMessage?: string) => void;
+  toggleModule: (moduleKey: PlatformModuleKey, disabled?: boolean, customMessage?: string) => void;
   isModuleDisabled: (moduleKey: PlatformModuleKey) => boolean;
 }
 
@@ -245,12 +245,39 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   });
 
+  const mergeModuleControls = (
+    raw: unknown,
+    base: Record<PlatformModuleKey, ModuleControlConfig> = DEFAULT_MODULE_CONTROLS
+  ): Record<PlatformModuleKey, ModuleControlConfig> => {
+    const result = { ...DEFAULT_MODULE_CONTROLS };
+    (Object.keys(DEFAULT_MODULE_CONTROLS) as PlatformModuleKey[]).forEach(key => {
+      const baseEntry = base[key] || DEFAULT_MODULE_CONTROLS[key];
+      const incoming =
+        raw && typeof raw === 'object' && key in (raw as Record<string, unknown>)
+          ? (raw as Record<string, Partial<ModuleControlConfig>>)[key]
+          : undefined;
+      result[key] = {
+        ...DEFAULT_MODULE_CONTROLS[key],
+        ...baseEntry,
+        ...(incoming && typeof incoming === 'object'
+          ? {
+              ...(typeof incoming.disabled === 'boolean' ? { disabled: incoming.disabled } : {}),
+              ...(typeof incoming.statusMessage === 'string' && incoming.statusMessage.trim()
+                ? { statusMessage: incoming.statusMessage.trim() }
+                : {}),
+            }
+          : {}),
+      };
+    });
+    return result;
+  };
+
   // Feature / Module Controls State
   const [moduleControls, setModuleControlsState] = useState<Record<PlatformModuleKey, ModuleControlConfig>>(() => {
     try {
       const saved = localStorage.getItem(MODULE_CONTROLS_KEY);
       if (saved) {
-        return { ...DEFAULT_MODULE_CONTROLS, ...JSON.parse(saved) };
+        return mergeModuleControls(JSON.parse(saved));
       }
     } catch (e) {
       console.error('Failed to load module controls from localStorage:', e);
@@ -258,43 +285,129 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return DEFAULT_MODULE_CONTROLS;
   });
 
-  const toggleModule = (moduleKey: PlatformModuleKey, disabled: boolean, customMessage?: string) => {
-    setModuleControlsState(prev => {
-      const current = prev[moduleKey] || DEFAULT_MODULE_CONTROLS[moduleKey];
-      const updated = {
-        ...prev,
-        [moduleKey]: {
-          ...current,
-          disabled,
-          ...(customMessage ? { statusMessage: customMessage } : {})
-        }
-      };
-      try {
-        localStorage.setItem(MODULE_CONTROLS_KEY, JSON.stringify(updated));
-        window.dispatchEvent(new CustomEvent('typetest_module_controls_change', { detail: updated }));
-      } catch (err) {
-        console.error(err);
+  const moduleControlsRef = useRef(moduleControls);
+  moduleControlsRef.current = moduleControls;
+  const lastLocalModuleMutationRef = useRef<number>(0);
+
+  const persistControlsLocally = (updated: Record<PlatformModuleKey, ModuleControlConfig>) => {
+    try {
+      localStorage.setItem(MODULE_CONTROLS_KEY, JSON.stringify(updated));
+    } catch (err) {
+      console.error('Failed to save module controls locally:', err);
+    }
+  };
+
+  const toggleModule = (moduleKey: PlatformModuleKey, disabled?: boolean, customMessage?: string) => {
+    const prev = moduleControlsRef.current;
+    const current = prev[moduleKey] || DEFAULT_MODULE_CONTROLS[moduleKey];
+    const nextDisabled = typeof disabled === 'boolean' ? disabled : current.disabled;
+    const trimmedMessage = typeof customMessage === 'string' ? customMessage.trim() : undefined;
+
+    const updated: Record<PlatformModuleKey, ModuleControlConfig> = {
+      ...prev,
+      [moduleKey]: {
+        ...DEFAULT_MODULE_CONTROLS[moduleKey],
+        ...current,
+        disabled: nextDisabled,
+        ...(trimmedMessage ? { statusMessage: trimmedMessage } : {})
       }
-      return updated;
+    };
+
+    lastLocalModuleMutationRef.current = Date.now();
+    moduleControlsRef.current = updated;
+    setModuleControlsState(updated);
+    persistControlsLocally(updated);
+
+    // Notify other tabs in the same browser (BroadcastChannel never echoes to the sending tab)
+    try {
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        const bc = new BroadcastChannel('testtype_module_controls_v1');
+        bc.postMessage({ controls: updated, updatedAt: lastLocalModuleMutationRef.current });
+        bc.close();
+      }
+    } catch {
+      // Ignore BroadcastChannel unavailability
+    }
+
+    // Persist to server so other browsers, incognito tabs, and devices receive the change
+    fetch('/api/module-controls', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        moduleKey,
+        disabled: nextDisabled,
+        ...(trimmedMessage ? { statusMessage: trimmedMessage } : {}),
+      }),
+    }).catch(() => {
+      // Keep local update if server endpoint is unavailable
     });
   };
 
   useEffect(() => {
-    const handleSyncModuleControls = () => {
+    let active = true;
+
+    const syncFromServer = async () => {
+      const requestStartedAt = Date.now();
       try {
-        const saved = localStorage.getItem(MODULE_CONTROLS_KEY);
-        if (saved) {
-          setModuleControlsState(prev => ({ ...DEFAULT_MODULE_CONTROLS, ...prev, ...JSON.parse(saved) }));
+        const res = await fetch('/api/module-controls', { cache: 'no-store' });
+        if (!res.ok || !active) return;
+        const data = await res.json();
+        // Skip overwriting if the admin just toggled a module while this GET was in flight
+        if (lastLocalModuleMutationRef.current > requestStartedAt) return;
+        if (data && data.controls && typeof data.controls === 'object' && Object.keys(data.controls).length > 0) {
+          const merged = mergeModuleControls(data.controls, DEFAULT_MODULE_CONTROLS);
+          moduleControlsRef.current = merged;
+          setModuleControlsState(merged);
+          persistControlsLocally(merged);
         }
-      } catch (e) {
-        console.error('Failed to sync module controls:', e);
+      } catch {
+        // Offline or static-only host; local state remains authoritative
       }
     };
-    window.addEventListener('storage', handleSyncModuleControls);
-    window.addEventListener('typetest_module_controls_change' as any, handleSyncModuleControls);
+
+    void syncFromServer();
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key !== MODULE_CONTROLS_KEY || !e.newValue) return;
+      try {
+        const merged = mergeModuleControls(JSON.parse(e.newValue), DEFAULT_MODULE_CONTROLS);
+        moduleControlsRef.current = merged;
+        setModuleControlsState(merged);
+      } catch (err) {
+        console.error('Failed to sync module controls from storage:', err);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        void syncFromServer();
+      }
+    };
+
+    let bc: BroadcastChannel | null = null;
+    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      bc = new BroadcastChannel('testtype_module_controls_v1');
+      bc.onmessage = (e) => {
+        if (e.data?.controls) {
+          const merged = mergeModuleControls(e.data.controls, DEFAULT_MODULE_CONTROLS);
+          moduleControlsRef.current = merged;
+          setModuleControlsState(merged);
+        }
+      };
+    }
+
+    window.addEventListener('storage', handleStorage);
+    window.addEventListener('focus', syncFromServer);
+    document.addEventListener('visibilitychange', handleVisibility);
+    const pollTimer = setInterval(syncFromServer, 15_000);
+
     return () => {
-      window.removeEventListener('storage', handleSyncModuleControls);
-      window.removeEventListener('typetest_module_controls_change' as any, handleSyncModuleControls);
+      active = false;
+      clearInterval(pollTimer);
+      window.removeEventListener('storage', handleStorage);
+      window.removeEventListener('focus', syncFromServer);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (bc) bc.close();
     };
   }, []);
 

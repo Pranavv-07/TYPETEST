@@ -1,0 +1,266 @@
+import { createHash } from 'node:crypto';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import { TEXT_LIBRARY } from '../src/data/textLibrary.ts';
+import {
+  PassageDifficulty,
+  PassageSource,
+  normalizePassage,
+} from '../src/utils/multiplayerMetrics.ts';
+
+export interface GeneratedPassageResult {
+  passage: string;
+  source: PassageSource;
+  difficulty: PassageDifficulty;
+  fallbackReason?: string;
+}
+
+export interface PassageOptions {
+  difficulty?: PassageDifficulty;
+  roomRecentHashes?: string[];
+  timeoutMs?: number;
+  apiKeyOverride?: string;
+}
+
+const GEMINI_MODEL = 'gemini-4-hydrogen';
+const DEFAULT_TIMEOUT_MS = 4500;
+const GLOBAL_HISTORY_LIMIT = 40;
+
+const TOPIC_SEEDS = [
+  'mountain hiking at sunrise',
+  'how ocean currents shape coastal weather',
+  'the history of mechanical clocks',
+  'building dependable software teams',
+  'night markets and street food aromas',
+  'how libraries evolved over centuries',
+  'bird migration across continents',
+  'coffee roasting and morning routines',
+  'stargazing away from city lights',
+  'the craft of woodworking and joinery',
+  'urban public transit and walkable cities',
+  'how bridges distribute heavy loads',
+  'learning a musical instrument with patience',
+  'deep sea exploration and bioluminescence',
+  'ancient trade routes and navigation',
+  'the science of memory and focused practice',
+  'autumn harvests and community gardens',
+  'acoustic design in concert halls',
+  'how honeybees coordinate their hives',
+  'renewable solar and wind microgrids',
+  'early aviation and weather forecasting',
+  'restoring vintage bicycles and cameras',
+  'the quiet rhythm of long train journeys',
+  'coral reefs and coastal conservation',
+  'origami geometry in modern engineering',
+  'lighthouses guiding ships through fog',
+  'baking sourdough bread from scratch',
+  'how satellites map Earth ecosystems',
+];
+
+const globalRecentHashes: string[] = [];
+
+export function hashPassage(text: string): string {
+  return createHash('sha256').update(normalizePassage(text).toLowerCase()).digest('hex').slice(0, 16);
+}
+
+function recordGlobalHash(hash: string): void {
+  const existingIdx = globalRecentHashes.indexOf(hash);
+  if (existingIdx !== -1) {
+    globalRecentHashes.splice(existingIdx, 1);
+  }
+  globalRecentHashes.push(hash);
+  if (globalRecentHashes.length > GLOBAL_HISTORY_LIMIT) {
+    globalRecentHashes.shift();
+  }
+}
+
+function getLibraryPool(difficulty: PassageDifficulty): string[] {
+  const proseCategories = new Set([
+    'story',
+    'article',
+    'paragraph',
+    'sprint30',
+    'vocabulary',
+    'career',
+  ]);
+
+  const allProse = TEXT_LIBRARY.filter((item) => proseCategories.has(item.category))
+    .map((item) => normalizePassage(item.text))
+    .filter((text) => text.length >= 110);
+
+  const matching = TEXT_LIBRARY.filter((item) => {
+    if (!proseCategories.has(item.category)) return false;
+    if (difficulty === 'easy') return item.difficulty === 'Beginner' || item.category === 'sprint30';
+    if (difficulty === 'hard') return item.difficulty === 'Advanced' || item.difficulty === 'Expert';
+    return item.difficulty === 'Intermediate' || item.difficulty === 'Beginner';
+  })
+    .map((item) => normalizePassage(item.text))
+    .filter((text) => text.length >= 110);
+
+  return matching.length >= 4 ? matching : allProse;
+}
+
+export function selectFallbackPassage(
+  difficulty: PassageDifficulty = 'medium',
+  roomRecentHashes: string[] = []
+): GeneratedPassageResult {
+  const pool = getLibraryPool(difficulty);
+  const blocked = new Set([...roomRecentHashes, ...globalRecentHashes.slice(-15)]);
+
+  let candidates = pool.filter((text) => !blocked.has(hashPassage(text)));
+  if (candidates.length === 0) {
+    // Relax global block first, still avoid room's most recent passage
+    const roomBlocked = new Set(roomRecentHashes.slice(-8));
+    candidates = pool.filter((text) => !roomBlocked.has(hashPassage(text)));
+  }
+  if (candidates.length === 0) {
+    // Avoid immediate back-to-back repeat
+    const lastRoomHash = roomRecentHashes[roomRecentHashes.length - 1];
+    candidates = pool.filter((text) => hashPassage(text) !== lastRoomHash);
+  }
+  if (candidates.length === 0) {
+    candidates = pool;
+  }
+
+  const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+  const normalized = normalizePassage(chosen);
+  recordGlobalHash(hashPassage(normalized));
+
+  return {
+    passage: normalized,
+    source: 'library',
+    difficulty,
+  };
+}
+
+function cleanGeminiText(raw: string): string {
+  const withoutFences = raw
+    .replace(/```[a-z]*\n?/gi, '')
+    .replace(/```/g, '')
+    .trim();
+
+  // Strip wrapping quotes if the model returned the whole paragraph inside quotes
+  const unwrapped =
+    (withoutFences.startsWith('"') && withoutFences.endsWith('"')) ||
+    (withoutFences.startsWith("'") && withoutFences.endsWith("'"))
+      ? withoutFences.slice(1, -1).trim()
+      : withoutFences;
+
+  return normalizePassage(unwrapped);
+}
+
+function isValidRacePassage(text: string): boolean {
+  if (text.length < 130 || text.length > 480) return false;
+  const words = text.split(' ').filter(Boolean);
+  if (words.length < 22 || words.length > 80) return false;
+  // Reject markdown headings, bullets, or meta commentary
+  if (/^(here is|sure,|certainly|passage:|typing passage)/i.test(text)) return false;
+  if (/[*#`_<>]/.test(text)) return false;
+  return true;
+}
+
+function buildDifficultyInstruction(difficulty: PassageDifficulty): string {
+  if (difficulty === 'easy') {
+    return 'Use clear everyday English vocabulary, simple punctuation (periods and commas only), and 28 to 36 words across 2 to 3 natural sentences.';
+  }
+  if (difficulty === 'hard') {
+    return 'Use rich, precise English vocabulary with varied punctuation (commas, periods, hyphens, and occasional semicolons or apostrophes) and 42 to 54 words across 2 to 3 sentences.';
+  }
+  return 'Use engaging, natural English vocabulary with standard capitalization and punctuation (periods, commas, and apostrophes) and 34 to 44 words across 2 to 3 cohesive sentences.';
+}
+
+/**
+ * Generates a fresh, grammatically correct English typing passage via Gemini
+ * using the server-side GEMINI_API_KEY secret. Automatically falls back to
+ * an unused passage from TEXT_LIBRARY on missing key, timeout, or API error.
+ */
+export async function getFreshRacePassage(
+  options: PassageOptions = {}
+): Promise<GeneratedPassageResult> {
+  const difficulty: PassageDifficulty =
+    options.difficulty === 'easy' || options.difficulty === 'hard'
+      ? options.difficulty
+      : 'medium';
+  const roomRecentHashes = Array.isArray(options.roomRecentHashes)
+    ? options.roomRecentHashes
+    : [];
+  const timeoutMs =
+    typeof options.timeoutMs === 'number' && options.timeoutMs > 200
+      ? Math.min(options.timeoutMs, 10_000)
+      : DEFAULT_TIMEOUT_MS;
+
+  const apiKey = (
+    options.apiKeyOverride !== undefined ? options.apiKeyOverride : process.env.GEMINI_API_KEY
+  )?.trim();
+
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
+    return { ...fallback, fallbackReason: 'missing_api_key' };
+  }
+
+  const topic = TOPIC_SEEDS[Math.floor(Math.random() * TOPIC_SEEDS.length)];
+  const variationToken = Math.floor(Math.random() * 100_000);
+  const prompt = [
+    `Write one original, meaningful, grammatically correct English paragraph for a competitive typing race about: ${topic}.`,
+    buildDifficultyInstruction(difficulty),
+    'Return ONLY the plain paragraph text on a single line. No title, no quotes around the paragraph, no bullet points, no markdown, no emojis, and only standard ASCII punctuation.',
+    `Variation seed: ${variationToken}.`,
+  ].join(' ');
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  try {
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+
+    const timeoutPromise = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Gemini passage request timed out')), timeoutMs);
+    });
+
+    const response = await Promise.race([
+      ai.models.generateContent({
+        model: GEMINI_MODEL,
+        contents: prompt,
+        config: {
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+        },
+      }),
+      timeoutPromise,
+    ]);
+
+    const cleaned = cleanGeminiText(response.text || '');
+    const passageHash = hashPassage(cleaned);
+    const isDuplicate =
+      roomRecentHashes.includes(passageHash) || globalRecentHashes.includes(passageHash);
+
+    if (!isValidRacePassage(cleaned) || isDuplicate) {
+      const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
+      return {
+        ...fallback,
+        fallbackReason: isDuplicate ? 'duplicate_passage' : 'invalid_passage_format',
+      };
+    }
+
+    recordGlobalHash(passageHash);
+    return {
+      passage: cleaned,
+      source: 'gemini',
+      difficulty,
+    };
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'gemini_error';
+    const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
+    return {
+      ...fallback,
+      fallbackReason: reason,
+    };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}

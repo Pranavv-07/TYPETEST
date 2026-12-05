@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { supabase } from '../lib/supabase';
 import { useApp } from '../context/AppContext';
 import {
   Trophy,
@@ -8,94 +7,132 @@ import {
   Users,
   Loader2,
   ArrowLeft,
-  Flag,
-  Crown,
-  CheckCircle2,
-  XCircle,
   Sparkles,
   RotateCcw,
-  Volume2,
-  VolumeX,
-  Gauge,
-  Target,
-  Clock,
   Car,
-  Rocket,
   Bot,
   Play,
-  Share2,
   Copy,
   Check,
-  UserPlus
+  AlertCircle,
+  X
 } from 'lucide-react';
-import { RealtimeChannel } from '@supabase/supabase-js';
 import confetti from 'canvas-confetti';
 import { soundController } from '../utils/audio';
-import { MechanicalKeyboard } from './MechanicalKeyboard';
 import { trackEvent } from '../services/analyticsService';
+import {
+  PlayerState,
+  RoomPhase,
+  RoomSnapshot,
+  WsClientMessage,
+  WsServerMessage,
+  computeTypingMetrics,
+  normalizePassage,
+  sanitizeRoomCode,
+  sortRacersDeterministically,
+} from '../utils/multiplayerMetrics';
 
-const PASSAGES = [
-  "The quick brown fox jumps over the lazy dog. Programming is the art of algorithm design and the craft of debugging errant code. Multiplayer typing races are fun and engaging for everyone involved.",
-  "In the world of software engineering, clean code is a sign of a true professional. Always remember to comment your complex logic and write comprehensive unit tests to ensure long-term maintainability.",
-  "The greatest glory in living lies not in never falling, but in rising every time we fall. Success is a journey, not a destination. Keep typing fast and accurately to improve your skills daily.",
-  "Computer science is no more about computers than astronomy is about telescopes. Writing clear, elegant algorithms transforms abstract logic into responsive, interactive human experiences.",
-  "Typing speed is a superpower for modern creators. As your fingers glide effortlessly across mechanical keys, thoughts materialize directly onto the digital canvas with lightning velocity.",
-  "Dedicated practice on keyboard ergonomics and key reaches transforms typing from a conscious effort into pure instinctive intuition. Keep your posture upright and your rhythm steady."
-];
+export type { PlayerState };
 
-const RACER_ICONS = ['🏎️', '🚀', '⚡', '🐆', '🏍️', '🛸', '🏎️'];
+const AVATAR_KEYS = ['car', 'rocket', 'zap', 'flame', 'crown', 'ghost'] as const;
 
-export interface PlayerState {
-  id: string;
-  name: string;
+const AVATAR_EMOJI_MAP: Record<string, string> = {
+  car: '🏎️',
+  rocket: '🚀',
+  zap: '⚡',
+  flame: '🐆',
+  crown: '🏍️',
+  ghost: '🛸',
+  cpu: '🤖',
+  bot: '🤖',
+};
+
+const BOT_TIER_LABELS: Record<string, string> = {
+  beginner: 'Beginner',
+  casual: 'Casual',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+  expert: 'Expert',
+};
+
+function renderAvatarEmoji(avatarIcon?: string): string {
+  if (!avatarIcon) return '🏎️';
+  return AVATAR_EMOJI_MAP[avatarIcon] || avatarIcon;
+}
+
+function getOrCreateSessionGuest(): { id: string; name: string } {
+  try {
+    const storedId = sessionStorage.getItem('testtype_mp_guest_id');
+    const storedName = sessionStorage.getItem('testtype_mp_guest_name');
+    if (storedId && storedName) {
+      return { id: storedId, name: storedName };
+    }
+    const id = `guest-${Math.random().toString(36).substring(2, 10)}`;
+    const name = `Racer-${Math.floor(100 + Math.random() * 900)}`;
+    sessionStorage.setItem('testtype_mp_guest_id', id);
+    sessionStorage.setItem('testtype_mp_guest_name', name);
+    return { id, name };
+  } catch {
+    return {
+      id: `guest-${Math.random().toString(36).substring(2, 10)}`,
+      name: `Racer-${Math.floor(100 + Math.random() * 900)}`,
+    };
+  }
+}
+
+function buildWsUrl(): string {
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  return `${protocol}//${window.location.host}/ws/multiplayer`;
+}
+
+function formatDuration(sec: number): string {
+  const safe = Math.max(0, Math.floor(sec));
+  const mins = Math.floor(safe / 60);
+  const rem = safe % 60;
+  return mins > 0 ? `${mins}:${String(rem).padStart(2, '0')}` : `${rem}s`;
+}
+
+interface FrozenFinishStats {
   wpm: number;
+  rawWpm: number;
   accuracy: number;
-  progress: number;
+  finishTimeSec: number;
   correctChars: number;
   incorrectChars: number;
-  status: 'waiting' | 'racing' | 'finished';
-  finishTime?: number;
-  finishRank?: number;
-  avatarIcon?: string;
-  isBot?: boolean;
-  targetWpm?: number;
-  laneIndex?: number;
+  totalTypedChars: number;
 }
 
 const MultiplayerWordRenderer: React.FC<{
   rawWord: string;
-  wIdx: number;
   isActive: boolean;
   currentInput: string;
   typedWord?: string;
   activeWordRef?: React.RefObject<HTMLSpanElement | null> | null;
-}> = React.memo(({ rawWord, wIdx, isActive, currentInput, typedWord, activeWordRef }) => {
+}> = React.memo(({ rawWord, isActive, currentInput, typedWord, activeWordRef }) => {
   const word = rawWord.trim();
 
   return (
     <span
-      ref={isActive ? (activeWordRef as any) : null}
+      ref={isActive ? (activeWordRef as React.RefObject<HTMLSpanElement>) : null}
       className={`inline-block py-1 rounded transition-colors mr-2.5 ${
         isActive ? 'bg-slate-800/80 px-1.5 ring-1 ring-emerald-400/40' : ''
       }`}
     >
       {word.split('').map((char, cIdx) => {
         let charColor = 'text-slate-500';
-        let bg = '';
 
         if (isActive) {
           if (cIdx < currentInput.length) {
-            if (currentInput[cIdx] === char) {
-              charColor = 'text-emerald-400 font-semibold';
-            } else {
-              charColor = 'text-rose-400 font-semibold';
-            }
+            charColor =
+              currentInput[cIdx] === char
+                ? 'text-emerald-400 font-semibold'
+                : 'text-rose-400 font-semibold';
           }
         } else if (typedWord !== undefined) {
           if (cIdx < typedWord.length) {
             charColor = typedWord[cIdx] === char ? 'text-emerald-400' : 'text-rose-400';
           } else {
-            charColor = typedWord === word ? 'text-emerald-400' : 'text-rose-400/60';
+            charColor = typedWord === word ? 'text-emerald-400' : 'text-rose-400/60 underline decoration-rose-500/40';
           }
         }
 
@@ -106,20 +143,37 @@ const MultiplayerWordRenderer: React.FC<{
             {isCaretHere && (
               <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full shadow-[0_0_8px_#10b981]" />
             )}
-            <span className={`${charColor} ${bg} rounded-sm px-[0.5px]`}>{char}</span>
+            <span className={`${charColor} rounded-sm px-[0.5px]`}>{char}</span>
           </span>
         );
       })}
 
       {isActive &&
         currentInput.length > word.length &&
-        currentInput.substring(word.length).split('').map((char, idx) => (
-          <span key={`extra-${idx}`} className="relative inline-block">
-            <span className="text-rose-400 bg-rose-500/30 rounded-sm px-[0.5px] line-through">
-              {char}
+        currentInput
+          .substring(word.length)
+          .split('')
+          .map((char, idx) => (
+            <span key={`extra-${idx}`} className="relative inline-block">
+              <span className="text-rose-400 bg-rose-500/30 rounded-sm px-[0.5px] line-through">
+                {char}
+              </span>
             </span>
-          </span>
-        ))}
+          ))}
+
+      {!isActive &&
+        typedWord !== undefined &&
+        typedWord.length > word.length &&
+        typedWord
+          .substring(word.length)
+          .split('')
+          .map((char, idx) => (
+            <span key={`past-extra-${idx}`} className="relative inline-block">
+              <span className="text-rose-400/80 bg-rose-500/20 rounded-sm px-[0.5px] line-through">
+                {char}
+              </span>
+            </span>
+          ))}
     </span>
   );
 });
@@ -127,798 +181,859 @@ const MultiplayerWordRenderer: React.FC<{
 export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) => {
   const { currentUser, soundEnabled } = useApp();
 
-  const fallbackGuest = useMemo(
-    () => ({
-      id: `guest-${Math.random().toString(36).substring(2, 8)}`,
-      name: `Racer-${Math.floor(100 + Math.random() * 900)}`,
+  const fallbackGuest = useMemo(() => {
+    const g = getOrCreateSessionGuest();
+    return {
+      id: g.id,
+      name: g.name,
       role: 'student' as const,
-      email: 'guest@testtype.local'
-    }),
-    []
-  );
+      email: 'guest@testtype.local',
+    };
+  }, []);
   const activeUser = currentUser || fallbackGuest;
 
-  const [players, setPlayers] = useState<Record<string, PlayerState>>({});
-  const [roomState, setRoomState] = useState<'joining' | 'waiting' | 'countdown' | 'racing' | 'finished'>('joining');
-  const [roomCode, setRoomCode] = useState<string>('');
-  const [joinCodeInput, setJoinCodeInput] = useState<string>('');
-  const [countdown, setCountdown] = useState(3);
-  const [copied, setCopied] = useState(false);
-
-  const [hostId, setHostId] = useState<string>('');
-  const [raceText, setRaceText] = useState<string>('');
-  const [words, setWords] = useState<string[]>([]);
-
-  // Typing state
-  const [inputVal, setInputVal] = useState('');
-  const [typedWords, setTypedWords] = useState<string[]>(['']);
-  const [currentWordIndex, setCurrentWordIndex] = useState(0);
-
-  const [startTime, setStartTime] = useState<number | null>(null);
-  const [endTime, setEndTime] = useState<number | null>(null);
-  const [elapsedTime, setElapsedTime] = useState(0);
-  const [myWpm, setMyWpm] = useState(0);
-  const [myAccuracy, setMyAccuracy] = useState(100);
-  const [myProgress, setMyProgress] = useState(0);
-  const [myFinishRank, setMyFinishRank] = useState<number | null>(null);
-
-  const totalKeystrokesRef = useRef(0);
-  const correctKeystrokesRef = useRef(0);
-  const incorrectKeystrokesRef = useRef(0);
-  const hostIdRef = useRef(hostId);
-  hostIdRef.current = hostId;
-  const raceTextRef = useRef(raceText);
-  raceTextRef.current = raceText;
-  const roomStateRef = useRef(roomState);
-  roomStateRef.current = roomState;
-  const wordsRef = useRef(words);
-  wordsRef.current = words;
-  const playersRef = useRef(players);
-  playersRef.current = players;
-
-  const channelRef = useRef<RealtimeChannel | null>(null);
-  const localBroadcastRef = useRef<BroadcastChannel | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const activeWordRef = useRef<HTMLSpanElement>(null);
-  const countdownIntervalRef = useRef<any>(null);
-
-  const myAvatarIcon = useMemo(() => {
+  const myAvatarKey = useMemo(() => {
     const hash = (activeUser.name || 'player')
       .split('')
       .reduce((acc, c) => acc + c.charCodeAt(0), 0);
-    return RACER_ICONS[hash % RACER_ICONS.length];
+    return AVATAR_KEYS[hash % AVATAR_KEYS.length];
   }, [activeUser.name]);
 
-  // Multichannel broadcast: Supabase Realtime + Local BroadcastChannel + LocalStorage Event
-  const broadcastEvent = useCallback((event: string, payload: any) => {
-    // 1. Supabase Realtime channel
-    if (channelRef.current) {
-      try {
-        channelRef.current.send({
-          type: 'broadcast',
-          event,
-          payload
-        });
-      } catch (e) {
-        console.error('Supabase broadcast failed', e);
-      }
+  // Room state
+  const [players, setPlayers] = useState<PlayerState[]>([]);
+  const [roomState, setRoomState] = useState<RoomPhase>('joining');
+  const [roomCode, setRoomCode] = useState<string>('');
+  const [raceId, setRaceId] = useState<string>('');
+  const [hostId, setHostId] = useState<string>('');
+  const [joinCodeInput, setJoinCodeInput] = useState<string>('');
+  const [countdown, setCountdown] = useState<number>(3);
+  const [copied, setCopied] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [isReconnecting, setIsReconnecting] = useState<boolean>(false);
+
+  // Passage state
+  const [raceText, setRaceText] = useState<string>('');
+  const [words, setWords] = useState<string[]>([]);
+
+  // Authoritative timing state (in server epoch ms)
+  const [raceStartAt, setRaceStartAt] = useState<number | null>(null);
+  const [raceEndAt, setRaceEndAt] = useState<number | null>(null);
+  const [elapsedTime, setElapsedTime] = useState<number>(0);
+  const [remainingTime, setRemainingTime] = useState<number | null>(null);
+
+  // Local typing state
+  const [inputVal, setInputVal] = useState<string>('');
+  const [typedWords, setTypedWords] = useState<string[]>([]);
+  const [currentWordIndex, setCurrentWordIndex] = useState<number>(0);
+  const [myWpm, setMyWpm] = useState<number>(0);
+  const [myRawWpm, setMyRawWpm] = useState<number>(0);
+  const [myAccuracy, setMyAccuracy] = useState<number>(100);
+  const [myProgress, setMyProgress] = useState<number>(0);
+  const [hasFinished, setHasFinished] = useState<boolean>(false);
+  const [frozenStats, setFrozenStats] = useState<FrozenFinishStats | null>(null);
+
+  // Mutable refs for clean timers, zero stale closures, and no duplicate subscriptions
+  const wsRef = useRef<WebSocket | null>(null);
+  const pendingActionRef = useRef<WsClientMessage | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectAttemptRef = useRef<number>(0);
+  const pingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const raceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const progressThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastProgressSentAtRef = useRef<number>(0);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isUnmountedRef = useRef<boolean>(false);
+
+  const serverOffsetMsRef = useRef<number>(0);
+  const roomCodeRef = useRef<string>('');
+  const raceIdRef = useRef<string>('');
+  const roomStateRef = useRef<RoomPhase>('joining');
+  const raceTextRef = useRef<string>('');
+  const wordsRef = useRef<string[]>([]);
+  const raceStartAtRef = useRef<number | null>(null);
+  const typedWordsRef = useRef<string[]>([]);
+  const inputValRef = useRef<string>('');
+  const hasFinishedRef = useRef<boolean>(false);
+  const totalKeystrokesRef = useRef<number>(0);
+  const errorKeystrokesRef = useRef<number>(0);
+  const seqRef = useRef<number>(0);
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const activeWordRef = useRef<HTMLSpanElement>(null);
+
+  const activeUserRef = useRef({
+    id: activeUser.id,
+    name: activeUser.name,
+    avatarIcon: myAvatarKey,
+  });
+  activeUserRef.current = {
+    id: activeUser.id,
+    name: activeUser.name,
+    avatarIcon: myAvatarKey,
+  };
+
+  roomCodeRef.current = roomCode;
+  raceIdRef.current = raceId;
+  roomStateRef.current = roomState;
+  raceTextRef.current = raceText;
+  wordsRef.current = words;
+  raceStartAtRef.current = raceStartAt;
+  typedWordsRef.current = typedWords;
+  inputValRef.current = inputVal;
+  hasFinishedRef.current = hasFinished;
+
+  const getServerNow = useCallback(() => Date.now() + serverOffsetMsRef.current, []);
+
+  const clearCountdownTimer = useCallback(() => {
+    if (countdownIntervalRef.current) {
+      clearInterval(countdownIntervalRef.current);
+      countdownIntervalRef.current = null;
     }
-    // 2. Local BroadcastChannel (same browser tabs)
-    if (localBroadcastRef.current) {
-      try {
-        localBroadcastRef.current.postMessage({ event, payload });
-      } catch (e) {
-        console.error('Local BroadcastChannel failed', e);
-      }
-    }
-    // 3. LocalStorage storage event fallback (cross-window)
-    try {
-      if (roomCode) {
-        const storagePayload = {
-          event,
-          payload,
-          timestamp: Date.now(),
-          senderId: activeUser.id
-        };
-        localStorage.setItem(`testtype_mp_event_${roomCode}`, JSON.stringify(storagePayload));
-      }
-    } catch (e) {
-      console.error('Storage sync failed', e);
-    }
-  }, [roomCode, activeUser.id]);
-
-  const handleStartCountdownAt = useCallback((targetStartAt: number) => {
-    setRoomState('countdown');
-    clearInterval(countdownIntervalRef.current);
-    setStartTime(null);
-    setEndTime(null);
-    setElapsedTime(0);
-    setMyWpm(0);
-    setMyAccuracy(100);
-    setMyProgress(0);
-    setMyFinishRank(null);
-    setInputVal('');
-    setTypedWords(['']);
-    setCurrentWordIndex(0);
-    totalKeystrokesRef.current = 0;
-    correctKeystrokesRef.current = 0;
-    incorrectKeystrokesRef.current = 0;
-
-    // Reset all players and bots to 0 progress
-    setPlayers(prev => {
-      const next: Record<string, PlayerState> = {};
-      (Object.values(prev) as PlayerState[]).forEach(p => {
-        next[p.id] = {
-          ...p,
-          status: 'racing',
-          progress: 0,
-          wpm: 0,
-          finishTime: undefined,
-          finishRank: undefined
-        };
-      });
-      return next;
-    });
-
-    const updateCountdown = () => {
-      const now = Date.now();
-      const remainingSec = Math.max(0, Math.ceil((targetStartAt - now) / 1000));
-      setCountdown(remainingSec);
-
-      if (now >= targetStartAt) {
-        clearInterval(countdownIntervalRef.current);
-        setRoomState('racing');
-        setStartTime(targetStartAt);
-
-        setTimeout(() => {
-          inputRef.current?.focus();
-        }, 50);
-      }
-    };
-
-    updateCountdown();
-    countdownIntervalRef.current = setInterval(updateCountdown, 50);
   }, []);
 
-  const handleIncomingMessage = useCallback(
-    (event: string, payload: any) => {
-      if (!payload) return;
-      const myId = activeUser.id;
+  const clearRaceTimer = useCallback(() => {
+    if (raceTimerRef.current) {
+      clearInterval(raceTimerRef.current);
+      raceTimerRef.current = null;
+    }
+  }, []);
 
-      if (event === 'join_room') {
-        // A new player joined the room!
-        if (payload.player && payload.player.id) {
-          setPlayers(prev => ({
-            ...prev,
-            [payload.player.id]: payload.player
-          }));
+  const clearProgressThrottle = useCallback(() => {
+    if (progressThrottleRef.current) {
+      clearTimeout(progressThrottleRef.current);
+      progressThrottleRef.current = null;
+    }
+  }, []);
 
-          // If I am the host, immediately reply with full room_sync
-          if (hostIdRef.current === myId) {
-            const currentPlayersSnapshot = {
-              ...playersRef.current,
-              [payload.player.id]: payload.player
-            };
-            broadcastEvent('room_sync', {
-              hostId: myId,
-              raceText: raceTextRef.current,
-              players: currentPlayersSnapshot,
-              roomState: roomStateRef.current
-            });
-          }
-        }
-      } else if (event === 'room_sync') {
-        // Full room snapshot received from host
-        if (payload.hostId) {
-          setHostId(payload.hostId);
-          hostIdRef.current = payload.hostId;
-        }
-        if (payload.raceText) {
-          setRaceText(payload.raceText);
-          raceTextRef.current = payload.raceText;
-          setWords(payload.raceText.split(' '));
-        }
-        if (payload.players) {
-          setPlayers(prev => ({
-            ...payload.players,
-            // Retain my own active local state if already present
-            [myId]: prev[myId] || payload.players[myId]
-          }));
-        }
-        if (payload.roomState && roomStateRef.current === 'joining') {
-          setRoomState(payload.roomState === 'racing' || payload.roomState === 'countdown' ? 'waiting' : payload.roomState);
-        }
-      } else if (event === 'add_bots') {
-        // Bots added by host
-        if (payload.bots && Array.isArray(payload.bots)) {
-          setPlayers(prev => {
-            const copy = { ...prev };
-            payload.bots.forEach((b: PlayerState) => {
-              copy[b.id] = b;
-            });
-            return copy;
-          });
-        }
-      } else if (event === 'start_countdown') {
-        if (payload.targetStartAt) {
-          handleStartCountdownAt(payload.targetStartAt);
-        }
-      } else if (event === 'player_progress') {
-        if (payload.player && payload.player.id) {
-          setPlayers(prev => ({
-            ...prev,
-            [payload.player.id]: payload.player
-          }));
-        }
-      } else if (event === 'reset_race') {
-        clearInterval(countdownIntervalRef.current);
-        setTypedWords(['']);
-        setCurrentWordIndex(0);
-        setInputVal('');
-        setMyWpm(0);
-        setMyAccuracy(100);
-        setMyProgress(0);
-        setStartTime(null);
-        setEndTime(null);
-        setElapsedTime(0);
-        setMyFinishRank(null);
-        totalKeystrokesRef.current = 0;
-        correctKeystrokesRef.current = 0;
-        incorrectKeystrokesRef.current = 0;
+  const resetLocalTypingState = useCallback(() => {
+    clearProgressThrottle();
+    setInputVal('');
+    inputValRef.current = '';
+    setTypedWords([]);
+    typedWordsRef.current = [];
+    setCurrentWordIndex(0);
+    setMyWpm(0);
+    setMyRawWpm(0);
+    setMyAccuracy(100);
+    setMyProgress(0);
+    setHasFinished(false);
+    hasFinishedRef.current = false;
+    setFrozenStats(null);
+    setElapsedTime(0);
+    totalKeystrokesRef.current = 0;
+    errorKeystrokesRef.current = 0;
+    seqRef.current = 0;
+    lastProgressSentAtRef.current = 0;
+  }, [clearProgressThrottle]);
 
-        if (payload.raceText) {
-          setRaceText(payload.raceText);
-          raceTextRef.current = payload.raceText;
-          setWords(payload.raceText.split(' '));
+  const applyRoomSnapshot = useCallback(
+    (snapshot: RoomSnapshot) => {
+      // Smoothly update clock offset from server timestamp
+      if (Number.isFinite(snapshot.serverNow)) {
+        const estimatedOffset = snapshot.serverNow - Date.now();
+        if (Math.abs(estimatedOffset - serverOffsetMsRef.current) > 250 || serverOffsetMsRef.current === 0) {
+          serverOffsetMsRef.current = estimatedOffset;
         }
+      }
 
-        // Reset all players and bots to waiting
-        setPlayers(prev => {
-          const next: Record<string, PlayerState> = {};
-          (Object.values(prev) as PlayerState[]).forEach(p => {
-            next[p.id] = {
-              ...p,
-              status: 'waiting',
-              progress: 0,
-              wpm: 0,
-              finishTime: undefined,
-              finishRank: undefined
-            };
-          });
-          return next;
+      const prevRaceId = raceIdRef.current;
+      const isNewRace = prevRaceId !== snapshot.raceId;
+      const normalized = normalizePassage(snapshot.passage);
+      const splitWords = normalized.length > 0 ? normalized.split(' ') : [];
+
+      setIsBusy(false);
+      setIsReconnecting(false);
+      setErrorMessage(null);
+      setRoomCode(snapshot.roomCode);
+      roomCodeRef.current = snapshot.roomCode;
+      setRaceId(snapshot.raceId);
+      raceIdRef.current = snapshot.raceId;
+      setHostId(snapshot.hostId);
+      setRaceText(normalized);
+      raceTextRef.current = normalized;
+      setWords(splitWords);
+      wordsRef.current = splitWords;
+      setRaceStartAt(snapshot.raceStartAt);
+      raceStartAtRef.current = snapshot.raceStartAt;
+      setRaceEndAt(snapshot.raceEndAt);
+      setPlayers(sortRacersDeterministically(snapshot.players));
+
+      const myRecord = snapshot.players.find((p) => p.id === activeUserRef.current.id);
+
+      if (isNewRace || snapshot.state === 'waiting') {
+        resetLocalTypingState();
+        setRemainingTime(snapshot.maxDurationSec);
+      } else if (snapshot.state === 'countdown') {
+        resetLocalTypingState();
+        setRemainingTime(snapshot.maxDurationSec);
+      } else if (myRecord?.status === 'finished' && !hasFinishedRef.current) {
+        // Hydrate frozen finish stats if reconnecting after completing the race
+        const finishSec = Number.isFinite(myRecord.finishTimeMs)
+          ? Math.round((myRecord.finishTimeMs! / 1000) * 10) / 10
+          : 0;
+        const frozen: FrozenFinishStats = {
+          wpm: myRecord.wpm,
+          rawWpm: myRecord.rawWpm ?? myRecord.wpm,
+          accuracy: myRecord.accuracy,
+          finishTimeSec: finishSec,
+          correctChars: myRecord.correctChars,
+          incorrectChars: myRecord.incorrectChars,
+          totalTypedChars: myRecord.totalTypedChars ?? myRecord.correctChars + myRecord.incorrectChars,
+        };
+        setHasFinished(true);
+        hasFinishedRef.current = true;
+        setFrozenStats(frozen);
+        setMyWpm(frozen.wpm);
+        setMyRawWpm(frozen.rawWpm);
+        setMyAccuracy(frozen.accuracy);
+        setMyProgress(100);
+        setElapsedTime(Math.floor(finishSec));
+      }
+
+      if (snapshot.state === 'finished' && !hasFinishedRef.current) {
+        // Race timed out before local player finished: freeze current metrics cleanly
+        const elapsedMs = snapshot.raceStartAt
+          ? Math.max(0, (snapshot.raceEndAt ?? snapshot.serverNow) - snapshot.raceStartAt)
+          : 0;
+        const finalMetrics = computeTypingMetrics({
+          passage: normalized,
+          typedWords: typedWordsRef.current,
+          currentInput: inputValRef.current,
+          totalKeystrokes: totalKeystrokesRef.current,
+          errorKeystrokes: errorKeystrokesRef.current,
+          elapsedMs,
+          isFinished: false,
         });
+        setMyWpm(finalMetrics.netWpm);
+        setMyRawWpm(finalMetrics.rawWpm);
+        setMyAccuracy(finalMetrics.accuracy);
+        setMyProgress(finalMetrics.progress);
+      }
 
-        setRoomState('waiting');
+      const prevState = roomStateRef.current;
+      setRoomState(snapshot.state);
+      roomStateRef.current = snapshot.state;
+
+      if (snapshot.state === 'racing' && prevState !== 'racing' && !hasFinishedRef.current) {
+        setTimeout(() => {
+          inputRef.current?.focus();
+        }, 40);
       }
     },
-    [activeUser.id, broadcastEvent, handleStartCountdownAt]
+    [resetLocalTypingState]
   );
 
-  useEffect(() => {
-    if (!roomCode) return;
+  const sendWs = useCallback((msg: WsClientMessage): boolean => {
+    const ws = wsRef.current;
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(msg));
+      return true;
+    }
+    return false;
+  }, []);
 
-    const myId = activeUser.id;
-    const initialPlayerState: PlayerState = {
-      id: myId,
-      name: activeUser.name,
-      wpm: 0,
-      accuracy: 100,
-      progress: 0,
-      correctChars: 0,
-      incorrectChars: 0,
-      status: 'waiting',
-      avatarIcon: myAvatarIcon
-    };
+  const connectSocket = useCallback(
+    (initialAction?: WsClientMessage) => {
+      if (initialAction) {
+        pendingActionRef.current = initialAction;
+      }
 
-    setPlayers(prev => ({ ...prev, [myId]: initialPlayerState }));
+      const existing = wsRef.current;
+      if (existing && existing.readyState === WebSocket.OPEN) {
+        if (pendingActionRef.current) {
+          existing.send(JSON.stringify(pendingActionRef.current));
+          pendingActionRef.current = null;
+        }
+        return;
+      }
+      if (existing && existing.readyState === WebSocket.CONNECTING) {
+        return;
+      }
 
-    // 1. Setup Local BroadcastChannel for same-origin tabs
-    let localBc: BroadcastChannel | null = null;
-    if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-      localBc = new BroadcastChannel(`testtype-room-${roomCode}`);
-      localBc.onmessage = (e) => {
-        if (e.data && e.data.event) {
-          handleIncomingMessage(e.data.event, e.data.payload);
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+        reconnectTimerRef.current = null;
+      }
+
+      const ws = new WebSocket(buildWsUrl());
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        if (isUnmountedRef.current || wsRef.current !== ws) {
+          ws.close();
+          return;
+        }
+        reconnectAttemptRef.current = 0;
+        setIsReconnecting(false);
+
+        // Immediately sample server clock offset for synchronized countdowns & timers
+        ws.send(JSON.stringify({ type: 'ping', clientSentAt: Date.now() } satisfies WsClientMessage));
+
+        if (pendingActionRef.current) {
+          ws.send(JSON.stringify(pendingActionRef.current));
+          pendingActionRef.current = null;
+        } else if (roomCodeRef.current) {
+          // Automatic seamless re-join after temporary network drop
+          ws.send(
+            JSON.stringify({
+              type: 'join_room',
+              roomCode: roomCodeRef.current,
+              player: activeUserRef.current,
+            } satisfies WsClientMessage)
+          );
+        }
+
+        if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
+        pingIntervalRef.current = setInterval(() => {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ping', clientSentAt: Date.now() } satisfies WsClientMessage));
+          }
+        }, 12_000);
+      };
+
+      ws.onmessage = (event) => {
+        if (isUnmountedRef.current || wsRef.current !== ws) return;
+        let msg: WsServerMessage;
+        try {
+          msg = JSON.parse(String(event.data)) as WsServerMessage;
+        } catch {
+          return;
+        }
+
+        if (msg.type === 'pong') {
+          const rtt = Math.max(0, Date.now() - msg.clientSentAt);
+          const estimatedServerNow = msg.serverNow + rtt / 2;
+          serverOffsetMsRef.current = Math.round(estimatedServerNow - Date.now());
+        } else if (msg.type === 'room_snapshot') {
+          applyRoomSnapshot(msg.snapshot);
+        } else if (msg.type === 'players_update') {
+          // Strictly ignore updates belonging to an older race or different room
+          if (msg.roomCode !== roomCodeRef.current || msg.raceId !== raceIdRef.current) {
+            return;
+          }
+          setPlayers(sortRacersDeterministically(msg.players));
+        } else if (msg.type === 'error') {
+          setIsBusy(false);
+          setErrorMessage(msg.message);
+          if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'ROOM_FULL') {
+            setRoomCode('');
+            roomCodeRef.current = '';
+            setRoomState('joining');
+            roomStateRef.current = 'joining';
+          }
         }
       };
-      localBroadcastRef.current = localBc;
-    }
 
-    // 2. Setup Storage Event Listener for Cross-Window / Iframe Sync
-    const handleStorageEvent = (e: StorageEvent) => {
-      if (e.key === `testtype_mp_event_${roomCode}` && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (parsed && parsed.event && parsed.senderId !== myId) {
-            handleIncomingMessage(parsed.event, parsed.payload);
+      ws.onclose = () => {
+        if (pingIntervalRef.current) {
+          clearInterval(pingIntervalRef.current);
+          pingIntervalRef.current = null;
+        }
+        if (wsRef.current === ws) {
+          wsRef.current = null;
+        }
+        if (isUnmountedRef.current) return;
+
+        // Reconnect automatically only if user is currently in an active room or has a queued action
+        if (roomCodeRef.current || pendingActionRef.current) {
+          setIsReconnecting(true);
+          const attempt = reconnectAttemptRef.current;
+          reconnectAttemptRef.current = Math.min(attempt + 1, 5);
+          const delayMs = Math.min(8000, 500 * Math.pow(2, attempt));
+          reconnectTimerRef.current = setTimeout(() => {
+            if (!isUnmountedRef.current && (roomCodeRef.current || pendingActionRef.current)) {
+              connectSocket();
+            }
+          }, delayMs);
+        } else {
+          setIsBusy(false);
+        }
+      };
+
+      ws.onerror = () => {
+        // Error handling is delegated to onclose reconnect flow
+      };
+    },
+    [applyRoomSnapshot]
+  );
+
+  // Full cleanup on unmount (no leaked timers or duplicate sockets)
+  useEffect(() => {
+    isUnmountedRef.current = false;
+    return () => {
+      isUnmountedRef.current = true;
+      clearCountdownTimer();
+      clearRaceTimer();
+      clearProgressThrottle();
+      if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
+      if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+      const ws = wsRef.current;
+      if (ws) {
+        if (ws.readyState === WebSocket.OPEN && roomCodeRef.current) {
+          try {
+            ws.send(JSON.stringify({ type: 'leave_room', roomCode: roomCodeRef.current }));
+          } catch {
+            // Ignore unload send errors
           }
-        } catch {}
+        }
+        ws.close();
+        wsRef.current = null;
       }
     };
-    window.addEventListener('storage', handleStorageEvent);
+  }, [clearCountdownTimer, clearProgressThrottle, clearRaceTimer]);
 
-    // 3. Supabase Realtime Channel for Cross-Device Sync
-    const channel = supabase.channel(`multiplayer-lobby-${roomCode}`, {
-      config: {
-        presence: { key: myId },
-      },
-    });
+  // Synchronized countdown timer driven by authoritative server raceStartAt
+  useEffect(() => {
+    clearCountdownTimer();
+    if (roomState !== 'countdown' || !raceStartAt) return;
 
-    channel
-      .on('presence', { event: 'sync' }, () => {
-        const state = channel.presenceState();
-        const newPlayers: Record<string, PlayerState> = {};
-        Object.values(state).forEach((presences: any) => {
-          if (presences.length > 0) {
-            const p = presences[0] as PlayerState;
-            if (p && p.id) {
-              newPlayers[p.id] = p;
-            }
-          }
-        });
-        setPlayers(prev => ({ ...prev, ...newPlayers }));
-      })
-      .on('broadcast', { event: 'join_room' }, (e) => handleIncomingMessage('join_room', e.payload))
-      .on('broadcast', { event: 'room_sync' }, (e) => handleIncomingMessage('room_sync', e.payload))
-      .on('broadcast', { event: 'add_bots' }, (e) => handleIncomingMessage('add_bots', e.payload))
-      .on('broadcast', { event: 'start_countdown' }, (e) => handleIncomingMessage('start_countdown', e.payload))
-      .on('broadcast', { event: 'player_progress' }, (e) => handleIncomingMessage('player_progress', e.payload))
-      .on('broadcast', { event: 'reset_race' }, (e) => handleIncomingMessage('reset_race', e.payload))
-      .subscribe(async (status) => {
-        if (status === 'SUBSCRIBED') {
-          await channel.track(initialPlayerState);
-          setRoomState('waiting');
-
-          // Broadcast join_room with my full player info so existing players and host register me
-          broadcastEvent('join_room', {
-            player: initialPlayerState
-          });
-        }
-      });
-
-    channelRef.current = channel;
-
-    // Immediately announce presence over local channels too
-    broadcastEvent('join_room', {
-      player: initialPlayerState
-    });
-
-    return () => {
-      clearInterval(countdownIntervalRef.current);
-      channel.unsubscribe();
-      if (localBc) localBc.close();
-      window.removeEventListener('storage', handleStorageEvent);
+    const tick = () => {
+      const remainingMs = raceStartAt - getServerNow();
+      setCountdown(Math.max(0, Math.ceil(remainingMs / 1000)));
     };
-  }, [roomCode, activeUser.id, activeUser.name, myAvatarIcon, handleIncomingMessage, broadcastEvent]);
 
-  // AI Bots simulation during race (Smooth, progressive, realistic typing)
+    tick();
+    countdownIntervalRef.current = setInterval(tick, 50);
+    return clearCountdownTimer;
+  }, [roomState, raceStartAt, getServerNow, clearCountdownTimer]);
+
+  // Synchronized elapsed & remaining race timer + live WPM refresh
   useEffect(() => {
-    // Crucial: Only simulate bots when race is strictly active and startTime is defined
-    if (roomState !== 'racing' || !startTime) return;
+    clearRaceTimer();
+    if (roomState !== 'racing' || !raceStartAt) return;
 
-    const botInterval = setInterval(() => {
-      const now = Date.now();
-      // Ensure non-negative elapsed time
-      const elapsedSec = Math.max(0, (now - startTime) / 1000);
+    const tick = () => {
+      const now = getServerNow();
+      const elapsedMs = Math.max(0, now - raceStartAt);
 
-      setPlayers(prev => {
-        let updated = false;
-        const next = { ...prev };
-        const totalWords = wordsRef.current.length || 35;
+      if (!hasFinishedRef.current) {
+        setElapsedTime(Math.floor(elapsedMs / 1000));
+        const live = computeTypingMetrics({
+          passage: raceTextRef.current,
+          typedWords: typedWordsRef.current,
+          currentInput: inputValRef.current,
+          totalKeystrokes: totalKeystrokesRef.current,
+          errorKeystrokes: errorKeystrokesRef.current,
+          elapsedMs,
+          isFinished: false,
+        });
+        setMyWpm(live.netWpm);
+        setMyRawWpm(live.rawWpm);
+        setMyAccuracy(live.accuracy);
+        setMyProgress(live.progress);
+      }
 
-        Object.values(next).forEach((p: any) => {
-          if (p.isBot && p.status === 'racing') {
-            updated = true;
-            const targetWpm = p.targetWpm || 55;
-            // Progressive word speed calculation
-            const wordsTyped = (targetWpm / 60) * elapsedSec;
-            const rawProgress = Math.min(100, Math.max(0, Math.round((wordsTyped / totalWords) * 100)));
+      if (raceEndAt) {
+        setRemainingTime(Math.max(0, Math.ceil((raceEndAt - now) / 1000)));
+      }
+    };
 
-            const isDone = rawProgress >= 100;
-            const finishTimestamp = isDone ? (p.finishTime || now) : undefined;
-            const currentRank = isDone
-              ? (p.finishRank || Object.values(next).filter((pl: any) => pl.status === 'finished').length + 1)
-              : undefined;
+    tick();
+    raceTimerRef.current = setInterval(tick, 250);
+    return clearRaceTimer;
+  }, [roomState, raceStartAt, raceEndAt, getServerNow, clearRaceTimer]);
 
-            next[p.id] = {
-              ...p,
-              progress: rawProgress,
-              wpm: targetWpm + Math.round((Math.sin(elapsedSec * 1.5) * 3)),
-              status: isDone ? 'finished' : 'racing',
-              finishTime: finishTimestamp,
-              finishRank: currentRank
-            };
-          }
+  // Emit progress throttled (~120ms) so opponents see real-time progress without flooding
+  const emitProgress = useCallback(
+    (nextTypedWords: string[], nextInput: string, immediate = false) => {
+      if (roomStateRef.current !== 'racing' || hasFinishedRef.current) return;
+      if (!roomCodeRef.current || !raceIdRef.current || !raceStartAtRef.current) return;
+
+      const sendNow = () => {
+        if (roomStateRef.current !== 'racing' || hasFinishedRef.current) return;
+        const elapsedMs = Math.max(0, getServerNow() - (raceStartAtRef.current ?? getServerNow()));
+        const metrics = computeTypingMetrics({
+          passage: raceTextRef.current,
+          typedWords: nextTypedWords,
+          currentInput: nextInput,
+          totalKeystrokes: totalKeystrokesRef.current,
+          errorKeystrokes: errorKeystrokesRef.current,
+          elapsedMs,
+          isFinished: false,
         });
 
-        return updated ? next : prev;
+        setMyWpm(metrics.netWpm);
+        setMyRawWpm(metrics.rawWpm);
+        setMyAccuracy(metrics.accuracy);
+        setMyProgress(metrics.progress);
+
+        seqRef.current += 1;
+        lastProgressSentAtRef.current = Date.now();
+
+        // Optimistically update my own row immediately for zero-lag UI feel
+        setPlayers((prev) =>
+          sortRacersDeterministically(
+            prev.map((p) =>
+              p.id === activeUserRef.current.id && p.status !== 'finished'
+                ? {
+                    ...p,
+                    progress: metrics.progress,
+                    wpm: metrics.netWpm,
+                    rawWpm: metrics.rawWpm,
+                    accuracy: metrics.accuracy,
+                    correctChars: metrics.correctChars,
+                    incorrectChars: metrics.incorrectChars,
+                    totalTypedChars: metrics.totalTypedChars,
+                    status: 'racing',
+                  }
+                : p
+            )
+          )
+        );
+
+        sendWs({
+          type: 'player_progress',
+          roomCode: roomCodeRef.current,
+          raceId: raceIdRef.current,
+          seq: seqRef.current,
+          progress: metrics.progress,
+          wpm: metrics.netWpm,
+          rawWpm: metrics.rawWpm,
+          accuracy: metrics.accuracy,
+          correctChars: metrics.correctChars,
+          incorrectChars: metrics.incorrectChars,
+          totalTypedChars: metrics.totalTypedChars,
+          elapsedMs: Math.round(elapsedMs),
+        });
+      };
+
+      const sinceLast = Date.now() - lastProgressSentAtRef.current;
+      if (immediate || sinceLast >= 120) {
+        clearProgressThrottle();
+        sendNow();
+      } else if (!progressThrottleRef.current) {
+        progressThrottleRef.current = setTimeout(() => {
+          progressThrottleRef.current = null;
+          sendNow();
+        }, 120 - sinceLast);
+      }
+    },
+    [clearProgressThrottle, getServerNow, sendWs]
+  );
+
+  const completeLocalRace = useCallback(
+    (finalTypedWords: string[]) => {
+      if (hasFinishedRef.current) return;
+      clearProgressThrottle();
+
+      const elapsedMs = raceStartAtRef.current
+        ? Math.max(1000, Math.round(getServerNow() - raceStartAtRef.current))
+        : 1000;
+
+      const finalMetrics = computeTypingMetrics({
+        passage: raceTextRef.current,
+        typedWords: finalTypedWords,
+        currentInput: '',
+        totalKeystrokes: totalKeystrokesRef.current,
+        errorKeystrokes: errorKeystrokesRef.current,
+        elapsedMs,
+        isFinished: true,
       });
-    }, 250);
 
-    return () => clearInterval(botInterval);
-  }, [roomState, startTime]);
+      const finishTimeSec = Math.round((elapsedMs / 1000) * 10) / 10;
+      const frozen: FrozenFinishStats = {
+        wpm: finalMetrics.netWpm,
+        rawWpm: finalMetrics.rawWpm,
+        accuracy: finalMetrics.accuracy,
+        finishTimeSec,
+        correctChars: finalMetrics.correctChars,
+        incorrectChars: finalMetrics.incorrectChars,
+        totalTypedChars: finalMetrics.totalTypedChars,
+      };
 
-  // Elapsed Time Timer
-  useEffect(() => {
-    if (roomState !== 'racing' || !startTime) return;
+      hasFinishedRef.current = true;
+      setHasFinished(true);
+      setFrozenStats(frozen);
+      setTypedWords(finalTypedWords);
+      typedWordsRef.current = finalTypedWords;
+      setInputVal('');
+      inputValRef.current = '';
+      setMyWpm(frozen.wpm);
+      setMyRawWpm(frozen.rawWpm);
+      setMyAccuracy(frozen.accuracy);
+      setMyProgress(100);
+      setElapsedTime(Math.floor(finishTimeSec));
 
-    const timer = setInterval(() => {
-      const now = Date.now();
-      const elapsed = Math.floor(Math.max(0, (now - startTime) / 1000));
-      setElapsedTime(elapsed);
-    }, 200);
+      seqRef.current += 1;
 
-    return () => clearInterval(timer);
-  }, [roomState, startTime]);
+      sendWs({
+        type: 'player_finish',
+        roomCode: roomCodeRef.current,
+        raceId: raceIdRef.current,
+        seq: seqRef.current,
+        wpm: frozen.wpm,
+        rawWpm: frozen.rawWpm,
+        accuracy: frozen.accuracy,
+        correctChars: frozen.correctChars,
+        incorrectChars: frozen.incorrectChars,
+        totalTypedChars: frozen.totalTypedChars,
+        finishTimeMs: elapsedMs,
+      });
 
+      trackEvent(
+        'multiplayer_race_finished',
+        {
+          final_wpm: frozen.wpm,
+          raw_wpm: frozen.rawWpm,
+          accuracy: frozen.accuracy,
+          finish_time_ms: elapsedMs,
+          total_players: players.length,
+        },
+        'multiplayer'
+      );
+
+      try {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 },
+        });
+      } catch {
+        // Ignore confetti errors in headless contexts
+      }
+    },
+    [clearProgressThrottle, getServerNow, players.length, sendWs]
+  );
+
+  // Room actions
   const handleCreateRoom = () => {
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-    const randomText = PASSAGES[Math.floor(Math.random() * PASSAGES.length)];
-    setHostId(activeUser.id);
-    hostIdRef.current = activeUser.id;
-    setRaceText(randomText);
-    raceTextRef.current = randomText;
-    setWords(randomText.split(' '));
-    setStartTime(null);
-    setEndTime(null);
-    setMyProgress(0);
-    setMyWpm(0);
-    setRoomCode(code);
+    setErrorMessage(null);
+    setIsBusy(true);
+    connectSocket({
+      type: 'create_room',
+      player: activeUserRef.current,
+      difficulty: 'medium',
+    });
   };
 
   const handleJoinRoom = () => {
-    if (joinCodeInput.trim().length < 6) return;
-    const code = joinCodeInput.trim().toUpperCase();
-    setStartTime(null);
-    setEndTime(null);
-    setMyProgress(0);
-    setMyWpm(0);
-    setRoomCode(code);
+    const code = sanitizeRoomCode(joinCodeInput);
+    if (code.length < 4) {
+      setErrorMessage('Please enter a valid room code.');
+      return;
+    }
+    setErrorMessage(null);
+    setIsBusy(true);
+    connectSocket({
+      type: 'join_room',
+      roomCode: code,
+      player: activeUserRef.current,
+    });
   };
 
-  // Instant Quick Race Mode (1 Human vs 3 AI Bots)
   const handleStartQuickRaceWithBots = () => {
-    const code = Math.random().toString(36).substring(2, 8).toUpperCase();
-    const randomText = PASSAGES[Math.floor(Math.random() * PASSAGES.length)];
-    setHostId(activeUser.id);
-    hostIdRef.current = activeUser.id;
-    setRaceText(randomText);
-    raceTextRef.current = randomText;
-    setWords(randomText.split(' '));
-    setRoomCode(code);
-
-    const bots: Record<string, PlayerState> = {
-      [activeUser.id]: {
-        id: activeUser.id,
-        name: activeUser.name,
-        wpm: 0,
-        accuracy: 100,
-        progress: 0,
-        correctChars: 0,
-        incorrectChars: 0,
-        status: 'waiting',
-        avatarIcon: myAvatarIcon
-      },
-      [`bot-titan`]: {
-        id: `bot-titan`,
-        name: '🤖 Titan AI (65 WPM)',
-        wpm: 0,
-        accuracy: 99,
-        progress: 0,
-        correctChars: 0,
-        incorrectChars: 0,
-        status: 'waiting',
-        avatarIcon: '⚡',
-        isBot: true,
-        targetWpm: 65
-      },
-      [`bot-velocity`]: {
-        id: `bot-velocity`,
-        name: '🤖 Velocity Racer (52 WPM)',
-        wpm: 0,
-        accuracy: 96,
-        progress: 0,
-        correctChars: 0,
-        incorrectChars: 0,
-        status: 'waiting',
-        avatarIcon: '🐆',
-        isBot: true,
-        targetWpm: 52
-      },
-      [`bot-falcon`]: {
-        id: `bot-falcon`,
-        name: '🤖 Falcon AI (44 WPM)',
-        wpm: 0,
-        accuracy: 94,
-        progress: 0,
-        correctChars: 0,
-        incorrectChars: 0,
-        status: 'waiting',
-        avatarIcon: '🚀',
-        isBot: true,
-        targetWpm: 44
-      }
-    };
-
-    setPlayers(bots);
-    const targetStartAt = Date.now() + 3500;
-    handleStartCountdownAt(targetStartAt);
+    setErrorMessage(null);
+    setIsBusy(true);
+    connectSocket({
+      type: 'quick_race',
+      player: activeUserRef.current,
+      difficulty: 'medium',
+      botCount: 3,
+    });
   };
 
   const handleAddBots = () => {
-    const bots: PlayerState[] = [
-      {
-        id: `bot-titan-${Date.now()}`,
-        name: '🤖 Titan AI (65 WPM)',
-        wpm: 0,
-        accuracy: 99,
-        progress: 0,
-        correctChars: 0,
-        incorrectChars: 0,
-        status: 'waiting',
-        avatarIcon: '⚡',
-        isBot: true,
-        targetWpm: 65
-      },
-      {
-        id: `bot-velocity-${Date.now()}`,
-        name: '🤖 Velocity Racer (52 WPM)',
-        wpm: 0,
-        accuracy: 96,
-        progress: 0,
-        correctChars: 0,
-        incorrectChars: 0,
-        status: 'waiting',
-        avatarIcon: '🐆',
-        isBot: true,
-        targetWpm: 52
-      },
-      {
-        id: `bot-falcon-${Date.now()}`,
-        name: '🤖 Falcon AI (44 WPM)',
-        wpm: 0,
-        accuracy: 94,
-        progress: 0,
-        correctChars: 0,
-        incorrectChars: 0,
-        status: 'waiting',
-        avatarIcon: '🚀',
-        isBot: true,
-        targetWpm: 44
-      }
-    ];
+    if (!roomCode) return;
+    sendWs({ type: 'add_bots', roomCode, count: 3 });
+  };
 
-    setPlayers(prev => {
-      const copy = { ...prev };
-      bots.forEach(b => {
-        copy[b.id] = b;
-      });
-      return copy;
-    });
-
-    // Broadcast added bots to all other clients in the room
-    broadcastEvent('add_bots', { bots });
+  const handleRemoveBot = (botId: string) => {
+    if (!roomCode) return;
+    sendWs({ type: 'remove_bot', roomCode, botId });
   };
 
   const handleStartRace = () => {
-    const targetStartAt = Date.now() + 3500;
-    broadcastEvent('start_countdown', { targetStartAt });
-    handleStartCountdownAt(targetStartAt);
+    if (!roomCode) return;
+    sendWs({ type: 'start_race', roomCode });
   };
 
-  const sendMyProgress = useCallback(
-    (customProgress?: number, customWpm?: number, customStatus?: 'racing' | 'finished', finishTime?: number) => {
-      const prog = customProgress !== undefined ? customProgress : myProgress;
-      const wpmVal = customWpm !== undefined ? customWpm : myWpm;
-      const statusVal = customStatus || (prog >= 100 ? 'finished' : 'racing');
+  const handlePlayAgain = () => {
+    if (!roomCode) return;
+    setIsBusy(true);
+    sendWs({ type: 'reset_race', roomCode });
+  };
 
-      const state: PlayerState = {
-        id: activeUser.id,
-        name: activeUser.name,
-        wpm: wpmVal,
-        accuracy: myAccuracy,
-        progress: prog,
-        correctChars: correctKeystrokesRef.current,
-        incorrectChars: incorrectKeystrokesRef.current,
-        status: statusVal,
-        finishTime: finishTime || (statusVal === 'finished' ? Date.now() : undefined),
-        avatarIcon: myAvatarIcon
-      };
+  const handleLeaveRoom = () => {
+    if (roomCodeRef.current) {
+      sendWs({ type: 'leave_room', roomCode: roomCodeRef.current });
+    }
+    pendingActionRef.current = null;
+    clearCountdownTimer();
+    clearRaceTimer();
+    resetLocalTypingState();
+    setRoomCode('');
+    roomCodeRef.current = '';
+    setRaceId('');
+    raceIdRef.current = '';
+    setHostId('');
+    setPlayers([]);
+    setRaceText('');
+    setWords([]);
+    setRaceStartAt(null);
+    setRaceEndAt(null);
+    setRemainingTime(null);
+    setIsBusy(false);
+    setIsReconnecting(false);
+    setErrorMessage(null);
+    setRoomState('joining');
+    roomStateRef.current = 'joining';
+  };
 
-      setPlayers(prev => ({ ...prev, [activeUser.id]: state }));
-      broadcastEvent('player_progress', { player: state });
+  // Word submission helper (Space / Enter)
+  const submitCurrentWord = useCallback(
+    (wordValue: string) => {
+      if (roomStateRef.current !== 'racing' || hasFinishedRef.current) return;
+      // Prevent skipping empty words by spamming Space
+      if (wordValue.length === 0) return;
 
-      if (channelRef.current) {
-        channelRef.current.track(state);
+      const currentWords = wordsRef.current;
+      const targetWord = currentWords[currentWordIndex] ?? '';
+      const isLastWord = currentWordIndex >= currentWords.length - 1;
+
+      if (!isLastWord) {
+        totalKeystrokesRef.current += 1;
+        if (wordValue !== targetWord) {
+          errorKeystrokesRef.current += 1;
+        }
       }
+
+      const nextTypedWords = [...typedWordsRef.current];
+      nextTypedWords[currentWordIndex] = wordValue;
+
+      if (isLastWord) {
+        completeLocalRace(nextTypedWords);
+        return;
+      }
+
+      setTypedWords(nextTypedWords);
+      typedWordsRef.current = nextTypedWords;
+      setCurrentWordIndex(currentWordIndex + 1);
+      setInputVal('');
+      inputValRef.current = '';
+
+      emitProgress(nextTypedWords, '', true);
     },
-    [activeUser.id, activeUser.name, myProgress, myWpm, myAccuracy, myAvatarIcon, broadcastEvent]
+    [completeLocalRace, currentWordIndex, emitProgress]
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (roomState !== 'racing') return;
+    if (roomState !== 'racing' || hasFinished) return;
 
-    if (soundEnabled) {
-      if (e.key === 'Backspace' || e.key.length === 1) {
-        soundController.playKeyClick();
-      }
+    if (soundEnabled && (e.key === 'Backspace' || e.key.length === 1)) {
+      soundController.playKeyClick();
     }
 
-    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) {
-      return;
-    }
-
-    const currentTargetWord = (words[currentWordIndex] || '').trim();
-
-    if (e.key === 'Backspace') {
-      totalKeystrokesRef.current += 1;
-      if (inputVal === '' && currentWordIndex > 0) {
-        e.preventDefault();
-        const prevIndex = currentWordIndex - 1;
-        const prevWord = typedWords[prevIndex] || '';
-        setCurrentWordIndex(prevIndex);
-        setInputVal(prevWord);
-        setTypedWords(prev => prev.slice(0, -1));
-        return;
-      }
+    if (e.key === 'Backspace' && inputVal === '' && currentWordIndex > 0) {
+      e.preventDefault();
+      const prevIdx = currentWordIndex - 1;
+      const prevWord = typedWords[prevIdx] ?? '';
+      const nextTypedWords = typedWords.slice(0, prevIdx);
+      setCurrentWordIndex(prevIdx);
+      setTypedWords(nextTypedWords);
+      typedWordsRef.current = nextTypedWords;
+      setInputVal(prevWord);
+      inputValRef.current = prevWord;
+      emitProgress(nextTypedWords, prevWord, false);
       return;
     }
 
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault();
-      if (!inputVal.trim() && inputVal !== '') {
-        return;
-      }
-
-      totalKeystrokesRef.current += 1;
-
-      if (inputVal === currentTargetWord) {
-        correctKeystrokesRef.current += currentTargetWord.length + 1;
-      } else {
-        incorrectKeystrokesRef.current += 1;
-      }
-
-      const updatedWords = [...typedWords];
-      updatedWords[currentWordIndex] = inputVal;
-
-      const nextWordIdx = currentWordIndex + 1;
-      const progressPercent = Math.min(100, Math.round((nextWordIdx / words.length) * 100));
-      setMyProgress(progressPercent);
-
-      if (nextWordIdx >= words.length) {
-        setTypedWords(updatedWords);
-        finishRace();
-        return;
-      }
-
-      updatedWords.push('');
-      setTypedWords(updatedWords);
-      setCurrentWordIndex(nextWordIdx);
-      setInputVal('');
-
-      sendMyProgress(progressPercent);
-      return;
-    }
-
-    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      totalKeystrokesRef.current += 1;
-      const charIndex = inputVal.length;
-
-      if (charIndex < currentTargetWord.length && e.key === currentTargetWord[charIndex]) {
-        correctKeystrokesRef.current += 1;
-      } else {
-        incorrectKeystrokesRef.current += 1;
-        if (soundEnabled) {
-          soundController.playErrorSound();
-        }
-      }
+      submitCurrentWord(inputVal);
     }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (roomState !== 'racing') return;
-    const val = e.target.value;
-    setInputVal(val);
+    if (roomState !== 'racing' || hasFinished) return;
+    const rawVal = e.target.value;
 
-    if (startTime) {
-      const elapsedMinutes = Math.max(0.016, (Date.now() - startTime) / 60000);
-      const computedWpm = Math.max(0, Math.round((correctKeystrokesRef.current / 5) / elapsedMinutes));
-      setMyWpm(computedWpm);
-
-      const totalTyped = correctKeystrokesRef.current + incorrectKeystrokesRef.current;
-      const computedAcc = totalTyped > 0 ? Math.round((correctKeystrokesRef.current / totalTyped) * 100) : 100;
-      setMyAccuracy(computedAcc);
+    // Handle mobile keyboards that insert a trailing space into input value instead of keyDown ' '
+    if (rawVal.endsWith(' ') && !rawVal.startsWith(' ')) {
+      submitCurrentWord(rawVal.slice(0, -1));
+      return;
     }
-  };
 
-  const finishRace = () => {
-    setRoomState('finished');
-    const finishTimestamp = Date.now();
-    setEndTime(finishTimestamp);
+    const sanitizedVal = rawVal.replace(/\s/g, '');
+    const prevVal = inputValRef.current;
+    const targetWord = wordsRef.current[currentWordIndex] ?? '';
 
-    const elapsedMinutes = startTime ? Math.max(0.016, (finishTimestamp - startTime) / 60000) : 1;
-    const finalWpm = Math.max(0, Math.round((correctKeystrokesRef.current / 5) / elapsedMinutes));
-    setMyWpm(finalWpm);
-    setMyProgress(100);
+    // Prevent runaway input buffer far past word length
+    if (sanitizedVal.length > targetWord.length + 15) {
+      return;
+    }
 
-    const existingFinishes = (Object.values(players) as PlayerState[]).filter(p => p.status === 'finished').length;
-    const rank = existingFinishes + 1;
-    setMyFinishRank(rank);
-
-    sendMyProgress(100, finalWpm, 'finished', finishTimestamp);
-
-    trackEvent('multiplayer_race_finished', {
-      final_wpm: finalWpm,
-      rank,
-      total_players: Object.keys(players).length
-    }, 'multiplayer');
-
-    try {
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    } catch {}
-  };
-
-  const handlePlayAgain = () => {
-    const randomText = PASSAGES[Math.floor(Math.random() * PASSAGES.length)];
-    setRaceText(randomText);
-    raceTextRef.current = randomText;
-    setWords(randomText.split(' '));
-
-    broadcastEvent('reset_race', { raceText: randomText });
-
-    setTypedWords(['']);
-    setCurrentWordIndex(0);
-    setInputVal('');
-    setMyWpm(0);
-    setMyAccuracy(100);
-    setMyProgress(0);
-    setStartTime(null);
-    setEndTime(null);
-    setElapsedTime(0);
-    setMyFinishRank(null);
-    totalKeystrokesRef.current = 0;
-    correctKeystrokesRef.current = 0;
-    incorrectKeystrokesRef.current = 0;
-
-    // Reset bot states
-    setPlayers(prev => {
-      const next: Record<string, PlayerState> = {};
-      (Object.values(prev) as PlayerState[]).forEach(p => {
-        next[p.id] = {
-          ...p,
-          status: 'waiting',
-          progress: 0,
-          wpm: 0,
-          finishTime: undefined,
-          finishRank: undefined
-        };
-      });
-      return next;
-    });
-
-    setRoomState('waiting');
-  };
-
-  const sortedPlayers = useMemo(() => {
-    const list = Object.values(players) as PlayerState[];
-    return list.sort((a, b) => {
-      if (a.status === 'finished' && b.status === 'finished') {
-        return (a.finishTime || 0) - (b.finishTime || 0);
+    // Track exact newly inserted characters (works consistently across desktop & mobile IME)
+    if (sanitizedVal.length > prevVal.length) {
+      let commonPrefix = 0;
+      while (
+        commonPrefix < prevVal.length &&
+        commonPrefix < sanitizedVal.length &&
+        prevVal[commonPrefix] === sanitizedVal[commonPrefix]
+      ) {
+        commonPrefix++;
       }
-      if (a.status === 'finished') return -1;
-      if (b.status === 'finished') return 1;
-      return b.progress - a.progress;
+      const addedCount = sanitizedVal.length - prevVal.length;
+      let hadError = false;
+      for (let i = 0; i < addedCount; i++) {
+        const pos = commonPrefix + i;
+        const ch = sanitizedVal[pos];
+        totalKeystrokesRef.current += 1;
+        if (pos >= targetWord.length || ch !== targetWord[pos]) {
+          errorKeystrokesRef.current += 1;
+          hadError = true;
+        }
+      }
+      if (hadError && soundEnabled) {
+        soundController.playErrorSound();
+      }
+    }
+
+    setInputVal(sanitizedVal);
+    inputValRef.current = sanitizedVal;
+
+    // Auto-complete immediately when the player accurately types the final character of the passage
+    const isLastWord = currentWordIndex === wordsRef.current.length - 1;
+    if (isLastWord && sanitizedVal.length > 0 && sanitizedVal === targetWord) {
+      const finalTypedWords = [...typedWordsRef.current];
+      finalTypedWords[currentWordIndex] = sanitizedVal;
+      completeLocalRace(finalTypedWords);
+      return;
+    }
+
+    // Immediate local metric update + throttled broadcast to server
+    const elapsedMs = raceStartAtRef.current
+      ? Math.max(0, getServerNow() - raceStartAtRef.current)
+      : 0;
+    const metrics = computeTypingMetrics({
+      passage: raceTextRef.current,
+      typedWords: typedWordsRef.current,
+      currentInput: sanitizedVal,
+      totalKeystrokes: totalKeystrokesRef.current,
+      errorKeystrokes: errorKeystrokesRef.current,
+      elapsedMs,
+      isFinished: false,
     });
-  }, [players]);
+    setMyWpm(metrics.netWpm);
+    setMyRawWpm(metrics.rawWpm);
+    setMyAccuracy(metrics.accuracy);
+    setMyProgress(metrics.progress);
+
+    emitProgress(typedWordsRef.current, sanitizedVal, false);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+  };
 
   const copyRoomCode = () => {
-    navigator.clipboard.writeText(roomCode);
+    if (!roomCode) return;
+    navigator.clipboard?.writeText(roomCode).catch(() => {});
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = setTimeout(() => setCopied(false), 2000);
   };
 
   useEffect(() => {
@@ -926,10 +1041,20 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       activeWordRef.current.scrollIntoView({
         behavior: 'smooth',
         block: 'nearest',
-        inline: 'nearest'
+        inline: 'nearest',
       });
     }
   }, [currentWordIndex]);
+
+  const sortedPlayers = useMemo(() => sortRacersDeterministically(players), [players]);
+  const isHost = hostId === activeUser.id;
+  const myPlayerRecord = useMemo(
+    () => sortedPlayers.find((p) => p.id === activeUser.id),
+    [sortedPlayers, activeUser.id]
+  );
+  const myAuthoritativeRank = myPlayerRecord?.finishRank ?? null;
+  const botCount = useMemo(() => players.filter((p) => p.isBot).length, [players]);
+  const showPodium = hasFinished || roomState === 'finished';
 
   // SCREEN 1: ROOM CREATION & JOINING SCREEN
   if (roomState === 'joining') {
@@ -956,6 +1081,22 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           </div>
         </div>
 
+        {errorMessage && (
+          <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs font-mono">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{errorMessage}</span>
+            </div>
+            <button
+              onClick={() => setErrorMessage(null)}
+              className="text-rose-300/80 hover:text-rose-200 cursor-pointer"
+              aria-label="Dismiss error"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
         {/* Featured Solo vs AI Quick Match Banner */}
         <div className="bg-gradient-to-r from-emerald-500/20 via-teal-900/40 to-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl relative overflow-hidden">
           <div className="space-y-2 z-10 max-w-lg">
@@ -967,16 +1108,21 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               ⚡ Quick Match vs 3 AI Competitors
             </h2>
             <p className="text-xs text-slate-300 leading-relaxed">
-              No waiting! Jump straight into a 4-player high-speed race against calibrated AI racers (Titan 65 WPM, Velocity 52 WPM, Falcon 44 WPM) with real-time multi-lane track animations.
+              No waiting! Jump straight into a 4-player race against realistic human-paced AI racers with varied skill levels, natural speed changes, and fresh typing passages every match.
             </p>
           </div>
 
           <button
+            disabled={isBusy}
             onClick={handleStartQuickRaceWithBots}
-            className="z-10 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm transition-all shadow-xl shadow-emerald-500/30 flex items-center gap-2 shrink-0 cursor-pointer"
+            className="z-10 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-sm transition-all shadow-xl shadow-emerald-500/30 flex items-center gap-2 shrink-0 cursor-pointer"
           >
-            <Play className="w-4 h-4 fill-current" />
-            <span>Start Quick Race Now</span>
+            {isBusy ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Play className="w-4 h-4 fill-current" />
+            )}
+            <span>{isBusy ? 'Preparing Race...' : 'Start Quick Race Now'}</span>
           </button>
 
           <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -995,11 +1141,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               </p>
             </div>
             <button
+              disabled={isBusy}
               onClick={handleCreateRoom}
-              className="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-bold text-sm transition-all border border-slate-700 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-100 font-bold text-sm transition-all border border-slate-700 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Zap className="w-4 h-4 text-emerald-400 fill-current" />
-              <span>Create Room Code</span>
+              {isBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
+              ) : (
+                <Zap className="w-4 h-4 text-emerald-400 fill-current" />
+              )}
+              <span>{isBusy ? 'Creating Room...' : 'Create Room Code'}</span>
             </button>
           </div>
 
@@ -1014,18 +1165,23 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                 type="text"
                 placeholder="6-LETTER CODE"
                 value={joinCodeInput}
-                onChange={e => setJoinCodeInput(e.target.value.toUpperCase())}
+                onChange={(e) => setJoinCodeInput(sanitizeRoomCode(e.target.value))}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && joinCodeInput.trim().length >= 6 && !isBusy) {
+                    handleJoinRoom();
+                  }
+                }}
                 maxLength={6}
                 className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-center text-xl text-emerald-300 font-mono font-black tracking-widest focus:outline-none focus:border-emerald-500 transition-colors uppercase placeholder:text-slate-700"
               />
             </div>
             <button
-              disabled={joinCodeInput.trim().length < 6}
+              disabled={joinCodeInput.trim().length < 6 || isBusy}
               onClick={handleJoinRoom}
               className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-slate-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Swords className="w-4 h-4" />
-              <span>Enter Race Room</span>
+              {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Swords className="w-4 h-4" />}
+              <span>{isBusy ? 'Joining Room...' : 'Enter Race Room'}</span>
             </button>
           </div>
         </div>
@@ -1040,10 +1196,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => {
-              setRoomState('joining');
-              setRoomCode('');
-            }}
+            onClick={handleLeaveRoom}
             className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
@@ -1059,22 +1212,28 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                 className="px-2.5 py-0.5 rounded-lg bg-emerald-950/80 border border-emerald-800 text-emerald-400 font-mono font-black text-sm flex items-center gap-1.5 cursor-pointer hover:bg-emerald-900/80"
               >
                 <span>{roomCode}</span>
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                {copied ? (
+                  <Check className="w-3.5 h-3.5 text-emerald-300" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
               </button>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              {Object.keys(players).length} Racers in Lobby
+              {players.length} {players.length === 1 ? 'Racer' : 'Racers'} in Lobby
+              {isReconnecting && ' · Reconnecting...'}
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2.5">
-          {roomState === 'waiting' && (
+          {roomState === 'waiting' && isHost && (
             <>
               <button
+                disabled={botCount >= 5}
                 onClick={handleAddBots}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Bot className="w-4 h-4 text-emerald-400" />
                 <span>Add AI Bots (3 Racers)</span>
@@ -1090,21 +1249,53 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             </>
           )}
 
-          {roomState === 'finished' && (
+          {roomState === 'waiting' && !isHost && (
+            <span className="text-xs font-mono text-slate-400 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+              Waiting for host to start...
+            </span>
+          )}
+
+          {showPodium && isHost && (
             <button
+              disabled={isBusy}
               onClick={handlePlayAgain}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
             >
-              <RotateCcw className="w-4 h-4" />
-              <span>Race Again</span>
+              {isBusy ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RotateCcw className="w-4 h-4" />
+              )}
+              <span>{isBusy ? 'Loading New Passage...' : 'Race Again'}</span>
             </button>
+          )}
+
+          {showPodium && !isHost && (
+            <span className="text-xs font-mono text-slate-400 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+              Waiting for host rematch...
+            </span>
           )}
         </div>
       </div>
 
+      {errorMessage && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/40 text-rose-300 text-xs font-mono">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+          <button
+            onClick={() => setErrorMessage(null)}
+            className="text-rose-300/80 hover:text-rose-200 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Countdown Overlay */}
       {roomState === 'countdown' && (
-        <div className="bg-slate-900/90 border border-emerald-500/40 rounded-3xl p-8 text-center space-y-3 shadow-2xl backdrop-blur-md animate-pulse">
+        <div className="bg-slate-900/90 border border-emerald-500/40 rounded-3xl p-8 text-center space-y-3 shadow-2xl backdrop-blur-md">
           <span className="text-xs font-mono font-bold uppercase text-emerald-400 tracking-widest">
             RACE STARTING IN
           </span>
@@ -1119,21 +1310,26 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
       {/* MULTIPLAYER RACE TRACK */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
-        <div className="flex justify-between items-center text-xs font-mono">
+        <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-mono">
           <span className="text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
             <Car className="w-4 h-4 text-emerald-400" />
             Live Race Distance & Speed
           </span>
           <div className="flex items-center gap-3 text-slate-400">
-            <span>⏱️ {elapsedTime}s</span>
+            <span>⏱️ {formatDuration(elapsedTime)}</span>
+            {remainingTime !== null && roomState === 'racing' && (
+              <span className="text-slate-500">Left: {formatDuration(remainingTime)}</span>
+            )}
             <span>🏁 Finish Line (100%)</span>
           </div>
         </div>
 
         {/* Individual Player Lanes */}
         <div className="space-y-3">
-          {sortedPlayers.map((player, idx) => {
+          {sortedPlayers.map((player) => {
             const isMe = player.id === activeUser.id;
+            const isDisconnected = !player.isBot && player.connected === false;
+            const tierLabel = player.botTier ? BOT_TIER_LABELS[player.botTier] : null;
 
             return (
               <div
@@ -1142,23 +1338,47 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                   isMe
                     ? 'bg-slate-950 border-emerald-500/40 shadow-md shadow-emerald-950/20'
                     : 'bg-slate-950/60 border-slate-800/80'
-                }`}
+                } ${isDisconnected ? 'opacity-60' : ''}`}
               >
-                <div className="flex justify-between items-center text-xs mb-2">
+                <div className="flex flex-wrap justify-between items-center gap-2 text-xs mb-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-base">{player.avatarIcon || '🏎️'}</span>
+                    <span className="text-base">{renderAvatarEmoji(player.avatarIcon)}</span>
                     <span className={`font-bold ${isMe ? 'text-emerald-300' : 'text-slate-200'}`}>
                       {player.name} {isMe && '(You)'}
                     </span>
-                    {player.isBot && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">
-                        AI BOT
+                    {player.isHost && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                        HOST
                       </span>
+                    )}
+                    {player.isBot && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                        {tierLabel ? `AI · ${tierLabel}` : 'AI BOT'}
+                      </span>
+                    )}
+                    {isDisconnected && (
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                        Reconnecting
+                      </span>
+                    )}
+                    {roomState === 'waiting' && isHost && player.isBot && (
+                      <button
+                        onClick={() => handleRemoveBot(player.id)}
+                        className="text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                        title="Remove bot"
+                        aria-label={`Remove ${player.name}`}
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     )}
                   </div>
 
                   <div className="flex items-center gap-3 font-mono text-[11px]">
                     <span className="text-emerald-400 font-bold">{player.wpm} WPM</span>
+                    <span className="text-slate-500 hidden sm:inline">
+                      Raw {player.rawWpm ?? player.wpm}
+                    </span>
+                    <span className="text-amber-400/90">{player.accuracy}%</span>
                     <span className="text-slate-400">{player.progress}%</span>
                     {player.status === 'finished' && (
                       <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center gap-1">
@@ -1176,7 +1396,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
                   {/* Progress Fill Trail */}
                   <div
-                    className={`h-full absolute left-0 top-0 transition-all duration-300 rounded-l-xl ${
+                    className={`h-full absolute left-0 top-0 transition-all duration-200 rounded-l-xl ${
                       isMe
                         ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/40'
                         : 'bg-gradient-to-r from-slate-700/20 to-slate-700/40'
@@ -1186,13 +1406,13 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
                   {/* Moving Car / Racer Icon */}
                   <div
-                    className="absolute transition-all duration-300 flex items-center gap-1"
+                    className="absolute transition-all duration-200 flex items-center gap-1"
                     style={{
-                      left: `calc(${Math.min(94, Math.max(1, player.progress))}% - 12px)`
+                      left: `calc(${Math.min(94, Math.max(1, player.progress))}% - 12px)`,
                     }}
                   >
                     <span className="text-lg filter drop-shadow-md">
-                      {player.avatarIcon || '🏎️'}
+                      {renderAvatarEmoji(player.avatarIcon)}
                     </span>
                     {player.progress > 0 && player.status === 'racing' && (
                       <span className="text-[10px] text-orange-400 animate-pulse">🔥</span>
@@ -1215,40 +1435,59 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           <div className="p-5 sm:p-6 bg-slate-950 border border-slate-800 rounded-2xl text-lg sm:text-xl font-mono leading-relaxed max-h-48 overflow-y-auto select-none shadow-inner">
             {words.map((w, idx) => (
               <MultiplayerWordRenderer
-                key={idx}
+                key={`${raceId}-${idx}`}
                 rawWord={w}
-                wIdx={idx}
-                isActive={idx === currentWordIndex && roomState === 'racing'}
+                isActive={idx === currentWordIndex && roomState === 'racing' && !hasFinished}
                 currentInput={inputVal}
-                typedWord={typedWords[idx]}
+                typedWord={idx < typedWords.length ? typedWords[idx] : undefined}
                 activeWordRef={idx === currentWordIndex ? activeWordRef : null}
               />
             ))}
           </div>
 
           {/* Active Typing Input */}
-          {roomState === 'racing' && (
+          {roomState === 'racing' && !hasFinished && (
             <div className="space-y-2">
               <input
                 ref={inputRef}
                 type="text"
                 autoFocus
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="off"
+                spellCheck={false}
                 placeholder="Type here to race..."
                 value={inputVal}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
                 className="w-full bg-slate-950 border-2 border-emerald-500/50 rounded-2xl px-5 py-4 text-slate-100 font-mono text-lg focus:outline-none focus:border-emerald-400 transition-colors shadow-lg"
               />
-              <div className="flex justify-between text-xs font-mono text-slate-400 px-2">
-                <span>Speed: <strong className="text-emerald-400">{myWpm} WPM</strong></span>
-                <span>Accuracy: <strong className="text-amber-400">{myAccuracy}%</strong></span>
-                <span>Word: <strong>{currentWordIndex + 1} / {words.length}</strong></span>
+              <div className="flex flex-wrap justify-between gap-2 text-xs font-mono text-slate-400 px-2">
+                <span>
+                  Net: <strong className="text-emerald-400">{myWpm} WPM</strong>
+                </span>
+                <span>
+                  Raw: <strong className="text-slate-200">{myRawWpm} WPM</strong>
+                </span>
+                <span>
+                  Accuracy: <strong className="text-amber-400">{myAccuracy}%</strong>
+                </span>
+                <span>
+                  Progress: <strong className="text-slate-200">{myProgress}%</strong>
+                </span>
+                <span>
+                  Word:{' '}
+                  <strong>
+                    {Math.min(currentWordIndex + 1, Math.max(1, words.length))} / {words.length}
+                  </strong>
+                </span>
               </div>
             </div>
           )}
 
           {/* Post-Race Podium Showcase */}
-          {roomState === 'finished' && (
+          {showPodium && (
             <div className="p-6 bg-slate-950 border border-emerald-500/30 rounded-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-3xl shadow-lg">
                 🏆
@@ -1256,25 +1495,58 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
               <div>
                 <h3 className="text-2xl font-black text-slate-100">
-                  {myFinishRank === 1 ? '🥇 1st Place Victory!' : myFinishRank === 2 ? '🥈 2nd Place Podium!' : myFinishRank === 3 ? '🥉 3rd Place Finish!' : '🏁 Race Completed!'}
+                  {!hasFinished
+                    ? '⏱️ Race Time Expired'
+                    : myAuthoritativeRank === 1
+                    ? '🥇 1st Place Victory!'
+                    : myAuthoritativeRank === 2
+                    ? '🥈 2nd Place Podium!'
+                    : myAuthoritativeRank === 3
+                    ? '🥉 3rd Place Finish!'
+                    : '🏁 Race Completed!'}
                 </h3>
                 <p className="text-xs text-slate-400 font-mono mt-1">
-                  You completed the race in <strong>{elapsedTime}s</strong> with <strong>{myWpm} WPM</strong> at <strong>{myAccuracy}% Accuracy</strong>.
+                  {hasFinished ? (
+                    <>
+                      You completed the race in{' '}
+                      <strong>{frozenStats ? frozenStats.finishTimeSec : elapsedTime}s</strong> with{' '}
+                      <strong>{frozenStats ? frozenStats.wpm : myWpm} Net WPM</strong> (
+                      {frozenStats ? frozenStats.rawWpm : myRawWpm} Raw) at{' '}
+                      <strong>{frozenStats ? frozenStats.accuracy : myAccuracy}% Accuracy</strong>.
+                    </>
+                  ) : (
+                    <>
+                      Final snapshot: <strong>{myWpm} Net WPM</strong> ({myRawWpm} Raw) at{' '}
+                      <strong>{myAccuracy}% Accuracy</strong> ({myProgress}% completed).
+                    </>
+                  )}
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 max-w-md mx-auto pt-2">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto pt-2">
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                  <span className="text-[10px] font-mono text-slate-400 block">Final Speed</span>
-                  <span className="text-xl font-black font-mono text-emerald-400">{myWpm} WPM</span>
+                  <span className="text-[10px] font-mono text-slate-400 block">Net Speed</span>
+                  <span className="text-xl font-black font-mono text-emerald-400">
+                    {frozenStats ? frozenStats.wpm : myWpm} WPM
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
+                  <span className="text-[10px] font-mono text-slate-400 block">Raw Speed</span>
+                  <span className="text-xl font-black font-mono text-slate-200">
+                    {frozenStats ? frozenStats.rawWpm : myRawWpm} WPM
+                  </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
                   <span className="text-[10px] font-mono text-slate-400 block">Accuracy</span>
-                  <span className="text-xl font-black font-mono text-emerald-400">{myAccuracy}%</span>
+                  <span className="text-xl font-black font-mono text-emerald-400">
+                    {frozenStats ? frozenStats.accuracy : myAccuracy}%
+                  </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
                   <span className="text-[10px] font-mono text-slate-400 block">Finish Rank</span>
-                  <span className="text-xl font-black font-mono text-amber-400">#{myFinishRank || 1}</span>
+                  <span className="text-xl font-black font-mono text-amber-400">
+                    {myAuthoritativeRank ? `#${myAuthoritativeRank}` : 'DNF'}
+                  </span>
                 </div>
               </div>
             </div>
