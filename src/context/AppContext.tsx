@@ -152,16 +152,16 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const USER_SESSION_KEY = 'testtype_session_user';
 const SOUND_KEY = 'testtype_sound_v2';
-const MODULE_CONTROLS_KEY = 'testtype_module_controls_v1';
+const MODULE_CONTROLS_KEY = 'testtype_module_controls_v2';
 
 const DEFAULT_MODULE_CONTROLS: Record<PlatformModuleKey, ModuleControlConfig> = {
   multiplayer: {
     key: 'multiplayer',
     name: 'Multiplayer Arena',
     description: 'Real-time head-to-head competitive typing battles and live race tracks.',
-    disabled: true, // Default to disabled / under development
-    statusMessage: 'Multiplayer Arena is currently under development. Please focus on your practice and institutional assessments.',
-    badgeText: 'Under Development'
+    disabled: false,
+    statusMessage: 'Multiplayer Arena is temporarily paused by institutional administration.',
+    badgeText: 'Competitions'
   },
   academy: {
     key: 'academy',
