@@ -10,7 +10,7 @@ import { AdminPortal } from './components/AdminPortal';
 import { MultiplayerArena } from './components/MultiplayerArena';
 import { AcademyDashboard } from './components/academy/AcademyDashboard';
 import { ExploreTestsPage } from './components/ExploreTestsPage';
-import { PublicLeaderboardPage } from './components/PublicLeaderboardPage';
+import { StudentLeaderboard } from './components/StudentLeaderboard';
 import { CertificateVerificationModal } from './components/CertificateVerificationModal';
 import { PublicCertificateVerificationPage } from './components/PublicCertificateVerificationPage';
 import { ModuleUnderDevelopment } from './components/ModuleUnderDevelopment';
@@ -254,11 +254,12 @@ const MainLayout: React.FC = () => {
               onAdminEnable={() => toggleModule('leaderboard', false)}
             />
           ) : (
-            <ErrorBoundary fallbackTitle="Unable to load Public Leaderboard">
-              <PublicLeaderboardPage
-                testId={tests[0]?.id || 'test-code-1'}
-                onBackToApp={() => setCurrentView('arena')}
-              />
+            <ErrorBoundary fallbackTitle="Unable to load Leaderboard">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+                <StudentLeaderboard
+                  defaultMode={currentUser?.role === 'student' ? 'batch' : 'overall'}
+                />
+              </div>
             </ErrorBoundary>
           )
         )}

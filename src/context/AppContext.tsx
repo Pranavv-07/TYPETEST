@@ -152,16 +152,16 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const USER_SESSION_KEY = 'testtype_session_user';
 const SOUND_KEY = 'testtype_sound_v2';
-const MODULE_CONTROLS_KEY = 'testtype_module_controls_v2';
+const MODULE_CONTROLS_KEY = 'testtype_module_controls_v3';
 
 const DEFAULT_MODULE_CONTROLS: Record<PlatformModuleKey, ModuleControlConfig> = {
   multiplayer: {
     key: 'multiplayer',
     name: 'Multiplayer Arena',
     description: 'Real-time head-to-head competitive typing battles and live race tracks.',
-    disabled: false,
-    statusMessage: 'Multiplayer Arena is temporarily paused by institutional administration.',
-    badgeText: 'Competitions'
+    disabled: true,
+    statusMessage: 'Multiplayer Arena is currently disabled by institutional administration. Please focus on your practice and assessments.',
+    badgeText: 'Under Development'
   },
   academy: {
     key: 'academy',
@@ -272,36 +272,84 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return result;
   };
 
+  const serializeModuleOverrides = (
+    controls: Record<PlatformModuleKey, ModuleControlConfig>
+  ): Record<string, { disabled: boolean; statusMessage: string }> => {
+    const out: Record<string, { disabled: boolean; statusMessage: string }> = {};
+    (Object.keys(DEFAULT_MODULE_CONTROLS) as PlatformModuleKey[]).forEach(key => {
+      const entry = controls[key] || DEFAULT_MODULE_CONTROLS[key];
+      out[key] = {
+        disabled: Boolean(entry.disabled),
+        statusMessage: entry.statusMessage || DEFAULT_MODULE_CONTROLS[key].statusMessage,
+      };
+    });
+    return out;
+  };
+
   // Feature / Module Controls State
-  const [moduleControls, setModuleControlsState] = useState<Record<PlatformModuleKey, ModuleControlConfig>>(() => {
+  const initialModuleState = (() => {
     try {
       const saved = localStorage.getItem(MODULE_CONTROLS_KEY);
       if (saved) {
-        return mergeModuleControls(JSON.parse(saved));
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object' && 'controls' in parsed) {
+          return {
+            controls: mergeModuleControls(parsed.controls),
+            updatedAt: typeof parsed.updatedAt === 'number' && Number.isFinite(parsed.updatedAt) ? parsed.updatedAt : 0,
+          };
+        }
+        return { controls: mergeModuleControls(parsed), updatedAt: 0 };
       }
     } catch (e) {
       console.error('Failed to load module controls from localStorage:', e);
     }
-    return DEFAULT_MODULE_CONTROLS;
-  });
+    return { controls: DEFAULT_MODULE_CONTROLS, updatedAt: 0 };
+  })();
+
+  const [moduleControls, setModuleControlsState] = useState<Record<PlatformModuleKey, ModuleControlConfig>>(
+    () => initialModuleState.controls
+  );
 
   const moduleControlsRef = useRef(moduleControls);
   moduleControlsRef.current = moduleControls;
-  const lastLocalModuleMutationRef = useRef<number>(0);
+  const lastModuleUpdatedAtRef = useRef<number>(initialModuleState.updatedAt);
 
-  const persistControlsLocally = (updated: Record<PlatformModuleKey, ModuleControlConfig>) => {
+  const persistControlsLocally = (
+    updated: Record<PlatformModuleKey, ModuleControlConfig>,
+    updatedAt: number
+  ) => {
     try {
-      localStorage.setItem(MODULE_CONTROLS_KEY, JSON.stringify(updated));
+      localStorage.setItem(
+        MODULE_CONTROLS_KEY,
+        JSON.stringify({ controls: updated, updatedAt })
+      );
     } catch (err) {
       console.error('Failed to save module controls locally:', err);
     }
   };
+
+  const applyRemoteControlsIfNewer = useCallback(
+    (rawControls: unknown, remoteUpdatedAt: number) => {
+      if (!rawControls || typeof rawControls !== 'object') return;
+      if (Object.keys(rawControls as Record<string, unknown>).length === 0) return;
+      if (remoteUpdatedAt > 0 && remoteUpdatedAt <= lastModuleUpdatedAtRef.current) return;
+
+      const merged = mergeModuleControls(rawControls, DEFAULT_MODULE_CONTROLS);
+      const nextTs = remoteUpdatedAt > 0 ? remoteUpdatedAt : Date.now();
+      lastModuleUpdatedAtRef.current = nextTs;
+      moduleControlsRef.current = merged;
+      setModuleControlsState(merged);
+      persistControlsLocally(merged, nextTs);
+    },
+    []
+  );
 
   const toggleModule = (moduleKey: PlatformModuleKey, disabled?: boolean, customMessage?: string) => {
     const prev = moduleControlsRef.current;
     const current = prev[moduleKey] || DEFAULT_MODULE_CONTROLS[moduleKey];
     const nextDisabled = typeof disabled === 'boolean' ? disabled : current.disabled;
     const trimmedMessage = typeof customMessage === 'string' ? customMessage.trim() : undefined;
+    const now = Date.now();
 
     const updated: Record<PlatformModuleKey, ModuleControlConfig> = {
       ...prev,
@@ -313,23 +361,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
     };
 
-    lastLocalModuleMutationRef.current = Date.now();
+    lastModuleUpdatedAtRef.current = now;
     moduleControlsRef.current = updated;
     setModuleControlsState(updated);
-    persistControlsLocally(updated);
+    persistControlsLocally(updated, now);
 
-    // Notify other tabs in the same browser (BroadcastChannel never echoes to the sending tab)
+    const overrides = serializeModuleOverrides(updated);
+
+    // 1. Notify other tabs in the same browser
     try {
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-        const bc = new BroadcastChannel('testtype_module_controls_v1');
-        bc.postMessage({ controls: updated, updatedAt: lastLocalModuleMutationRef.current });
+        const bc = new BroadcastChannel('testtype_module_controls_v3');
+        bc.postMessage({ controls: updated, updatedAt: now });
         bc.close();
       }
     } catch {
       // Ignore BroadcastChannel unavailability
     }
 
-    // Persist to server so other browsers, incognito tabs, and devices receive the change
+    // 2. Persist to Express server API (when Node backend is running)
     fetch('/api/module-controls', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -337,42 +387,109 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         moduleKey,
         disabled: nextDisabled,
         ...(trimmedMessage ? { statusMessage: trimmedMessage } : {}),
+        controls: overrides,
+        updatedAt: now,
       }),
     }).catch(() => {
-      // Keep local update if server endpoint is unavailable
+      // Safe fallback when hosted statically
     });
+
+    // 3. Persist durably to Supabase audit_logs so ALL browsers, devices, and deployments stay in sync
+    if (isDatabaseConnected) {
+      void Promise.resolve(
+        supabase.from('audit_logs').insert({
+          admin_id: currentUser && isValidUUID(currentUser.id) ? currentUser.id : null,
+          admin_name: currentUser?.name || 'Admin',
+          action: 'MODULE_CONTROL_UPDATE',
+          entity_type: 'module_controls',
+          entity_id: moduleKey,
+          details: {
+            moduleKey,
+            disabled: nextDisabled,
+            ...(trimmedMessage ? { statusMessage: trimmedMessage } : {}),
+            controls: overrides,
+            updatedAt: now,
+          },
+        })
+      ).catch((err) => {
+        console.warn('Supabase module controls persist failed:', err);
+      });
+    }
   };
 
   useEffect(() => {
     let active = true;
 
-    const syncFromServer = async () => {
+    const syncModuleControls = async () => {
       const requestStartedAt = Date.now();
+      let bestControls: unknown = null;
+      let bestUpdatedAt = lastModuleUpdatedAtRef.current;
+
+      // Check Node server API
       try {
         const res = await fetch('/api/module-controls', { cache: 'no-store' });
-        if (!res.ok || !active) return;
-        const data = await res.json();
-        // Skip overwriting if the admin just toggled a module while this GET was in flight
-        if (lastLocalModuleMutationRef.current > requestStartedAt) return;
-        if (data && data.controls && typeof data.controls === 'object' && Object.keys(data.controls).length > 0) {
-          const merged = mergeModuleControls(data.controls, DEFAULT_MODULE_CONTROLS);
-          moduleControlsRef.current = merged;
-          setModuleControlsState(merged);
-          persistControlsLocally(merged);
+        if (res.ok && active) {
+          const data = await res.json();
+          const ts = typeof data?.updatedAt === 'number' && Number.isFinite(data.updatedAt) ? data.updatedAt : 0;
+          if (data?.controls && typeof data.controls === 'object' && Object.keys(data.controls).length > 0 && ts > bestUpdatedAt) {
+            bestControls = data.controls;
+            bestUpdatedAt = ts;
+          }
         }
       } catch {
-        // Offline or static-only host; local state remains authoritative
+        // Ignore when static host or offline
+      }
+
+      // Check durable Supabase audit_logs table
+      if (isDatabaseConnected && active) {
+        try {
+          const { data, error } = await supabase
+            .from('audit_logs')
+            .select('details, created_at')
+            .eq('action', 'MODULE_CONTROL_UPDATE')
+            .eq('entity_type', 'module_controls')
+            .order('created_at', { ascending: false })
+            .limit(1);
+
+          if (!error && Array.isArray(data) && data.length > 0) {
+            const row = data[0] as { details?: Record<string, unknown>; created_at?: string };
+            const details = row.details;
+            const createdMs = row.created_at ? Date.parse(row.created_at) : 0;
+            const ts =
+              typeof details?.updatedAt === 'number' && Number.isFinite(details.updatedAt)
+                ? details.updatedAt
+                : Number.isFinite(createdMs)
+                ? createdMs
+                : 0;
+            if (details?.controls && typeof details.controls === 'object' && ts > bestUpdatedAt) {
+              bestControls = details.controls;
+              bestUpdatedAt = ts;
+            }
+          }
+        } catch {
+          // Ignore network timeout to Supabase
+        }
+      }
+
+      if (!active) return;
+      // Never overwrite a local toggle clicked while this sync was in flight
+      if (lastModuleUpdatedAtRef.current > requestStartedAt) return;
+      if (bestControls && bestUpdatedAt > lastModuleUpdatedAtRef.current) {
+        applyRemoteControlsIfNewer(bestControls, bestUpdatedAt);
       }
     };
 
-    void syncFromServer();
+    void syncModuleControls();
 
     const handleStorage = (e: StorageEvent) => {
       if (e.key !== MODULE_CONTROLS_KEY || !e.newValue) return;
       try {
-        const merged = mergeModuleControls(JSON.parse(e.newValue), DEFAULT_MODULE_CONTROLS);
-        moduleControlsRef.current = merged;
-        setModuleControlsState(merged);
+        const parsed = JSON.parse(e.newValue);
+        if (parsed && typeof parsed === 'object' && 'controls' in parsed) {
+          applyRemoteControlsIfNewer(parsed.controls, Number(parsed.updatedAt) || Date.now());
+        } else {
+          applyRemoteControlsIfNewer(parsed, Date.now());
+        }
       } catch (err) {
         console.error('Failed to sync module controls from storage:', err);
       }
@@ -380,36 +497,70 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const handleVisibility = () => {
       if (document.visibilityState === 'visible') {
-        void syncFromServer();
+        void syncModuleControls();
       }
     };
 
     let bc: BroadcastChannel | null = null;
     if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-      bc = new BroadcastChannel('testtype_module_controls_v1');
+      bc = new BroadcastChannel('testtype_module_controls_v3');
       bc.onmessage = (e) => {
         if (e.data?.controls) {
-          const merged = mergeModuleControls(e.data.controls, DEFAULT_MODULE_CONTROLS);
-          moduleControlsRef.current = merged;
-          setModuleControlsState(merged);
+          applyRemoteControlsIfNewer(e.data.controls, Number(e.data.updatedAt) || Date.now());
         }
       };
     }
 
+    // Instant cross-device sync via Supabase Realtime when connected
+    let rtChannel: ReturnType<typeof supabase.channel> | null = null;
+    if (isDatabaseConnected) {
+      try {
+        rtChannel = supabase
+          .channel('module-controls-live')
+          .on(
+            'postgres_changes',
+            {
+              event: 'INSERT',
+              schema: 'public',
+              table: 'audit_logs',
+              filter: 'entity_type=eq.module_controls',
+            },
+            (payload) => {
+              const row = payload.new as { action?: string; details?: Record<string, unknown>; created_at?: string };
+              if (row?.action === 'MODULE_CONTROL_UPDATE' && row.details?.controls) {
+                const ts =
+                  typeof row.details.updatedAt === 'number' && Number.isFinite(row.details.updatedAt)
+                    ? row.details.updatedAt
+                    : row.created_at
+                    ? Date.parse(row.created_at)
+                    : Date.now();
+                applyRemoteControlsIfNewer(row.details.controls, ts);
+              }
+            }
+          )
+          .subscribe();
+      } catch {
+        // Polling & focus listeners cover environments without realtime websockets
+      }
+    }
+
     window.addEventListener('storage', handleStorage);
-    window.addEventListener('focus', syncFromServer);
+    window.addEventListener('focus', syncModuleControls);
     document.addEventListener('visibilitychange', handleVisibility);
-    const pollTimer = setInterval(syncFromServer, 15_000);
+    const pollTimer = setInterval(syncModuleControls, 15_000);
 
     return () => {
       active = false;
       clearInterval(pollTimer);
       window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('focus', syncFromServer);
+      window.removeEventListener('focus', syncModuleControls);
       document.removeEventListener('visibilitychange', handleVisibility);
       if (bc) bc.close();
+      if (rtChannel) {
+        supabase.removeChannel(rtChannel).catch(() => {});
+      }
     };
-  }, []);
+  }, [applyRemoteControlsIfNewer, isDatabaseConnected]);
 
   const isModuleDisabled = (moduleKey: PlatformModuleKey): boolean => {
     return Boolean(moduleControls[moduleKey]?.disabled);

@@ -123,21 +123,42 @@ async function startServer() {
       return;
     }
 
-    const prev = moduleControlsStore.controls[moduleKey];
+    const nextControls: Record<string, StoredModuleOverride> = { ...moduleControlsStore.controls };
+    if (req.body?.controls && typeof req.body.controls === 'object') {
+      for (const [key, val] of Object.entries(req.body.controls)) {
+        if (!VALID_MODULE_KEYS.has(key) || !val || typeof val !== 'object') continue;
+        const v = val as Record<string, unknown>;
+        if (typeof v.disabled === 'boolean') {
+          nextControls[key] = {
+            disabled: v.disabled,
+            ...(typeof v.statusMessage === 'string' && v.statusMessage.trim()
+              ? { statusMessage: v.statusMessage.trim().slice(0, 300) }
+              : {}),
+          };
+        }
+      }
+    }
+
+    const prev = nextControls[moduleKey];
     const hasDisabled = typeof req.body?.disabled === 'boolean';
     const nextDisabled = hasDisabled ? req.body.disabled : prev?.disabled ?? false;
     const rawMessage = typeof req.body?.statusMessage === 'string' ? req.body.statusMessage.trim() : '';
     const nextMessage = rawMessage ? rawMessage.slice(0, 300) : prev?.statusMessage;
 
+    nextControls[moduleKey] = {
+      disabled: nextDisabled,
+      ...(nextMessage ? { statusMessage: nextMessage } : {}),
+    };
+
+    const incomingTs =
+      typeof req.body?.updatedAt === 'number' && Number.isFinite(req.body.updatedAt)
+        ? req.body.updatedAt
+        : Date.now();
+    const updatedAt = Math.max(Date.now(), incomingTs, moduleControlsStore.updatedAt + 1);
+
     moduleControlsStore = {
-      controls: {
-        ...moduleControlsStore.controls,
-        [moduleKey]: {
-          disabled: nextDisabled,
-          ...(nextMessage ? { statusMessage: nextMessage } : {}),
-        },
-      },
-      updatedAt: Date.now(),
+      controls: nextControls,
+      updatedAt,
     };
 
     saveStoredModuleControls();

@@ -16,28 +16,33 @@ import {
 } from 'lucide-react';
 import { StudentAvatar } from './StudentAvatar';
 
-export const StudentLeaderboard: React.FC = () => {
-  const { students, submissions, classes, currentUser } = useApp();
+export interface StudentLeaderboardProps {
+  defaultMode?: 'batch' | 'overall';
+}
+
+export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultMode = 'batch' }) => {
+  const { students, submissions, classes, currentUser, isLoading } = useApp();
   
   // Leaderboard mode: 'batch' (Batch-Wise) or 'overall' (All Students Website-wide)
-  const [leaderboardMode, setLeaderboardMode] = useState<'batch' | 'overall'>('batch');
+  const [leaderboardMode, setLeaderboardMode] = useState<'batch' | 'overall'>(defaultMode);
   
-  // Find current student's enrolled class
-  const currentStudentClassId = useMemo(() => {
-    if (!currentUser) return classes[0]?.id || '';
+  // Find current logged-in student's enrolled class (only when user is actually a student)
+  const enrolledStudentClassId = useMemo(() => {
+    if (!currentUser || currentUser.role !== 'student') return '';
     const st = students.find(s => s.id === currentUser.id || s.rollNo === (currentUser as any).rollNo);
-    return st?.classId || classes[0]?.id || '';
-  }, [currentUser, students, classes]);
+    return st?.classId || '';
+  }, [currentUser, students]);
 
-  const [selectedClassId, setSelectedClassId] = useState<string>(currentStudentClassId || (classes[0]?.id || ''));
+  const defaultClassId = enrolledStudentClassId || classes[0]?.id || '';
+  const [selectedClassId, setSelectedClassId] = useState<string>(defaultClassId);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Update selected class if student class is resolved
+  // Update selected class once classes/student enrollment finish loading
   React.useEffect(() => {
-    if (currentStudentClassId && !selectedClassId) {
-      setSelectedClassId(currentStudentClassId);
+    if (defaultClassId && !selectedClassId) {
+      setSelectedClassId(defaultClassId);
     }
-  }, [currentStudentClassId, selectedClassId]);
+  }, [defaultClassId, selectedClassId]);
 
   // Aggregate student typing statistics
   const allStudentStats = useMemo(() => {
@@ -112,7 +117,7 @@ export const StudentLeaderboard: React.FC = () => {
   }, [allStudentStats, leaderboardMode, selectedClassId, searchQuery]);
 
   const selectedClassName = classes.find(c => c.id === selectedClassId)?.name || 'Selected Batch';
-  const isViewingMyBatch = selectedClassId === currentStudentClassId;
+  const isViewingMyBatch = Boolean(enrolledStudentClassId && selectedClassId === enrolledStudentClassId);
 
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -177,7 +182,7 @@ export const StudentLeaderboard: React.FC = () => {
             >
               {classes.map(c => (
                 <option key={c.id} value={c.id}>
-                  {c.name} {c.id === currentStudentClassId ? '(My Batch)' : ''}
+                  {c.name} {enrolledStudentClassId && c.id === enrolledStudentClassId ? '(My Batch)' : ''}
                 </option>
               ))}
             </select>
@@ -303,7 +308,11 @@ export const StudentLeaderboard: React.FC = () => {
                 <tr>
                   <td colSpan={leaderboardMode === 'overall' ? 8 : 7} className="p-12 text-center text-slate-500">
                     <Trophy className="w-10 h-10 text-slate-700 mx-auto mb-2" />
-                    <p className="font-mono text-xs">No student test records found for this view.</p>
+                    <p className="font-mono text-xs">
+                      {isLoading && students.length === 0
+                        ? 'Loading leaderboard rankings...'
+                        : 'No student test records found for this view.'}
+                    </p>
                   </td>
                 </tr>
               )}
