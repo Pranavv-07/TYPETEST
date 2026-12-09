@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { MultiplayerRoomManager } from './server/multiplayerServer.ts';
-import { getFreshRacePassage, hashPassage } from './server/passageService.ts';
+import { getFreshRacePassage, hashPassage, warmPassagePool } from './server/passageService.ts';
 import type { PassageDifficulty } from './src/utils/multiplayerMetrics.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -267,6 +267,7 @@ async function startServer() {
 
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`TYPETEST server listening on http://0.0.0.0:${PORT}`);
+    warmPassagePool('medium');
   });
 }
 

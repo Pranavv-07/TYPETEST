@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { RealtimeChannel } from '@supabase/supabase-js';
+import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { useApp } from '../context/AppContext';
+import { TEXT_LIBRARY } from '../data/textLibrary';
 import {
   Trophy,
   Swords,
@@ -26,13 +29,23 @@ import {
   RoomSnapshot,
   WsClientMessage,
   WsServerMessage,
+  applyAuthoritativeRanks,
   computeTypingMetrics,
   normalizePassage,
   sanitizeRoomCode,
   sortRacersDeterministically,
 } from '../utils/multiplayerMetrics';
+import {
+  BotSimulationState,
+  createRealisticBot,
+  resetBotSimulation,
+  stepBotSimulation,
+} from '../utils/multiplayerBots';
 
 export type { PlayerState };
+
+type BusyActionType = 'quick' | 'create' | 'join' | 'rematch' | null;
+type TransportMode = 'ws' | 'realtime';
 
 const AVATAR_KEYS = ['car', 'rocket', 'zap', 'flame', 'crown', 'ghost'] as const;
 
@@ -92,6 +105,67 @@ function formatDuration(sec: number): string {
   return mins > 0 ? `${mins}:${String(rem).padStart(2, '0')}` : `${rem}s`;
 }
 
+function generateLocalRoomCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 6; i++) {
+    code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return code;
+}
+
+function generateLocalRaceId(): string {
+  return `race_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function pickLocalLibraryPassage(recentTexts: string[]): string {
+  const proseCategories = new Set(['story', 'article', 'paragraph', 'sprint30', 'vocabulary', 'career']);
+  const pool = TEXT_LIBRARY.filter((item) => proseCategories.has(item.category))
+    .map((item) => normalizePassage(item.text))
+    .filter((text) => text.length >= 100);
+
+  const recentSet = new Set(recentTexts.slice(-10));
+  const unused = pool.filter((t) => !recentSet.has(t));
+  const candidates = unused.length > 0 ? unused : pool;
+  return candidates[Math.floor(Math.random() * candidates.length)] || normalizePassage(TEXT_LIBRARY[0].text);
+}
+
+async function fetchPassageWithFallback(recentTexts: string[]): Promise<{
+  passage: string;
+  source: 'gemini' | 'library';
+}> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 2500);
+  try {
+    const res = await fetch('/api/multiplayer/passage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        difficulty: 'medium',
+        excludeTexts: recentTexts.slice(-15),
+      }),
+      signal: controller.signal,
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data.passage === 'string' && data.passage.trim().length >= 80) {
+        return {
+          passage: normalizePassage(data.passage),
+          source: data.source === 'gemini' ? 'gemini' : 'library',
+        };
+      }
+    }
+  } catch {
+    // Static host or offline: immediately fall back to built-in prose library
+  } finally {
+    clearTimeout(timer);
+  }
+  return {
+    passage: pickLocalLibraryPassage(recentTexts),
+    source: 'library',
+  };
+}
+
 interface FrozenFinishStats {
   wpm: number;
   rawWpm: number;
@@ -100,6 +174,16 @@ interface FrozenFinishStats {
   correctChars: number;
   incorrectChars: number;
   totalTypedChars: number;
+}
+
+interface FallbackRoomRecord {
+  snapshot: RoomSnapshot;
+  bots: Map<string, BotSimulationState>;
+  recentPassages: string[];
+  countdownTimer: ReturnType<typeof setTimeout> | null;
+  botInterval: ReturnType<typeof setInterval> | null;
+  raceEndTimer: ReturnType<typeof setTimeout> | null;
+  lastBotTickAt: number | null;
 }
 
 const MultiplayerWordRenderer: React.FC<{
@@ -132,7 +216,10 @@ const MultiplayerWordRenderer: React.FC<{
           if (cIdx < typedWord.length) {
             charColor = typedWord[cIdx] === char ? 'text-emerald-400' : 'text-rose-400';
           } else {
-            charColor = typedWord === word ? 'text-emerald-400' : 'text-rose-400/60 underline decoration-rose-500/40';
+            charColor =
+              typedWord === word
+                ? 'text-emerald-400'
+                : 'text-rose-400/60 underline decoration-rose-500/40';
           }
         }
 
@@ -209,7 +296,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   const [countdown, setCountdown] = useState<number>(3);
   const [copied, setCopied] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isBusy, setIsBusy] = useState<boolean>(false);
+  const [busyAction, setBusyAction] = useState<BusyActionType>(null);
   const [isReconnecting, setIsReconnecting] = useState<boolean>(false);
 
   // Passage state
@@ -233,12 +320,25 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   const [hasFinished, setHasFinished] = useState<boolean>(false);
   const [frozenStats, setFrozenStats] = useState<FrozenFinishStats | null>(null);
 
-  // Mutable refs for clean timers, zero stale closures, and no duplicate subscriptions
+  // Transport & fallback refs
+  const transportModeRef = useRef<TransportMode>('ws');
   const wsRef = useRef<WebSocket | null>(null);
+  const wsOpenedOnceRef = useRef<boolean>(false);
+  const wsConnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const actionSafetyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingActionRef = useRef<WsClientMessage | null>(null);
   const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const reconnectAttemptRef = useRef<number>(0);
   const pingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Realtime fallback refs (used automatically when /ws/multiplayer is unavailable, e.g. static hosting)
+  const rtChannelRef = useRef<RealtimeChannel | null>(null);
+  const bcRef = useRef<BroadcastChannel | null>(null);
+  const seenEventIdsRef = useRef<Set<string>>(new Set());
+  const joinTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fallbackRoomRef = useRef<FallbackRoomRecord | null>(null);
+
+  // Race & UI timers
   const countdownIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const raceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const progressThrottleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -286,6 +386,17 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
   const getServerNow = useCallback(() => Date.now() + serverOffsetMsRef.current, []);
 
+  const clearActionTimers = useCallback(() => {
+    if (wsConnectTimerRef.current) {
+      clearTimeout(wsConnectTimerRef.current);
+      wsConnectTimerRef.current = null;
+    }
+    if (actionSafetyTimerRef.current) {
+      clearTimeout(actionSafetyTimerRef.current);
+      actionSafetyTimerRef.current = null;
+    }
+  }, []);
+
   const clearCountdownTimer = useCallback(() => {
     if (countdownIntervalRef.current) {
       clearInterval(countdownIntervalRef.current);
@@ -306,6 +417,38 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       progressThrottleRef.current = null;
     }
   }, []);
+
+  const clearFallbackRoomTimers = useCallback(() => {
+    const room = fallbackRoomRef.current;
+    if (!room) return;
+    if (room.countdownTimer) clearTimeout(room.countdownTimer);
+    if (room.botInterval) clearInterval(room.botInterval);
+    if (room.raceEndTimer) clearTimeout(room.raceEndTimer);
+    room.countdownTimer = null;
+    room.botInterval = null;
+    room.raceEndTimer = null;
+  }, []);
+
+  const teardownFallbackChannels = useCallback(() => {
+    if (joinTimeoutRef.current) {
+      clearTimeout(joinTimeoutRef.current);
+      joinTimeoutRef.current = null;
+    }
+    clearFallbackRoomTimers();
+    fallbackRoomRef.current = null;
+    if (rtChannelRef.current) {
+      supabase.removeChannel(rtChannelRef.current).catch(() => {});
+      rtChannelRef.current = null;
+    }
+    if (bcRef.current) {
+      try {
+        bcRef.current.close();
+      } catch {
+        // Ignore close error
+      }
+      bcRef.current = null;
+    }
+  }, [clearFallbackRoomTimers]);
 
   const resetLocalTypingState = useCallback(() => {
     clearProgressThrottle();
@@ -330,7 +473,12 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
   const applyRoomSnapshot = useCallback(
     (snapshot: RoomSnapshot) => {
-      // Smoothly update clock offset from server timestamp
+      clearActionTimers();
+      if (joinTimeoutRef.current) {
+        clearTimeout(joinTimeoutRef.current);
+        joinTimeoutRef.current = null;
+      }
+
       if (Number.isFinite(snapshot.serverNow)) {
         const estimatedOffset = snapshot.serverNow - Date.now();
         if (Math.abs(estimatedOffset - serverOffsetMsRef.current) > 250 || serverOffsetMsRef.current === 0) {
@@ -343,7 +491,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       const normalized = normalizePassage(snapshot.passage);
       const splitWords = normalized.length > 0 ? normalized.split(' ') : [];
 
-      setIsBusy(false);
+      setBusyAction(null);
       setIsReconnecting(false);
       setErrorMessage(null);
       setRoomCode(snapshot.roomCode);
@@ -369,7 +517,6 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         resetLocalTypingState();
         setRemainingTime(snapshot.maxDurationSec);
       } else if (myRecord?.status === 'finished' && !hasFinishedRef.current) {
-        // Hydrate frozen finish stats if reconnecting after completing the race
         const finishSec = Number.isFinite(myRecord.finishTimeMs)
           ? Math.round((myRecord.finishTimeMs! / 1000) * 10) / 10
           : 0;
@@ -393,7 +540,6 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       }
 
       if (snapshot.state === 'finished' && !hasFinishedRef.current) {
-        // Race timed out before local player finished: freeze current metrics cleanly
         const elapsedMs = snapshot.raceStartAt
           ? Math.max(0, (snapshot.raceEndAt ?? snapshot.serverNow) - snapshot.raceStartAt)
           : 0;
@@ -422,7 +568,373 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         }, 40);
       }
     },
-    [resetLocalTypingState]
+    [clearActionTimers, resetLocalTypingState]
+  );
+
+  // Broadcast helper for Realtime fallback transport (Supabase + BroadcastChannel with eventId deduplication)
+  const broadcastRealtime = useCallback((eventName: string, payload: Record<string, unknown>) => {
+    const eventId = `${activeUserRef.current.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const wrapped = { ...payload, eventId, senderId: activeUserRef.current.id };
+    if (seenEventIdsRef.current.size > 400) seenEventIdsRef.current.clear();
+    seenEventIdsRef.current.add(eventId);
+
+    if (rtChannelRef.current) {
+      rtChannelRef.current
+        .send({ type: 'broadcast', event: eventName, payload: wrapped })
+        .catch(() => {});
+    }
+    if (bcRef.current) {
+      try {
+        bcRef.current.postMessage({ event: eventName, payload: wrapped });
+      } catch {
+        // Ignore closed channel
+      }
+    }
+  }, []);
+
+  const broadcastFallbackSnapshot = useCallback(
+    (room: FallbackRoomRecord) => {
+      const ranked = applyAuthoritativeRanks(room.snapshot.players).map((p) => ({
+        ...p,
+        isHost: p.id === room.snapshot.hostId,
+      }));
+      room.snapshot = {
+        ...room.snapshot,
+        players: ranked,
+        serverNow: Date.now(),
+      };
+      applyRoomSnapshot(room.snapshot);
+      broadcastRealtime('room_snapshot', { snapshot: room.snapshot });
+    },
+    [applyRoomSnapshot, broadcastRealtime]
+  );
+
+  const startFallbackCountdown = useCallback(
+    (room: FallbackRoomRecord) => {
+      clearFallbackRoomTimers();
+      const now = Date.now();
+      const raceStart = now + 3500;
+      const raceEnd = raceStart + room.snapshot.maxDurationSec * 1000;
+
+      const resetPlayers = room.snapshot.players.map((p) => {
+        const botSim = room.bots.get(p.id);
+        if (botSim) return resetBotSimulation(botSim);
+        return {
+          ...p,
+          progress: 0,
+          wpm: 0,
+          rawWpm: 0,
+          accuracy: 100,
+          correctChars: 0,
+          incorrectChars: 0,
+          totalTypedChars: 0,
+          status: 'waiting' as const,
+          finishTimeMs: undefined,
+          finishRank: undefined,
+          lastSeq: 0,
+        };
+      });
+
+      room.snapshot = {
+        ...room.snapshot,
+        state: 'countdown',
+        countdownStartAt: now,
+        raceStartAt: raceStart,
+        raceEndAt: raceEnd,
+        players: resetPlayers,
+      };
+      broadcastFallbackSnapshot(room);
+
+      room.countdownTimer = setTimeout(() => {
+        if (fallbackRoomRef.current !== room) return;
+        const startNow = Date.now();
+        room.snapshot = {
+          ...room.snapshot,
+          state: 'racing',
+          players: room.snapshot.players.map((p) => ({ ...p, status: 'racing' })),
+        };
+        room.lastBotTickAt = room.snapshot.raceStartAt ?? startNow;
+        broadcastFallbackSnapshot(room);
+
+        if (room.bots.size > 0) {
+          room.botInterval = setInterval(() => {
+            if (fallbackRoomRef.current !== room || room.snapshot.state !== 'racing') return;
+            const tickNow = Date.now();
+            const deltaMs = Math.max(0, tickNow - (room.lastBotTickAt ?? tickNow));
+            const elapsedMs = Math.max(0, tickNow - (room.snapshot.raceStartAt ?? tickNow));
+            room.lastBotTickAt = tickNow;
+
+            let allDone = true;
+            const updatedPlayers = room.snapshot.players.map((p) => {
+              const sim = room.bots.get(p.id);
+              if (!sim) {
+                if (p.status !== 'finished') allDone = false;
+                return p;
+              }
+              const nextBot = stepBotSimulation(sim, room.snapshot.passage, deltaMs, elapsedMs);
+              if (!sim.finished) allDone = false;
+              return nextBot;
+            });
+
+            room.snapshot.players = applyAuthoritativeRanks(updatedPlayers);
+            setPlayers(sortRacersDeterministically(room.snapshot.players));
+            broadcastRealtime('players_update', {
+              roomCode: room.snapshot.roomCode,
+              raceId: room.snapshot.raceId,
+              players: room.snapshot.players,
+            });
+
+            if (allDone) {
+              clearFallbackRoomTimers();
+              room.snapshot.state = 'finished';
+              broadcastFallbackSnapshot(room);
+            }
+          }, 250);
+        }
+
+        room.raceEndTimer = setTimeout(() => {
+          if (fallbackRoomRef.current !== room || room.snapshot.state === 'finished') return;
+          clearFallbackRoomTimers();
+          room.snapshot.state = 'finished';
+          broadcastFallbackSnapshot(room);
+        }, room.snapshot.maxDurationSec * 1000);
+      }, 3500);
+    },
+    [broadcastFallbackSnapshot, broadcastRealtime, clearFallbackRoomTimers]
+  );
+
+  const openFallbackChannels = useCallback(
+    (code: string, onSubscribed?: () => void) => {
+      teardownFallbackChannels();
+
+      const handleEvent = (eventName: string, payload: Record<string, unknown>) => {
+        if (!payload || typeof payload !== 'object') return;
+        const eventId = typeof payload.eventId === 'string' ? payload.eventId : '';
+        if (eventId) {
+          if (seenEventIdsRef.current.has(eventId)) return;
+          seenEventIdsRef.current.add(eventId);
+        }
+        if (payload.senderId === activeUserRef.current.id) return;
+
+        const room = fallbackRoomRef.current;
+
+        if (eventName === 'join_request') {
+          const incoming = payload.player as { id?: string; name?: string; avatarIcon?: string } | undefined;
+          if (!room || room.snapshot.hostId !== activeUserRef.current.id || !incoming?.id) return;
+          const exists = room.snapshot.players.some((p) => p.id === incoming.id);
+          if (!exists) {
+            room.snapshot.players.push({
+              id: incoming.id,
+              name: incoming.name || 'Racer',
+              avatarIcon: incoming.avatarIcon || 'car',
+              progress: 0,
+              wpm: 0,
+              rawWpm: 0,
+              accuracy: 100,
+              correctChars: 0,
+              incorrectChars: 0,
+              totalTypedChars: 0,
+              status: room.snapshot.state === 'racing' ? 'racing' : 'waiting',
+              isHost: false,
+              connected: true,
+              lastSeq: 0,
+            });
+          } else {
+            room.snapshot.players = room.snapshot.players.map((p) =>
+              p.id === incoming.id ? { ...p, connected: true } : p
+            );
+          }
+          broadcastFallbackSnapshot(room);
+        } else if (eventName === 'room_snapshot') {
+          const snap = payload.snapshot as RoomSnapshot | undefined;
+          if (snap && snap.roomCode === code) {
+            applyRoomSnapshot(snap);
+          }
+        } else if (eventName === 'players_update') {
+          if (payload.roomCode !== code || payload.raceId !== raceIdRef.current) return;
+          const incomingPlayers = payload.players as PlayerState[] | undefined;
+          if (Array.isArray(incomingPlayers)) {
+            setPlayers(sortRacersDeterministically(incomingPlayers));
+          }
+        } else if (eventName === 'player_state') {
+          const playerUpdate = payload.player as PlayerState | undefined;
+          if (!playerUpdate || payload.raceId !== raceIdRef.current) return;
+          if (room && room.snapshot.hostId === activeUserRef.current.id) {
+            room.snapshot.players = applyAuthoritativeRanks(
+              room.snapshot.players.map((p) => (p.id === playerUpdate.id ? playerUpdate : p))
+            );
+            setPlayers(sortRacersDeterministically(room.snapshot.players));
+            broadcastRealtime('players_update', {
+              roomCode: room.snapshot.roomCode,
+              raceId: room.snapshot.raceId,
+              players: room.snapshot.players,
+            });
+            const allHumanBotsDone = room.snapshot.players.every((p) => p.status === 'finished');
+            if (allHumanBotsDone && room.snapshot.state === 'racing') {
+              clearFallbackRoomTimers();
+              room.snapshot.state = 'finished';
+              broadcastFallbackSnapshot(room);
+            }
+          } else {
+            setPlayers((prev) =>
+              sortRacersDeterministically(
+                prev.map((p) => (p.id === playerUpdate.id ? playerUpdate : p))
+              )
+            );
+          }
+        } else if (eventName === 'leave_notice') {
+          const leftId = typeof payload.playerId === 'string' ? payload.playerId : '';
+          if (!leftId) return;
+          if (room && room.snapshot.hostId === activeUserRef.current.id) {
+            room.snapshot.players = room.snapshot.players.filter((p) => p.id !== leftId);
+            broadcastFallbackSnapshot(room);
+          } else {
+            setPlayers((prev) => sortRacersDeterministically(prev.filter((p) => p.id !== leftId)));
+          }
+        }
+      };
+
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        const bc = new BroadcastChannel(`testtype-mp-fallback-${code}`);
+        bc.onmessage = (e) => {
+          if (e.data?.event) handleEvent(e.data.event, e.data.payload);
+        };
+        bcRef.current = bc;
+      }
+
+      if (isSupabaseConfigured()) {
+        const ch = supabase
+          .channel(`mp-room-${code}`)
+          .on('broadcast', { event: 'join_request' }, (e) => handleEvent('join_request', e.payload))
+          .on('broadcast', { event: 'room_snapshot' }, (e) => handleEvent('room_snapshot', e.payload))
+          .on('broadcast', { event: 'players_update' }, (e) => handleEvent('players_update', e.payload))
+          .on('broadcast', { event: 'player_state' }, (e) => handleEvent('player_state', e.payload))
+          .on('broadcast', { event: 'leave_notice' }, (e) => handleEvent('leave_notice', e.payload))
+          .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              onSubscribed?.();
+            }
+          });
+        rtChannelRef.current = ch;
+      } else {
+        onSubscribed?.();
+      }
+    },
+    [
+      applyRoomSnapshot,
+      broadcastFallbackSnapshot,
+      broadcastRealtime,
+      clearFallbackRoomTimers,
+      teardownFallbackChannels,
+    ]
+  );
+
+  const executeFallbackAction = useCallback(
+    async (action: WsClientMessage) => {
+      transportModeRef.current = 'realtime';
+      clearActionTimers();
+
+      if (action.type === 'create_room' || action.type === 'quick_race') {
+        const code = generateLocalRoomCode();
+        const { passage, source } = await fetchPassageWithFallback([]);
+        if (isUnmountedRef.current) return;
+
+        const hostPlayer: PlayerState = {
+          id: activeUserRef.current.id,
+          name: activeUserRef.current.name,
+          avatarIcon: activeUserRef.current.avatarIcon,
+          progress: 0,
+          wpm: 0,
+          rawWpm: 0,
+          accuracy: 100,
+          correctChars: 0,
+          incorrectChars: 0,
+          totalTypedChars: 0,
+          status: 'waiting',
+          isHost: true,
+          connected: true,
+          lastSeq: 0,
+        };
+
+        const bots = new Map<string, BotSimulationState>();
+        const initialPlayers: PlayerState[] = [hostPlayer];
+        if (action.type === 'quick_race') {
+          const usedNames = new Set([hostPlayer.name]);
+          const botCountTarget = action.botCount ?? 3;
+          for (let i = 0; i < botCountTarget; i++) {
+            const { player, sim } = createRealisticBot(i, usedNames);
+            bots.set(sim.id, sim);
+            initialPlayers.push(player);
+          }
+        }
+
+        const room: FallbackRoomRecord = {
+          snapshot: {
+            roomCode: code,
+            raceId: generateLocalRaceId(),
+            hostId: hostPlayer.id,
+            state: 'waiting',
+            passage,
+            passageSource: source,
+            passageDifficulty: 'medium',
+            countdownStartAt: null,
+            raceStartAt: null,
+            raceEndAt: null,
+            maxDurationSec: 180,
+            serverNow: Date.now(),
+            players: initialPlayers,
+          },
+          bots,
+          recentPassages: [passage],
+          countdownTimer: null,
+          botInterval: null,
+          raceEndTimer: null,
+          lastBotTickAt: null,
+        };
+
+        openFallbackChannels(code);
+        fallbackRoomRef.current = room;
+        applyRoomSnapshot(room.snapshot);
+
+        if (action.type === 'quick_race') {
+          startFallbackCountdown(room);
+        }
+        return;
+      }
+
+      if (action.type === 'join_room') {
+        const code = sanitizeRoomCode(action.roomCode);
+        let joined = false;
+        openFallbackChannels(code, () => {
+          if (joined) return;
+          joined = true;
+          broadcastRealtime('join_request', { player: activeUserRef.current });
+        });
+        // Also immediately announce over local BroadcastChannel
+        setTimeout(() => {
+          broadcastRealtime('join_request', { player: activeUserRef.current });
+        }, 120);
+
+        joinTimeoutRef.current = setTimeout(() => {
+          if (roomCodeRef.current !== code) {
+            teardownFallbackChannels();
+            setBusyAction(null);
+            setErrorMessage(`Room "${code}" was not found.`);
+          }
+        }, 3500);
+        return;
+      }
+
+      setBusyAction(null);
+    },
+    [
+      applyRoomSnapshot,
+      broadcastRealtime,
+      clearActionTimers,
+      openFallbackChannels,
+      startFallbackCountdown,
+      teardownFallbackChannels,
+    ]
   );
 
   const sendWs = useCallback((msg: WsClientMessage): boolean => {
@@ -435,9 +947,15 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   }, []);
 
   const connectSocket = useCallback(
-    (initialAction?: WsClientMessage) => {
+    (initialAction?: WsClientMessage, activeBusy: BusyActionType = null) => {
       if (initialAction) {
         pendingActionRef.current = initialAction;
+      }
+
+      if (transportModeRef.current === 'realtime' && initialAction) {
+        void executeFallbackAction(initialAction);
+        pendingActionRef.current = null;
+        return;
       }
 
       const existing = wsRef.current;
@@ -456,11 +974,71 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         clearTimeout(reconnectTimerRef.current);
         reconnectTimerRef.current = null;
       }
+      clearActionTimers();
 
-      const ws = new WebSocket(buildWsUrl());
+      // Guarantee button never stays stuck loading if WS hangs
+      if (activeBusy) {
+        actionSafetyTimerRef.current = setTimeout(() => {
+          if (isUnmountedRef.current) return;
+          const queued = pendingActionRef.current;
+          if (queued && wsRef.current?.readyState !== WebSocket.OPEN) {
+            pendingActionRef.current = null;
+            void executeFallbackAction(queued);
+          } else {
+            setBusyAction((curr) => {
+              if (curr) {
+                setErrorMessage('Request timed out. Please try again.');
+                return null;
+              }
+              return curr;
+            });
+          }
+        }, 7000);
+      }
+
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(buildWsUrl());
+      } catch {
+        const queued = pendingActionRef.current;
+        pendingActionRef.current = null;
+        if (queued) {
+          void executeFallbackAction(queued);
+        } else {
+          setBusyAction(null);
+        }
+        return;
+      }
+
       wsRef.current = ws;
+      let openedThisSocket = false;
+
+      // If WebSocket cannot open within 2.5s (e.g. static deploy or blocked proxy), auto-switch to Supabase Realtime fallback
+      wsConnectTimerRef.current = setTimeout(() => {
+        if (openedThisSocket || isUnmountedRef.current || wsRef.current !== ws) return;
+        try {
+          ws.close();
+        } catch {
+          // Ignore close error
+        }
+        if (wsRef.current === ws) wsRef.current = null;
+        const queued = pendingActionRef.current;
+        pendingActionRef.current = null;
+        if (queued) {
+          void executeFallbackAction(queued);
+        } else {
+          setBusyAction(null);
+        }
+      }, 2500);
 
       ws.onopen = () => {
+        openedThisSocket = true;
+        wsOpenedOnceRef.current = true;
+        transportModeRef.current = 'ws';
+        if (wsConnectTimerRef.current) {
+          clearTimeout(wsConnectTimerRef.current);
+          wsConnectTimerRef.current = null;
+        }
         if (isUnmountedRef.current || wsRef.current !== ws) {
           ws.close();
           return;
@@ -468,14 +1046,12 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         reconnectAttemptRef.current = 0;
         setIsReconnecting(false);
 
-        // Immediately sample server clock offset for synchronized countdowns & timers
         ws.send(JSON.stringify({ type: 'ping', clientSentAt: Date.now() } satisfies WsClientMessage));
 
         if (pendingActionRef.current) {
           ws.send(JSON.stringify(pendingActionRef.current));
           pendingActionRef.current = null;
         } else if (roomCodeRef.current) {
-          // Automatic seamless re-join after temporary network drop
           ws.send(
             JSON.stringify({
               type: 'join_room',
@@ -509,13 +1085,13 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         } else if (msg.type === 'room_snapshot') {
           applyRoomSnapshot(msg.snapshot);
         } else if (msg.type === 'players_update') {
-          // Strictly ignore updates belonging to an older race or different room
           if (msg.roomCode !== roomCodeRef.current || msg.raceId !== raceIdRef.current) {
             return;
           }
           setPlayers(sortRacersDeterministically(msg.players));
         } else if (msg.type === 'error') {
-          setIsBusy(false);
+          clearActionTimers();
+          setBusyAction(null);
           setErrorMessage(msg.message);
           if (msg.code === 'ROOM_NOT_FOUND' || msg.code === 'ROOM_FULL') {
             setRoomCode('');
@@ -527,6 +1103,10 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       };
 
       ws.onclose = () => {
+        if (wsConnectTimerRef.current) {
+          clearTimeout(wsConnectTimerRef.current);
+          wsConnectTimerRef.current = null;
+        }
         if (pingIntervalRef.current) {
           clearInterval(pingIntervalRef.current);
           pingIntervalRef.current = null;
@@ -536,37 +1116,48 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         }
         if (isUnmountedRef.current) return;
 
-        // Reconnect automatically only if user is currently in an active room or has a queued action
-        if (roomCodeRef.current || pendingActionRef.current) {
+        // If this connection never opened while user triggered a lobby action, immediately fall back instead of hanging!
+        if (!openedThisSocket && pendingActionRef.current) {
+          const queued = pendingActionRef.current;
+          pendingActionRef.current = null;
+          void executeFallbackAction(queued);
+          return;
+        }
+
+        if (roomCodeRef.current && wsOpenedOnceRef.current) {
           setIsReconnecting(true);
           const attempt = reconnectAttemptRef.current;
           reconnectAttemptRef.current = Math.min(attempt + 1, 5);
           const delayMs = Math.min(8000, 500 * Math.pow(2, attempt));
           reconnectTimerRef.current = setTimeout(() => {
-            if (!isUnmountedRef.current && (roomCodeRef.current || pendingActionRef.current)) {
+            if (!isUnmountedRef.current && roomCodeRef.current) {
               connectSocket();
             }
           }, delayMs);
         } else {
-          setIsBusy(false);
+          clearActionTimers();
+          pendingActionRef.current = null;
+          setBusyAction(null);
         }
       };
 
       ws.onerror = () => {
-        // Error handling is delegated to onclose reconnect flow
+        // Handled cleanly in onclose
       };
     },
-    [applyRoomSnapshot]
+    [applyRoomSnapshot, clearActionTimers, executeFallbackAction]
   );
 
-  // Full cleanup on unmount (no leaked timers or duplicate sockets)
+  // Full cleanup on unmount
   useEffect(() => {
     isUnmountedRef.current = false;
     return () => {
       isUnmountedRef.current = true;
+      clearActionTimers();
       clearCountdownTimer();
       clearRaceTimer();
       clearProgressThrottle();
+      teardownFallbackChannels();
       if (pingIntervalRef.current) clearInterval(pingIntervalRef.current);
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
@@ -583,9 +1174,9 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         wsRef.current = null;
       }
     };
-  }, [clearCountdownTimer, clearProgressThrottle, clearRaceTimer]);
+  }, [clearActionTimers, clearCountdownTimer, clearProgressThrottle, clearRaceTimer, teardownFallbackChannels]);
 
-  // Synchronized countdown timer driven by authoritative server raceStartAt
+  // Synchronized countdown timer driven by authoritative raceStartAt
   useEffect(() => {
     clearCountdownTimer();
     if (roomState !== 'countdown' || !raceStartAt) return;
@@ -636,7 +1227,6 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
     return clearRaceTimer;
   }, [roomState, raceStartAt, raceEndAt, getServerNow, clearRaceTimer]);
 
-  // Emit progress throttled (~120ms) so opponents see real-time progress without flooding
   const emitProgress = useCallback(
     (nextTypedWords: string[], nextInput: string, immediate = false) => {
       if (roomStateRef.current !== 'racing' || hasFinishedRef.current) return;
@@ -663,26 +1253,50 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         seqRef.current += 1;
         lastProgressSentAtRef.current = Date.now();
 
-        // Optimistically update my own row immediately for zero-lag UI feel
+        const updatedMe: PlayerState = {
+          id: activeUserRef.current.id,
+          name: activeUserRef.current.name,
+          avatarIcon: activeUserRef.current.avatarIcon,
+          progress: metrics.progress,
+          wpm: metrics.netWpm,
+          rawWpm: metrics.rawWpm,
+          accuracy: metrics.accuracy,
+          correctChars: metrics.correctChars,
+          incorrectChars: metrics.incorrectChars,
+          totalTypedChars: metrics.totalTypedChars,
+          status: 'racing',
+          isHost: hostId === activeUserRef.current.id,
+          connected: true,
+          lastSeq: seqRef.current,
+        };
+
         setPlayers((prev) =>
           sortRacersDeterministically(
             prev.map((p) =>
-              p.id === activeUserRef.current.id && p.status !== 'finished'
-                ? {
-                    ...p,
-                    progress: metrics.progress,
-                    wpm: metrics.netWpm,
-                    rawWpm: metrics.rawWpm,
-                    accuracy: metrics.accuracy,
-                    correctChars: metrics.correctChars,
-                    incorrectChars: metrics.incorrectChars,
-                    totalTypedChars: metrics.totalTypedChars,
-                    status: 'racing',
-                  }
-                : p
+              p.id === activeUserRef.current.id && p.status !== 'finished' ? updatedMe : p
             )
           )
         );
+
+        if (transportModeRef.current === 'realtime') {
+          const room = fallbackRoomRef.current;
+          if (room && room.snapshot.hostId === activeUserRef.current.id) {
+            room.snapshot.players = applyAuthoritativeRanks(
+              room.snapshot.players.map((p) => (p.id === updatedMe.id ? updatedMe : p))
+            );
+            broadcastRealtime('players_update', {
+              roomCode: room.snapshot.roomCode,
+              raceId: room.snapshot.raceId,
+              players: room.snapshot.players,
+            });
+          } else {
+            broadcastRealtime('player_state', {
+              raceId: raceIdRef.current,
+              player: updatedMe,
+            });
+          }
+          return;
+        }
 
         sendWs({
           type: 'player_progress',
@@ -711,7 +1325,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         }, 120 - sinceLast);
       }
     },
-    [clearProgressThrottle, getServerNow, sendWs]
+    [broadcastRealtime, clearProgressThrottle, getServerNow, hostId, sendWs]
   );
 
   const completeLocalRace = useCallback(
@@ -759,19 +1373,64 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
       seqRef.current += 1;
 
-      sendWs({
-        type: 'player_finish',
-        roomCode: roomCodeRef.current,
-        raceId: raceIdRef.current,
-        seq: seqRef.current,
-        wpm: frozen.wpm,
-        rawWpm: frozen.rawWpm,
-        accuracy: frozen.accuracy,
-        correctChars: frozen.correctChars,
-        incorrectChars: frozen.incorrectChars,
-        totalTypedChars: frozen.totalTypedChars,
-        finishTimeMs: elapsedMs,
-      });
+      if (transportModeRef.current === 'realtime') {
+        const finishedMe: PlayerState = {
+          id: activeUserRef.current.id,
+          name: activeUserRef.current.name,
+          avatarIcon: activeUserRef.current.avatarIcon,
+          progress: 100,
+          wpm: frozen.wpm,
+          rawWpm: frozen.rawWpm,
+          accuracy: frozen.accuracy,
+          correctChars: frozen.correctChars,
+          incorrectChars: frozen.incorrectChars,
+          totalTypedChars: frozen.totalTypedChars,
+          status: 'finished',
+          finishTimeMs: elapsedMs,
+          isHost: hostId === activeUserRef.current.id,
+          connected: true,
+          lastSeq: seqRef.current,
+        };
+        const room = fallbackRoomRef.current;
+        if (room && room.snapshot.hostId === activeUserRef.current.id) {
+          room.snapshot.players = applyAuthoritativeRanks(
+            room.snapshot.players.map((p) => (p.id === finishedMe.id ? finishedMe : p))
+          );
+          setPlayers(sortRacersDeterministically(room.snapshot.players));
+          broadcastRealtime('players_update', {
+            roomCode: room.snapshot.roomCode,
+            raceId: room.snapshot.raceId,
+            players: room.snapshot.players,
+          });
+          if (room.snapshot.players.every((p) => p.status === 'finished')) {
+            clearFallbackRoomTimers();
+            room.snapshot.state = 'finished';
+            broadcastFallbackSnapshot(room);
+          }
+        } else {
+          setPlayers((prev) =>
+            applyAuthoritativeRanks(prev.map((p) => (p.id === finishedMe.id ? finishedMe : p)))
+          );
+          broadcastRealtime('player_state', {
+            raceId: raceIdRef.current,
+            player: finishedMe,
+          });
+        }
+      } else {
+        sendWs({
+          type: 'player_finish',
+          roomCode: roomCodeRef.current,
+          raceId: raceIdRef.current,
+          seq: seqRef.current,
+          wpm: frozen.wpm,
+          rawWpm: frozen.rawWpm,
+          accuracy: frozen.accuracy,
+          correctChars: frozen.correctChars,
+          incorrectChars: frozen.incorrectChars,
+          totalTypedChars: frozen.totalTypedChars,
+          finishTimeMs: elapsedMs,
+        });
+      }
 
       trackEvent(
         'multiplayer_race_finished',
@@ -795,18 +1454,30 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         // Ignore confetti errors in headless contexts
       }
     },
-    [clearProgressThrottle, getServerNow, players.length, sendWs]
+    [
+      broadcastFallbackSnapshot,
+      broadcastRealtime,
+      clearFallbackRoomTimers,
+      clearProgressThrottle,
+      getServerNow,
+      hostId,
+      players.length,
+      sendWs,
+    ]
   );
 
   // Room actions
   const handleCreateRoom = () => {
     setErrorMessage(null);
-    setIsBusy(true);
-    connectSocket({
-      type: 'create_room',
-      player: activeUserRef.current,
-      difficulty: 'medium',
-    });
+    setBusyAction('create');
+    connectSocket(
+      {
+        type: 'create_room',
+        player: activeUserRef.current,
+        difficulty: 'medium',
+      },
+      'create'
+    );
   };
 
   const handleJoinRoom = () => {
@@ -816,53 +1487,137 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       return;
     }
     setErrorMessage(null);
-    setIsBusy(true);
-    connectSocket({
-      type: 'join_room',
-      roomCode: code,
-      player: activeUserRef.current,
-    });
+    setBusyAction('join');
+    connectSocket(
+      {
+        type: 'join_room',
+        roomCode: code,
+        player: activeUserRef.current,
+      },
+      'join'
+    );
   };
 
   const handleStartQuickRaceWithBots = () => {
     setErrorMessage(null);
-    setIsBusy(true);
-    connectSocket({
-      type: 'quick_race',
-      player: activeUserRef.current,
-      difficulty: 'medium',
-      botCount: 3,
-    });
+    setBusyAction('quick');
+    connectSocket(
+      {
+        type: 'quick_race',
+        player: activeUserRef.current,
+        difficulty: 'medium',
+        botCount: 3,
+      },
+      'quick'
+    );
   };
 
   const handleAddBots = () => {
     if (!roomCode) return;
+    if (transportModeRef.current === 'realtime') {
+      const room = fallbackRoomRef.current;
+      if (!room || room.snapshot.state !== 'waiting') return;
+      const existingNames = new Set(room.snapshot.players.map((p) => p.name));
+      const toAdd = Math.min(3, Math.max(0, 5 - room.bots.size));
+      for (let i = 0; i < toAdd; i++) {
+        const { player, sim } = createRealisticBot(room.bots.size + i, existingNames);
+        room.bots.set(sim.id, sim);
+        room.snapshot.players.push(player);
+      }
+      broadcastFallbackSnapshot(room);
+      return;
+    }
     sendWs({ type: 'add_bots', roomCode, count: 3 });
   };
 
   const handleRemoveBot = (botId: string) => {
     if (!roomCode) return;
+    if (transportModeRef.current === 'realtime') {
+      const room = fallbackRoomRef.current;
+      if (!room || room.snapshot.state !== 'waiting') return;
+      room.bots.delete(botId);
+      room.snapshot.players = room.snapshot.players.filter((p) => p.id !== botId);
+      broadcastFallbackSnapshot(room);
+      return;
+    }
     sendWs({ type: 'remove_bot', roomCode, botId });
   };
 
   const handleStartRace = () => {
     if (!roomCode) return;
+    if (transportModeRef.current === 'realtime') {
+      const room = fallbackRoomRef.current;
+      if (!room || room.snapshot.state !== 'waiting') return;
+      startFallbackCountdown(room);
+      return;
+    }
     sendWs({ type: 'start_race', roomCode });
   };
 
-  const handlePlayAgain = () => {
+  const handlePlayAgain = async () => {
     if (!roomCode) return;
-    setIsBusy(true);
+    setBusyAction('rematch');
+    if (transportModeRef.current === 'realtime') {
+      const room = fallbackRoomRef.current;
+      if (!room) {
+        setBusyAction(null);
+        return;
+      }
+      clearFallbackRoomTimers();
+      const { passage, source } = await fetchPassageWithFallback(room.recentPassages);
+      if (isUnmountedRef.current || fallbackRoomRef.current !== room) return;
+      room.recentPassages.push(passage);
+      if (room.recentPassages.length > 20) room.recentPassages.shift();
+
+      const resetPlayers = room.snapshot.players.map((p) => {
+        const botSim = room.bots.get(p.id);
+        if (botSim) return resetBotSimulation(botSim);
+        return {
+          ...p,
+          progress: 0,
+          wpm: 0,
+          rawWpm: 0,
+          accuracy: 100,
+          correctChars: 0,
+          incorrectChars: 0,
+          totalTypedChars: 0,
+          status: 'waiting' as const,
+          finishTimeMs: undefined,
+          finishRank: undefined,
+          lastSeq: 0,
+        };
+      });
+
+      room.snapshot = {
+        ...room.snapshot,
+        raceId: generateLocalRaceId(),
+        state: 'waiting',
+        passage,
+        passageSource: source,
+        countdownStartAt: null,
+        raceStartAt: null,
+        raceEndAt: null,
+        players: resetPlayers,
+      };
+      broadcastFallbackSnapshot(room);
+      return;
+    }
     sendWs({ type: 'reset_race', roomCode });
   };
 
   const handleLeaveRoom = () => {
     if (roomCodeRef.current) {
-      sendWs({ type: 'leave_room', roomCode: roomCodeRef.current });
+      if (transportModeRef.current === 'realtime') {
+        broadcastRealtime('leave_notice', { playerId: activeUserRef.current.id });
+      } else {
+        sendWs({ type: 'leave_room', roomCode: roomCodeRef.current });
+      }
     }
     pendingActionRef.current = null;
+    clearActionTimers();
     clearCountdownTimer();
     clearRaceTimer();
+    teardownFallbackChannels();
     resetLocalTypingState();
     setRoomCode('');
     roomCodeRef.current = '';
@@ -875,7 +1630,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
     setRaceStartAt(null);
     setRaceEndAt(null);
     setRemainingTime(null);
-    setIsBusy(false);
+    setBusyAction(null);
     setIsReconnecting(false);
     setErrorMessage(null);
     setRoomState('joining');
@@ -886,7 +1641,6 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   const submitCurrentWord = useCallback(
     (wordValue: string) => {
       if (roomStateRef.current !== 'racing' || hasFinishedRef.current) return;
-      // Prevent skipping empty words by spamming Space
       if (wordValue.length === 0) return;
 
       const currentWords = wordsRef.current;
@@ -950,7 +1704,6 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
     if (roomState !== 'racing' || hasFinished) return;
     const rawVal = e.target.value;
 
-    // Handle mobile keyboards that insert a trailing space into input value instead of keyDown ' '
     if (rawVal.endsWith(' ') && !rawVal.startsWith(' ')) {
       submitCurrentWord(rawVal.slice(0, -1));
       return;
@@ -960,12 +1713,10 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
     const prevVal = inputValRef.current;
     const targetWord = wordsRef.current[currentWordIndex] ?? '';
 
-    // Prevent runaway input buffer far past word length
     if (sanitizedVal.length > targetWord.length + 15) {
       return;
     }
 
-    // Track exact newly inserted characters (works consistently across desktop & mobile IME)
     if (sanitizedVal.length > prevVal.length) {
       let commonPrefix = 0;
       while (
@@ -994,7 +1745,6 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
     setInputVal(sanitizedVal);
     inputValRef.current = sanitizedVal;
 
-    // Auto-complete immediately when the player accurately types the final character of the passage
     const isLastWord = currentWordIndex === wordsRef.current.length - 1;
     if (isLastWord && sanitizedVal.length > 0 && sanitizedVal === targetWord) {
       const finalTypedWords = [...typedWordsRef.current];
@@ -1003,7 +1753,6 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       return;
     }
 
-    // Immediate local metric update + throttled broadcast to server
     const elapsedMs = raceStartAtRef.current
       ? Math.max(0, getServerNow() - raceStartAtRef.current)
       : 0;
@@ -1113,16 +1862,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           </div>
 
           <button
-            disabled={isBusy}
+            disabled={busyAction !== null}
             onClick={handleStartQuickRaceWithBots}
             className="z-10 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-sm transition-all shadow-xl shadow-emerald-500/30 flex items-center gap-2 shrink-0 cursor-pointer"
           >
-            {isBusy ? (
+            {busyAction === 'quick' ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <Play className="w-4 h-4 fill-current" />
             )}
-            <span>{isBusy ? 'Preparing Race...' : 'Start Quick Race Now'}</span>
+            <span>{busyAction === 'quick' ? 'Preparing Race...' : 'Start Quick Race Now'}</span>
           </button>
 
           <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -1141,16 +1890,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               </p>
             </div>
             <button
-              disabled={isBusy}
+              disabled={busyAction !== null}
               onClick={handleCreateRoom}
               className="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-100 font-bold text-sm transition-all border border-slate-700 flex items-center justify-center gap-2 cursor-pointer"
             >
-              {isBusy ? (
+              {busyAction === 'create' ? (
                 <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
               ) : (
                 <Zap className="w-4 h-4 text-emerald-400 fill-current" />
               )}
-              <span>{isBusy ? 'Creating Room...' : 'Create Room Code'}</span>
+              <span>{busyAction === 'create' ? 'Creating Room...' : 'Create Room Code'}</span>
             </button>
           </div>
 
@@ -1167,7 +1916,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                 value={joinCodeInput}
                 onChange={(e) => setJoinCodeInput(sanitizeRoomCode(e.target.value))}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' && joinCodeInput.trim().length >= 6 && !isBusy) {
+                  if (e.key === 'Enter' && joinCodeInput.trim().length >= 6 && busyAction === null) {
                     handleJoinRoom();
                   }
                 }}
@@ -1176,12 +1925,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               />
             </div>
             <button
-              disabled={joinCodeInput.trim().length < 6 || isBusy}
+              disabled={joinCodeInput.trim().length < 6 || busyAction !== null}
               onClick={handleJoinRoom}
               className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-slate-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 cursor-pointer"
             >
-              {isBusy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Swords className="w-4 h-4" />}
-              <span>{isBusy ? 'Joining Room...' : 'Enter Race Room'}</span>
+              {busyAction === 'join' ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Swords className="w-4 h-4" />
+              )}
+              <span>{busyAction === 'join' ? 'Joining Room...' : 'Enter Race Room'}</span>
             </button>
           </div>
         </div>
@@ -1257,16 +2010,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
           {showPodium && isHost && (
             <button
-              disabled={isBusy}
+              disabled={busyAction === 'rematch'}
               onClick={handlePlayAgain}
               className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
             >
-              {isBusy ? (
+              {busyAction === 'rematch' ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
               ) : (
                 <RotateCcw className="w-4 h-4" />
               )}
-              <span>{isBusy ? 'Loading New Passage...' : 'Race Again'}</span>
+              <span>{busyAction === 'rematch' ? 'Loading New Passage...' : 'Race Again'}</span>
             </button>
           )}
 

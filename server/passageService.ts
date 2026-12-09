@@ -22,8 +22,9 @@ export interface PassageOptions {
 }
 
 const GEMINI_MODEL = 'gemini-4-hydrogen';
-const DEFAULT_TIMEOUT_MS = 4500;
+const DEFAULT_TIMEOUT_MS = 3000;
 const GLOBAL_HISTORY_LIMIT = 40;
+const POOL_TARGET_SIZE = 2;
 
 const TOPIC_SEEDS = [
   'mountain hiking at sunrise',
@@ -57,6 +58,16 @@ const TOPIC_SEEDS = [
 ];
 
 const globalRecentHashes: string[] = [];
+const prewarmedPool: Record<PassageDifficulty, GeneratedPassageResult[]> = {
+  easy: [],
+  medium: [],
+  hard: [],
+};
+const prewarmInFlight: Record<PassageDifficulty, boolean> = {
+  easy: false,
+  medium: false,
+  hard: false,
+};
 
 export function hashPassage(text: string): string {
   return createHash('sha256').update(normalizePassage(text).toLowerCase()).digest('hex').slice(0, 16);
@@ -168,35 +179,11 @@ function buildDifficultyInstruction(difficulty: PassageDifficulty): string {
   return 'Use engaging, natural English vocabulary with standard capitalization and punctuation (periods, commas, and apostrophes) and 34 to 44 words across 2 to 3 cohesive sentences.';
 }
 
-/**
- * Generates a fresh, grammatically correct English typing passage via Gemini
- * using the server-side GEMINI_API_KEY secret. Automatically falls back to
- * an unused passage from TEXT_LIBRARY on missing key, timeout, or API error.
- */
-export async function getFreshRacePassage(
-  options: PassageOptions = {}
-): Promise<GeneratedPassageResult> {
-  const difficulty: PassageDifficulty =
-    options.difficulty === 'easy' || options.difficulty === 'hard'
-      ? options.difficulty
-      : 'medium';
-  const roomRecentHashes = Array.isArray(options.roomRecentHashes)
-    ? options.roomRecentHashes
-    : [];
-  const timeoutMs =
-    typeof options.timeoutMs === 'number' && options.timeoutMs > 200
-      ? Math.min(options.timeoutMs, 10_000)
-      : DEFAULT_TIMEOUT_MS;
-
-  const apiKey = (
-    options.apiKeyOverride !== undefined ? options.apiKeyOverride : process.env.GEMINI_API_KEY
-  )?.trim();
-
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
-    const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
-    return { ...fallback, fallbackReason: 'missing_api_key' };
-  }
-
+async function fetchFreshFromGemini(
+  difficulty: PassageDifficulty,
+  apiKey: string,
+  timeoutMs: number
+): Promise<{ passage: string; hash: string } | null> {
   const topic = TOPIC_SEEDS[Math.floor(Math.random() * TOPIC_SEEDS.length)];
   const variationToken = Math.floor(Math.random() * 100_000);
   const prompt = [
@@ -235,21 +222,110 @@ export async function getFreshRacePassage(
     ]);
 
     const cleaned = cleanGeminiText(response.text || '');
-    const passageHash = hashPassage(cleaned);
-    const isDuplicate =
-      roomRecentHashes.includes(passageHash) || globalRecentHashes.includes(passageHash);
+    if (!isValidRacePassage(cleaned)) return null;
+    return { passage: cleaned, hash: hashPassage(cleaned) };
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
-    if (!isValidRacePassage(cleaned) || isDuplicate) {
+export function warmPassagePool(difficulty: PassageDifficulty = 'medium'): void {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return;
+  if (prewarmInFlight[difficulty] || prewarmedPool[difficulty].length >= POOL_TARGET_SIZE) return;
+
+  prewarmInFlight[difficulty] = true;
+  void (async () => {
+    try {
+      while (prewarmedPool[difficulty].length < POOL_TARGET_SIZE) {
+        const res = await fetchFreshFromGemini(difficulty, apiKey, 6500);
+        if (!res) break;
+        const alreadyQueued = prewarmedPool[difficulty].some(
+          (item) => hashPassage(item.passage) === res.hash
+        );
+        if (!globalRecentHashes.includes(res.hash) && !alreadyQueued) {
+          prewarmedPool[difficulty].push({
+            passage: res.passage,
+            source: 'gemini',
+            difficulty,
+          });
+        } else {
+          break;
+        }
+      }
+    } finally {
+      prewarmInFlight[difficulty] = false;
+    }
+  })();
+}
+
+/**
+ * Generates a fresh, grammatically correct English typing passage via Gemini
+ * using the server-side GEMINI_API_KEY secret. Uses a background pre-warmed
+ * pool of unused Gemini passages for instant (<5ms) room starts, and automatically
+ * falls back to an unused passage from TEXT_LIBRARY on missing key or API error.
+ */
+export async function getFreshRacePassage(
+  options: PassageOptions = {}
+): Promise<GeneratedPassageResult> {
+  const difficulty: PassageDifficulty =
+    options.difficulty === 'easy' || options.difficulty === 'hard'
+      ? options.difficulty
+      : 'medium';
+  const roomRecentHashes = Array.isArray(options.roomRecentHashes)
+    ? options.roomRecentHashes
+    : [];
+  const timeoutMs =
+    typeof options.timeoutMs === 'number' && options.timeoutMs > 200
+      ? Math.min(options.timeoutMs, 10_000)
+      : DEFAULT_TIMEOUT_MS;
+
+  const apiKey = (
+    options.apiKeyOverride !== undefined ? options.apiKeyOverride : process.env.GEMINI_API_KEY
+  )?.trim();
+
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
+    return { ...fallback, fallbackReason: 'missing_api_key' };
+  }
+
+  // Consume an unused pre-warmed Gemini passage first (instant start) when using live key
+  if (options.apiKeyOverride === undefined) {
+    const pool = prewarmedPool[difficulty];
+    while (pool.length > 0) {
+      const candidate = pool.shift()!;
+      const candidateHash = hashPassage(candidate.passage);
+      if (!roomRecentHashes.includes(candidateHash) && !globalRecentHashes.includes(candidateHash)) {
+        recordGlobalHash(candidateHash);
+        warmPassagePool(difficulty);
+        return candidate;
+      }
+    }
+  }
+
+  try {
+    const generated = await fetchFreshFromGemini(difficulty, apiKey, timeoutMs);
+    if (!generated) {
       const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
-      return {
-        ...fallback,
-        fallbackReason: isDuplicate ? 'duplicate_passage' : 'invalid_passage_format',
-      };
+      if (options.apiKeyOverride === undefined) warmPassagePool(difficulty);
+      return { ...fallback, fallbackReason: 'gemini_unavailable' };
     }
 
-    recordGlobalHash(passageHash);
+    const isDuplicate =
+      roomRecentHashes.includes(generated.hash) || globalRecentHashes.includes(generated.hash);
+
+    if (isDuplicate) {
+      const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
+      if (options.apiKeyOverride === undefined) warmPassagePool(difficulty);
+      return { ...fallback, fallbackReason: 'duplicate_passage' };
+    }
+
+    recordGlobalHash(generated.hash);
+    if (options.apiKeyOverride === undefined) warmPassagePool(difficulty);
     return {
-      passage: cleaned,
+      passage: generated.passage,
       source: 'gemini',
       difficulty,
     };
@@ -260,7 +336,5 @@ export async function getFreshRacePassage(
       ...fallback,
       fallbackReason: reason,
     };
-  } finally {
-    if (timer) clearTimeout(timer);
   }
 }
