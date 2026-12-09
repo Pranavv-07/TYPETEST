@@ -167,6 +167,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
   const [speedHistory, setSpeedHistory] = useState<SubmissionHistoryPoint[]>([]);
   const [showBiometrics, setShowBiometrics] = useState<boolean>(false);
   const [shareCopied, setShareCopied] = useState<boolean>(false);
+  const [capsLockOn, setCapsLockOn] = useState<boolean>(false);
 
   // Authoritative metrics snapshot
   const [metrics, setMetrics] = useState<TypingMetrics>({
@@ -462,6 +463,32 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
     return () => window.removeEventListener('blur', handleWindowBlur);
   }, [testStarted, testFinished, isAssessment, isPaused, togglePause]);
 
+  // Sync hardware Caps Lock state across keydown, keyup, and mousedown so the warning updates immediately
+  const syncCapsLockState = useCallback(
+    (e: { getModifierState?: (keyArg: string) => boolean }) => {
+      if (typeof e.getModifierState === 'function') {
+        setCapsLockOn(e.getModifierState('CapsLock'));
+      }
+    },
+    []
+  );
+
+  useEffect(() => {
+    const handleModifierEvent = (e: KeyboardEvent | MouseEvent) => {
+      syncCapsLockState(e);
+    };
+
+    window.addEventListener('keydown', handleModifierEvent);
+    window.addEventListener('keyup', handleModifierEvent);
+    window.addEventListener('mousedown', handleModifierEvent);
+
+    return () => {
+      window.removeEventListener('keydown', handleModifierEvent);
+      window.removeEventListener('keyup', handleModifierEvent);
+      window.removeEventListener('mousedown', handleModifierEvent);
+    };
+  }, [syncCapsLockState]);
+
   // Tab + Enter Global/Arena Keyboard Shortcut & Esc to Pause
   useEffect(() => {
     const handleGlobalShortcuts = (e: KeyboardEvent) => {
@@ -503,6 +530,8 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
   // Keystroke Handler
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    syncCapsLockState(e);
+
     if (e.key === 'Escape') {
       if (testStarted && !testFinished) {
         e.preventDefault();
@@ -910,12 +939,36 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
       {/* Main Interactive Typing Area */}
       {!testFinished ? (
         <>
+          {capsLockOn && (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs shadow-lg animate-in fade-in duration-150"
+            >
+              <div className="flex items-center gap-2.5">
+                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
+                <span>
+                  <strong className="font-mono uppercase tracking-wider text-amber-300">
+                    Caps Lock is ON
+                  </strong>
+                  <span className="text-amber-200/90 ml-2">
+                    Turn off Caps Lock to avoid uppercase mismatches — it will disappear automatically once turned off.
+                  </span>
+                </span>
+              </div>
+              <kbd className="hidden sm:inline-block px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300 font-mono text-[10px] shrink-0">
+                Caps Lock
+              </kbd>
+            </div>
+          )}
+
           <div
             onClick={() => inputRef.current?.focus()}
             onCopy={e => e.preventDefault()}
             onCut={e => e.preventDefault()}
             onContextMenu={e => e.preventDefault()}
-            className="relative bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 cursor-text select-none shadow-xl min-h-[260px] flex flex-col justify-center"
+            className={`relative bg-slate-900 border rounded-3xl p-6 sm:p-8 cursor-text select-none shadow-xl min-h-[260px] flex flex-col justify-center transition-colors ${
+              capsLockOn ? 'border-amber-500/50' : 'border-slate-800'
+            }`}
           >
             <input
               ref={inputRef}
@@ -923,6 +976,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
               value={inputVal}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
+              onKeyUp={syncCapsLockState}
               onPaste={handlePaste}
               autoFocus
               className="absolute inset-0 opacity-0 cursor-default"
