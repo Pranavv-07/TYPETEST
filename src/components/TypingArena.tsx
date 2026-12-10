@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useApp } from '../context/AppContext';
 import { TypingTest, TypingMode, SubmissionHistoryPoint } from '../types';
 import { MONKEYTYPE_WORDS } from '../data/initialData';
+import { TEXT_LIBRARY } from '../data/textLibrary';
+import { pickUnusedPassageFromList, recordRecentPassage, getRecentPassages } from '../utils/recentPassages';
 import { soundController } from '../utils/audio';
 import confetti from 'canvas-confetti';
 import { D3SessionChart } from './D3SessionChart';
@@ -67,8 +69,8 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
       )}
       <span
         ref={isActive ? activeWordRef : null}
-        className={`inline-block py-1 rounded transition-colors mr-2 ${
-          isActive ? 'bg-slate-800/80 px-1.5 ring-1 ring-emerald-400/40' : ''
+        className={`inline-block py-1 px-1.5 mr-1 rounded transition-colors ${
+          isActive ? 'bg-slate-800/80 ring-1 ring-emerald-400/40' : ''
         }`}
       >
         {word.split('').map((char: string, cIdx: number) => {
@@ -77,9 +79,9 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
 
           if (cIdx < currentInput.length) {
             if (currentInput[cIdx] === char) {
-              charColor = 'text-emerald-400 font-semibold';
+              charColor = 'text-emerald-400';
             } else {
-              charColor = 'text-rose-400 font-semibold';
+              charColor = 'text-rose-400';
               bg = 'bg-rose-500/25';
             }
           }
@@ -91,7 +93,7 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
               {isCaretHere && (
                 <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full shadow-[0_0_8px_#10b981]" />
               )}
-              <span className={`${charColor} ${bg} rounded-sm px-[0.5px]`}>{char}</span>
+              <span className={`${charColor} ${bg} font-medium rounded-sm`}>{char}</span>
             </span>
           );
         })}
@@ -211,10 +213,48 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
     }
   }, [initialTest]);
 
-  // Generate test content based on selected mode
+  const targetTextRef = useRef<string>('');
+  const preloadedStoryRef = useRef<string | null>(null);
+  const prefetchStoryInFlightRef = useRef<boolean>(false);
+
+  const prefetchNextGeminiStory = useCallback(() => {
+    if (initialTest || prefetchStoryInFlightRef.current) return;
+    prefetchStoryInFlightRef.current = true;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    fetch('/api/multiplayer/passage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        difficulty: 'medium',
+        excludeTexts: getRecentPassages(),
+      }),
+      signal: controller.signal,
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.passage === 'string' && data.passage.trim().length >= 80) {
+          const cleaned = data.passage.trim();
+          if (!getRecentPassages().includes(cleaned)) {
+            preloadedStoryRef.current = cleaned;
+          }
+        }
+      })
+      .catch(() => {
+        // Silent background prefetch fallback
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        prefetchStoryInFlightRef.current = false;
+      });
+  }, [initialTest]);
+
+  // Generate test content based on selected mode (never repeats consecutive passages)
   const generateNewTestText = useCallback(() => {
     if (initialTest) {
-      setTargetText(initialTest.content.trim());
+      const content = initialTest.content.trim();
+      targetTextRef.current = content;
+      setTargetText(content);
       setWords(initialTest.content.match(/\s*\S+/g) || []);
       return;
     }
@@ -225,36 +265,73 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
         `def quick_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    pivot = arr[len(arr) // 2]\n    left = [x for x in arr if x < pivot]\n    middle = [x for x in arr if x == pivot]\n    right = [x for x in arr if x > pivot]\n    return quick_sort(left) + middle + quick_sort(right)`,
         `const debounce = (fn, delay = 300) => {\n  let timerId;\n  return (...args) => {\n    clearTimeout(timerId);\n    timerId = setTimeout(() => fn(...args), delay);\n  };\n};`,
         `SELECT department, COUNT(id) as total_users, AVG(wpm) as avg_speed\nFROM examinees\nWHERE active = TRUE\nGROUP BY department\nHAVING COUNT(id) >= 5\nORDER BY avg_speed DESC;`,
-        `#include <iostream>\n#include <vector>\n#include <algorithm>\n\nint main() {\n    std::vector<int> nums = {4, 2, 7, 1, 9};\n    std::sort(nums.begin(), nums.end());\n    for (int n : nums) std::cout << n << " ";\n    return 0;\n}`
+        `#include <iostream>\n#include <vector>\n#include <algorithm>\n\nint main() {\n    std::vector<int> nums = {4, 2, 7, 1, 9};\n    std::sort(nums.begin(), nums.end());\n    for (int n : nums) std::cout << n << " ";\n    return 0;\n}`,
+        ...TEXT_LIBRARY.filter((item) => item.category === 'code').map((item) => item.text),
       ];
-      const selected = codeSnippets[Math.floor(Math.random() * codeSnippets.length)];
+      const recent = getRecentPassages();
+      const nonRepeating = codeSnippets.filter((s) => !recent.includes(s.trim()));
+      const pool =
+        nonRepeating.length > 0
+          ? nonRepeating
+          : codeSnippets.filter((s) => s.trim() !== targetTextRef.current.trim());
+      const finalPool = pool.length > 0 ? pool : codeSnippets;
+      const selected = finalPool[Math.floor(Math.random() * finalPool.length)];
+      recordRecentPassage(selected);
+      targetTextRef.current = selected;
       setTargetText(selected);
       setWords(selected.match(/\s*\S+/g) || []);
       return;
     }
 
     if (activeMode === 'story') {
-      const stories = [
-        "In the quiet laboratory, researchers watched as crystalline neural processors calculated quantum simulations with effortless precision. Every keystroke echoed across the silent floor, tracing pathways of computational elegance that bridged theoretical mathematics with real-world architecture.",
-        "The ancient lighthouse keeper ascended the spiral granite staircase at twilight. Outside, violent ocean breakers crashed against basalt reefs, but within the lantern vault, the polished brass gears turned in perfect mechanical harmony, casting golden beacons into the dark horizon.",
-        "A symphony of rain tapped gently against the high conservatory glass as steam rose from porcelain teacups. Across the polished mahogany desk, ink dried slowly on parchment maps detailing unchartered archipelagoes and forgotten trade routes across the southern seas."
-      ];
-      const selected = stories[Math.floor(Math.random() * stories.length)];
+      const preloaded = preloadedStoryRef.current;
+      if (preloaded && preloaded !== targetTextRef.current) {
+        preloadedStoryRef.current = null;
+        recordRecentPassage(preloaded);
+        targetTextRef.current = preloaded;
+        setTargetText(preloaded);
+        setWords(preloaded.match(/\s*\S+/g) || []);
+        prefetchNextGeminiStory();
+        return;
+      }
+
+      const proseLibrary = TEXT_LIBRARY.filter((item) =>
+        ['story', 'article', 'paragraph', 'sprint30', 'career'].includes(item.category)
+      ).map((item) => item.text);
+
+      const selected = pickUnusedPassageFromList(
+        [
+          ...proseLibrary,
+          'In the quiet laboratory, researchers watched as crystalline neural processors calculated quantum simulations with effortless precision. Every keystroke echoed across the silent floor, tracing pathways of computational elegance that bridged theoretical mathematics with real-world architecture.',
+          'The ancient lighthouse keeper ascended the spiral granite staircase at twilight. Outside, violent ocean breakers crashed against basalt reefs, but within the lantern vault, the polished brass gears turned in perfect mechanical harmony, casting golden beacons into the dark horizon.',
+          'A symphony of rain tapped gently against the high conservatory glass as steam rose from porcelain teacups. Across the polished mahogany desk, ink dried slowly on parchment maps detailing uncharted archipelagoes and forgotten trade routes across the southern seas.',
+        ],
+        targetTextRef.current ? [targetTextRef.current] : []
+      );
+      targetTextRef.current = selected;
       setTargetText(selected);
       setWords(selected.match(/\s*\S+/g) || []);
+      prefetchNextGeminiStory();
       return;
     }
 
     // Word or Time mode
     const count = activeMode === 'words' ? wordOption : 100;
     const shuffled: string[] = [];
+    let prevWord = '';
     for (let i = 0; i < count; i++) {
-      shuffled.push(MONKEYTYPE_WORDS[Math.floor(Math.random() * MONKEYTYPE_WORDS.length)]);
+      let nextWord = MONKEYTYPE_WORDS[Math.floor(Math.random() * MONKEYTYPE_WORDS.length)];
+      if (nextWord === prevWord && MONKEYTYPE_WORDS.length > 1) {
+        nextWord = MONKEYTYPE_WORDS[Math.floor(Math.random() * MONKEYTYPE_WORDS.length)];
+      }
+      shuffled.push(nextWord);
+      prevWord = nextWord;
     }
     const txt = shuffled.join(' ');
+    targetTextRef.current = txt;
     setTargetText(txt);
     setWords(txt.match(/\s*\S+/g) || []);
-  }, [initialTest, activeMode, wordOption]);
+  }, [initialTest, activeMode, wordOption, prefetchNextGeminiStory]);
 
   // Clean reset of all test state (flawless idempotency)
   const resetTest = useCallback(() => {
@@ -430,12 +507,21 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
         }
       }
 
-      // Record second-by-second performance timeline
+      // Smooth 200ms HUD refresh without jiggling, plus 1-second timeline history
+      const live = evaluateTypingSession({
+        typedWords,
+        targetWords: words,
+        currentWordIndex,
+        currentInput: inputVal,
+        startTime: startTimeRef.current ? startTimeRef.current + totalPausedMsRef.current : null,
+        endTime: now,
+        history: speedHistory
+      });
+      setMetrics(live);
+
       const currentSec = Math.floor(elapsed);
       if (currentSec > lastRecordedSecondRef.current) {
         lastRecordedSecondRef.current = currentSec;
-        const live = computeLiveMetrics();
-        setMetrics(live);
         setSpeedHistory(prev => [
           ...prev,
           {
@@ -447,10 +533,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
           }
         ]);
       }
-    }, 100);
+    }, 200);
 
     return () => clearInterval(interval);
-  }, [testStarted, testFinished, isPaused, activeMode, isAssessment, timeOption, finishTest, computeLiveMetrics]);
+  }, [testStarted, testFinished, isPaused, activeMode, isAssessment, timeOption, finishTest, typedWords, words, currentWordIndex, inputVal, speedHistory]);
 
   // Page blur / switch tabs handling: auto-pause in practice mode
   useEffect(() => {
@@ -678,13 +764,31 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
     setTimeout(() => setShareCopied(false), 2000);
   };
 
-  // Keep caret scrolled into view
+  // Keep caret scrolled into view smoothly inside the passage container only (zero initial jump)
   useEffect(() => {
-    if (activeWordRef.current) {
-      activeWordRef.current.scrollIntoView({
+    const container = textContainerRef.current;
+    if (!container) return;
+    if (currentWordIndex === 0) {
+      container.scrollTop = 0;
+      return;
+    }
+    const activeEl = activeWordRef.current;
+    if (!activeEl) return;
+
+    const topRel = activeEl.offsetTop - container.offsetTop;
+    const bottomRel = topRel + activeEl.offsetHeight;
+    const viewTop = container.scrollTop;
+    const viewBottom = viewTop + container.clientHeight;
+
+    if (bottomRel > viewBottom - 16) {
+      container.scrollTo({
+        top: Math.max(0, topRel - 44),
         behavior: 'smooth',
-        block: 'nearest',
-        inline: 'nearest'
+      });
+    } else if (topRel < viewTop + 8) {
+      container.scrollTo({
+        top: Math.max(0, topRel - 16),
+        behavior: 'smooth',
       });
     }
   }, [currentWordIndex]);
@@ -857,19 +961,20 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
         </div>
       )}
 
-      {/* Floating Real-time HUD */}
+      {/* Floating Real-time HUD (tabular-nums & fixed widths prevent live stat jiggling) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
           <div>
             <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
               Net Speed
             </div>
-            <div className="text-2xl font-black font-mono text-emerald-400">
-              {metrics.netWpm} <span className="text-xs text-slate-500 font-normal">WPM</span>
+            <div className="text-2xl font-black font-mono tabular-nums text-emerald-400">
+              <span className="inline-block min-w-[2.4ch]">{metrics.netWpm}</span>{' '}
+              <span className="text-xs text-slate-500 font-normal">WPM</span>
             </div>
           </div>
-          <div className="text-[11px] font-mono text-slate-500 text-right">
-            gross <span className="text-slate-300 font-bold">{metrics.grossWpm}</span>
+          <div className="text-[11px] font-mono tabular-nums text-slate-500 text-right shrink-0">
+            gross <span className="text-slate-300 font-bold inline-block min-w-[2.5ch] text-right">{metrics.grossWpm}</span>
           </div>
         </div>
 
@@ -878,12 +983,12 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
               Accuracy
             </div>
-            <div className="text-2xl font-black font-mono text-amber-400">
-              {metrics.accuracy}%
+            <div className="text-2xl font-black font-mono tabular-nums text-amber-400">
+              <span className="inline-block min-w-[4ch]">{metrics.accuracy}%</span>
             </div>
           </div>
-          <div className="text-[11px] font-mono text-slate-500 text-right">
-            err <span className="text-rose-400 font-bold">{metrics.errors}</span>
+          <div className="text-[11px] font-mono tabular-nums text-slate-500 text-right shrink-0">
+            err <span className="text-rose-400 font-bold inline-block min-w-[2ch] text-right">{metrics.errors}</span>
           </div>
         </div>
 
@@ -892,13 +997,15 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
               {activeMode === 'time' || isAssessment ? 'Time Left' : 'Elapsed'}
             </div>
-            <div className="text-2xl font-black font-mono text-slate-100">
-              {activeMode === 'time' || isAssessment
-                ? `${timeLeft}s`
-                : `${Math.floor(elapsedSeconds)}s`}
+            <div className="text-2xl font-black font-mono tabular-nums text-slate-100">
+              <span className="inline-block min-w-[3.2ch]">
+                {activeMode === 'time' || isAssessment
+                  ? `${timeLeft}s`
+                  : `${Math.floor(elapsedSeconds)}s`}
+              </span>
             </div>
           </div>
-          <Clock className="w-5 h-5 text-slate-500" />
+          <Clock className="w-5 h-5 text-slate-500 shrink-0" />
         </div>
 
         <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
@@ -909,7 +1016,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                   Proctor Status
                 </div>
                 <div
-                  className={`text-sm font-black font-mono mt-1 ${
+                  className={`text-sm font-black font-mono tabular-nums mt-1 ${
                     proctorBlurFlags > 0 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'
                   }`}
                 >
@@ -917,7 +1024,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 </div>
               </div>
               <ShieldAlert
-                className={`w-5 h-5 ${proctorBlurFlags > 0 ? 'text-rose-500' : 'text-emerald-500/40'}`}
+                className={`w-5 h-5 shrink-0 ${proctorBlurFlags > 0 ? 'text-rose-500' : 'text-emerald-500/40'}`}
               />
             </>
           ) : (
@@ -926,11 +1033,11 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
                   Consistency
                 </div>
-                <div className="text-2xl font-black font-mono text-teal-400">
-                  {metrics.consistency}%
+                <div className="text-2xl font-black font-mono tabular-nums text-teal-400">
+                  <span className="inline-block min-w-[4ch]">{metrics.consistency}%</span>
                 </div>
               </div>
-              <Gauge className="w-5 h-5 text-teal-500/50" />
+              <Gauge className="w-5 h-5 text-teal-500/50 shrink-0" />
             </>
           )}
         </div>
@@ -939,37 +1046,30 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
       {/* Main Interactive Typing Area */}
       {!testFinished ? (
         <>
-          {capsLockOn && (
-            <div
-              role="alert"
-              className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs shadow-lg animate-in fade-in duration-150"
-            >
-              <div className="flex items-center gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 animate-pulse" />
-                <span>
-                  <strong className="font-mono uppercase tracking-wider text-amber-300">
-                    Caps Lock is ON
-                  </strong>
-                  <span className="text-amber-200/90 ml-2">
-                    Turn off Caps Lock to avoid uppercase mismatches — it will disappear automatically once turned off.
-                  </span>
-                </span>
-              </div>
-              <kbd className="hidden sm:inline-block px-2 py-0.5 rounded bg-amber-950/80 border border-amber-500/40 text-amber-300 font-mono text-[10px] shrink-0">
-                Caps Lock
-              </kbd>
-            </div>
-          )}
-
           <div
             onClick={() => inputRef.current?.focus()}
             onCopy={e => e.preventDefault()}
             onCut={e => e.preventDefault()}
             onContextMenu={e => e.preventDefault()}
-            className={`relative bg-slate-900 border rounded-3xl p-6 sm:p-8 cursor-text select-none shadow-xl min-h-[260px] flex flex-col justify-center transition-colors ${
+            className={`relative bg-slate-900 border rounded-3xl p-6 sm:p-8 cursor-text select-none shadow-xl h-[280px] flex flex-col justify-between transition-colors ${
               capsLockOn ? 'border-amber-500/50' : 'border-slate-800'
             }`}
           >
+            {capsLockOn && (
+              <div
+                role="alert"
+                className="absolute top-3 right-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs shadow-lg pointer-events-none"
+              >
+                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 animate-pulse" />
+                <span className="font-mono uppercase tracking-wider text-amber-300 font-bold text-[11px]">
+                  Caps Lock ON
+                </span>
+                <span className="hidden sm:inline text-amber-200/90 text-[11px]">
+                  Turn off Caps Lock to continue cleanly
+                </span>
+              </div>
+            )}
+
             <input
               ref={inputRef}
               type="text"
@@ -983,10 +1083,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
               aria-label="Typing input area"
             />
 
-            {/* Target Words Container */}
+            {/* Target Words Container (fixed height eliminates start/wrap buffer) */}
             <div
               ref={textContainerRef}
-              className="max-h-60 overflow-y-auto font-mono text-lg sm:text-2xl leading-relaxed tracking-wide text-left relative transition-all"
+              className="h-44 overflow-y-auto font-mono text-lg sm:text-2xl leading-relaxed tracking-wide text-left relative pr-1"
             >
               {words.map((rawWord, wIdx) => {
                 const isActive = wIdx === currentWordIndex;

@@ -3,6 +3,7 @@ import { StudentCertificate } from '../types';
 import { formatISTDate } from '../utils/dateUtils';
 import { QRCodeSVG } from 'qrcode.react';
 import { verifyCertificateDirectlyFromDatabase } from '../services/supabaseService';
+import { TypeTestLoader } from './TypeTestLoader';
 import {
   ShieldCheck,
   Search,
@@ -178,10 +179,11 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
         {/* Modal Body / Verification Results */}
         <div className="px-5 sm:px-6 pb-6 space-y-4">
           {isLoading ? (
-            <div className="p-8 text-center bg-slate-950 border border-slate-800 rounded-2xl space-y-2">
-              <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin mx-auto" />
-              <p className="text-xs text-slate-300 font-mono">Querying database records...</p>
-            </div>
+            <TypeTestLoader
+              variant="panel"
+              compact
+              status="Querying certificate database records..."
+            />
           ) : verifiedCert && isValid ? (
             /* 1. VALID VERIFIED RESULT */
             <div className="bg-slate-950 border border-emerald-500/40 rounded-2xl p-5 space-y-4 shadow-xl">

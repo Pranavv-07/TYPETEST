@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../context/AppContext';
 import { Keyboard, LogIn, Lock, User, AlertCircle, ArrowRight, ShieldCheck, CheckSquare, Square } from 'lucide-react';
 import { trackEvent } from '../services/analyticsService';
+import { TypeTestLoader } from './TypeTestLoader';
 
 interface LoginPageProps {
   onSuccess: (role: 'trainer' | 'student' | 'admin') => void;
@@ -58,6 +59,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onSuccess, onContinueAsGue
 
   return (
     <div className="min-h-[calc(100vh-10rem)] flex items-center justify-center px-4 py-8">
+      {isLoading && <TypeTestLoader variant="fullscreen" status="Verifying your credentials..." />}
       <div className="w-full max-w-md space-y-5">
         {/* Brand Header */}
         <div className="text-center space-y-2">

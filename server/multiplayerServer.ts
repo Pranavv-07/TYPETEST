@@ -401,7 +401,7 @@ export class MultiplayerRoomManager {
       }
 
       case 'reset_race': {
-        await this.onResetRace(client, msg.roomCode, msg.difficulty);
+        await this.onResetRace(client, msg.roomCode, msg.difficulty, msg.excludeTexts);
         return;
       }
 
@@ -447,7 +447,14 @@ export class MultiplayerRoomManager {
         ? requestedCode
         : generateRoomCode(new Set(this.rooms.keys()));
 
-    const generated = await getFreshRacePassage({ difficulty });
+    const clientRecentHashes = Array.isArray(msg.excludeTexts)
+      ? msg.excludeTexts.filter((t): t is string => typeof t === 'string').slice(0, 30).map((t) => hashPassage(t))
+      : [];
+
+    const generated = await getFreshRacePassage({
+      difficulty,
+      roomRecentHashes: clientRecentHashes,
+    });
 
     // Guard against client disconnecting while Gemini passage was generating
     if (client.ws.readyState !== WebSocket.OPEN) return;
@@ -516,6 +523,7 @@ export class MultiplayerRoomManager {
       player: msg.player,
       difficulty: msg.difficulty,
       maxDurationSec: msg.maxDurationSec,
+      excludeTexts: msg.excludeTexts,
     });
 
     if (!client.roomCode || client.ws.readyState !== WebSocket.OPEN) return;
@@ -900,7 +908,8 @@ export class MultiplayerRoomManager {
   private async onResetRace(
     client: ConnectedClient,
     rawCode: string,
-    difficultyOverride?: PassageDifficulty
+    difficultyOverride?: PassageDifficulty,
+    excludeTexts?: string[]
   ): Promise<void> {
     const room = this.rooms.get(sanitizeRoomCode(rawCode));
     if (!room || !client.playerId) return;
@@ -918,9 +927,14 @@ export class MultiplayerRoomManager {
         ? sanitizeDifficulty(difficultyOverride)
         : room.passageDifficulty;
 
+      const extraHashes = Array.isArray(excludeTexts)
+        ? excludeTexts.filter((t): t is string => typeof t === 'string').slice(0, 30).map((t) => hashPassage(t))
+        : [];
+      const mergedHashes = Array.from(new Set([...room.recentPassageHashes, ...extraHashes]));
+
       const generated = await getFreshRacePassage({
         difficulty,
-        roomRecentHashes: room.recentPassageHashes,
+        roomRecentHashes: mergedHashes,
       });
 
       if (!this.rooms.has(room.roomCode)) return;

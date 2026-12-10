@@ -75,6 +75,7 @@ export type WsClientMessage =
       player: { id: string; name: string; avatarIcon: string };
       difficulty?: PassageDifficulty;
       maxDurationSec?: number;
+      excludeTexts?: string[];
     }
   | {
       type: 'join_room';
@@ -87,6 +88,7 @@ export type WsClientMessage =
       difficulty?: PassageDifficulty;
       botCount?: number;
       maxDurationSec?: number;
+      excludeTexts?: string[];
     }
   | { type: 'add_bots'; roomCode: string; count?: number }
   | { type: 'remove_bot'; roomCode: string; botId: string }
@@ -118,7 +120,7 @@ export type WsClientMessage =
       totalTypedChars: number;
       finishTimeMs: number;
     }
-  | { type: 'reset_race'; roomCode: string; difficulty?: PassageDifficulty }
+  | { type: 'reset_race'; roomCode: string; difficulty?: PassageDifficulty; excludeTexts?: string[] }
   | { type: 'leave_room'; roomCode: string };
 
 export type WsServerMessage =

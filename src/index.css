@@ -1,1 +1,92 @@
 @import "tailwindcss";
+
+@keyframes typetest-key-press {
+  0%, 18%, 100% {
+    transform: translateY(0);
+    background-color: #22272b;
+    border-color: #353d42;
+    color: #bac2c7;
+    box-shadow: 0 3px 0 #0c0f10;
+  }
+  6%, 12% {
+    transform: translateY(3px);
+    background-color: #b9f36b;
+    border-color: #b9f36b;
+    color: #18210e;
+    box-shadow: 0 0 10px rgba(185, 243, 68, 0.25);
+  }
+}
+
+@keyframes typetest-cursor-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes typetest-progress {
+  from {
+    transform: translateX(-110%);
+  }
+  to {
+    transform: translateX(350%);
+  }
+}
+
+.typetest-key {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 27px;
+  border: 1px solid #353d42;
+  border-radius: 5px;
+  background-color: #22272b;
+  box-shadow: 0 3px 0 #0c0f10;
+  color: #bac2c7;
+  font-size: 10px;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.typetest-key-space {
+  width: 102px;
+  height: 14px;
+}
+
+.typetest-key-active {
+  animation: typetest-key-press 2.4s infinite both;
+}
+
+.typetest-cursor {
+  width: 3px;
+  height: 25px;
+  background-color: #b9f36b;
+  animation: typetest-cursor-blink 1s step-end infinite;
+}
+
+.typetest-track {
+  width: 156px;
+  height: 3px;
+  background-color: #292f33;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.typetest-track-bar {
+  display: block;
+  width: 42%;
+  height: 100%;
+  background-color: #b9f36b;
+  border-radius: 4px;
+  animation: typetest-progress 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typetest-key-active,
+  .typetest-cursor,
+  .typetest-track-bar {
+    animation: none;
+  }
+  .typetest-track-bar {
+    transform: translateX(70%);
+  }
+}

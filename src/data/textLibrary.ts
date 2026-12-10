@@ -393,6 +393,160 @@ Copy that, Commander. Thruster gimbal is stable. You are Go for final touchdown 
     estimatedSeconds: 60,
     text: 'Thank you for your valuable feedback during yesterday sprint review. We have incorporated the requested responsive dashboard filters and deployed the release candidate to staging for your team evaluation.',
     tags: ['stakeholder', 'consulting', 'communication']
+  },
+
+  // ==========================================
+  // 11. EXTENDED PROSE & STORY COLLECTION
+  // ==========================================
+  {
+    id: 'story-6',
+    title: 'The Mountain Railway',
+    category: 'story',
+    categoryLabel: 'Stories',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'As the narrow-gauge locomotive climbed above the timberline, wisps of morning fog drifted through open windows, carrying the crisp scent of cedar bark and cold glacier meltwater down the valley.',
+    tags: ['travel', 'nature', 'prose']
+  },
+  {
+    id: 'story-7',
+    title: 'Harbor Lanterns at Dusk',
+    category: 'story',
+    categoryLabel: 'Stories',
+    difficulty: 'Beginner',
+    estimatedSeconds: 45,
+    text: 'Fishing boats returned to the sheltered harbor just as amber streetlamps flickered awake along the cobblestone pier. Nets dried over wooden railings while gull calls faded beneath the gentle rhythm of evening waves.',
+    tags: ['coastal', 'calm', 'narrative']
+  },
+  {
+    id: 'story-8',
+    title: 'The Forgotten Conservatory',
+    category: 'story',
+    categoryLabel: 'Stories',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Behind rusted iron gates, tall glass domes sheltered wild ferns and citrus trees that had flourished undisturbed for decades, turning shafts of afternoon sunlight into pale emerald pools across tiled floors.',
+    tags: ['botany', 'mystery', 'scenic']
+  },
+  {
+    id: 'story-9',
+    title: 'Night Shift at the Observatory',
+    category: 'story',
+    categoryLabel: 'Stories',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Thermos steam curled beside glowing star charts while the dome shutters parted smoothly above the desert ridge, revealing crisp constellations untouched by distant city glow.',
+    tags: ['astronomy', 'night', 'science']
+  },
+  {
+    id: 'article-5',
+    title: 'How Bridges Carry Weight',
+    category: 'article',
+    categoryLabel: 'Informational Texts',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Suspension bridges channel immense downward loads along sweeping steel cables anchored deep into bedrock, allowing slender spans to cross wide rivers without blocking maritime traffic below.',
+    tags: ['engineering', 'architecture', 'physics']
+  },
+  {
+    id: 'article-6',
+    title: 'Acoustic Resonance in Concert Halls',
+    category: 'article',
+    categoryLabel: 'Informational Texts',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Acoustical engineers shape wooden ceiling canopies and angled balcony fronts so string harmonics reach the back row with the same warm clarity experienced just yards from the stage.',
+    tags: ['music', 'design', 'physics']
+  },
+  {
+    id: 'article-7',
+    title: 'Swarm Intelligence in Honeybee Hives',
+    category: 'article',
+    categoryLabel: 'Informational Texts',
+    difficulty: 'Beginner',
+    estimatedSeconds: 45,
+    text: 'Without any central commander, thousands of foraging honeybees coordinate pollen harvests across miles of meadow using rhythmic figure-eight dances to share exact distance and sun direction.',
+    tags: ['biology', 'nature', 'systems']
+  },
+  {
+    id: 'article-8',
+    title: 'Solar Microgrids and Resilience',
+    category: 'article',
+    categoryLabel: 'Informational Texts',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Community microgrids pair rooftop solar panels with smart battery inverters so neighborhoods can store afternoon sunshine and keep hospitals lit even during severe winter storms.',
+    tags: ['energy', 'climate', 'tech']
+  },
+  {
+    id: 'paragraph-4',
+    title: 'Focus Through Deliberate Practice',
+    category: 'paragraph',
+    categoryLabel: 'Paragraph Practice',
+    difficulty: 'Beginner',
+    estimatedSeconds: 40,
+    text: 'Consistent accuracy always builds lasting speed faster than frantic rushing. When your fingers learn steady rhythm without glancing down, complex words begin flowing naturally across the page.',
+    tags: ['typing', 'practice', 'focus']
+  },
+  {
+    id: 'paragraph-5',
+    title: 'Morning Coffee Roasting Craft',
+    category: 'paragraph',
+    categoryLabel: 'Paragraph Practice',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 40,
+    text: 'Small-batch coffee roasters listen carefully for the sharp first crack inside tumbling brass drums, pulling beans seconds before smoky bitterness overshadows bright floral notes.',
+    tags: ['craft', 'sensory', 'daily']
+  },
+  {
+    id: 'paragraph-6',
+    title: 'Walkable Neighborhood Streets',
+    category: 'paragraph',
+    categoryLabel: 'Paragraph Practice',
+    difficulty: 'Beginner',
+    estimatedSeconds: 40,
+    text: 'Shaded sidewalks, frequent neighborhood bakeries, and quiet bike lanes invite residents to leave cars parked and turn everyday errands into relaxed outdoor walks.',
+    tags: ['urban', 'design', 'community']
+  },
+  {
+    id: 'paragraph-7',
+    title: 'Origami Geometry in Spacecraft',
+    category: 'paragraph',
+    categoryLabel: 'Paragraph Practice',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Aerospace engineers study traditional paper folding patterns to pack wide solar arrays neatly inside narrow rocket fairings before unfolding them cleanly in zero gravity.',
+    tags: ['space', 'math', 'engineering']
+  },
+  {
+    id: 'paragraph-8',
+    title: 'Restoring Vintage Mechanical Cameras',
+    category: 'paragraph',
+    categoryLabel: 'Paragraph Practice',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Repairing classic rangefinder cameras requires delicate tweezers, fresh light seals, and steady patience as tiny brass springs click back into century-old shutter mechanisms.',
+    tags: ['photography', 'craft', 'history']
+  },
+  {
+    id: 'paragraph-9',
+    title: 'Coastal Kelp Forests',
+    category: 'paragraph',
+    categoryLabel: 'Paragraph Practice',
+    difficulty: 'Beginner',
+    estimatedSeconds: 40,
+    text: 'Tall underwater kelp fronds sway like sunlit cathedrals along rocky coastlines, sheltering sea otters, juvenile fish, and bright starfish from surging ocean swells.',
+    tags: ['ocean', 'ecology', 'nature']
+  },
+  {
+    id: 'paragraph-10',
+    title: 'Early Weather Forecasting Balloons',
+    category: 'paragraph',
+    categoryLabel: 'Paragraph Practice',
+    difficulty: 'Intermediate',
+    estimatedSeconds: 45,
+    text: 'Twice every day, meteorologists launch hydrogen weather balloons equipped with compact radiosondes that beam temperature, pressure, and wind speed back from the upper atmosphere.',
+    tags: ['weather', 'science', 'history']
   }
 ];
 

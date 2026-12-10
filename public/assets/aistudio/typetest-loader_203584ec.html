@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TYPETEST | Loading</title>
+<style>
+:root { color-scheme: dark; --bg:#101214; --key:#22272b; --edge:#353d42; --text:#f0f3f4; --muted:#a0a8ae; --accent:#b9f36b; }
+* { box-sizing:border-box; }
+body { margin:0; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.typetest-loader { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; background:var(--bg); color:var(--text); }
+.typetest-loader[hidden] { display:none; }
+.loader-content { display:flex; flex-direction:column; align-items:center; gap:28px; width:min(320px,88vw); text-align:center; }
+.keyboard { padding:13px 14px 17px; border:1px solid var(--edge); border-radius:15px; background:#191d20; box-shadow:0 5px 0 #080a0b, 0 12px 28px #0004; display:grid; gap:7px; }
+.key-row { display:flex; gap:7px; justify-content:center; }
+.key { display:grid; place-items:center; width:29px; height:27px; border:1px solid var(--edge); border-radius:5px; background:var(--key); box-shadow:0 3px 0 #0c0f10; color:#bac2c7; font-size:10px; font-weight:600; }
+.key.active { animation:press 2.4s infinite both; animation-delay:var(--delay); }
+.key.space { width:102px; height:14px; }
+.brand { display:flex; align-items:center; gap:4px; font-size:28px; font-weight:750; letter-spacing:.12em; line-height:1.1; }
+.brand span { color:var(--accent); }
+.cursor { width:3px; height:25px; background:var(--accent); animation:blink 1s step-end infinite; }
+.status { margin:0; font-size:12px; letter-spacing:.015em; color:var(--muted); }
+.track { width:156px; height:3px; background:#292f33; border-radius:4px; overflow:hidden; }
+.track::after { content:""; display:block; width:42%; height:100%; background:var(--accent); border-radius:4px; animation:progress 1.6s ease-in-out infinite; }
+@keyframes press { 0%,18%,100% { transform:translateY(0); background:var(--key); border-color:var(--edge); color:#bac2c7; box-shadow:0 3px 0 #0c0f10; } 6%,12% { transform:translateY(3px); background:var(--accent); border-color:var(--accent); color:#18210e; box-shadow:0 0 10px #b9f34440; } }
+@keyframes blink { 50% { opacity:0; } }
+@keyframes progress { from { transform:translateX(-110%); } to { transform:translateX(350%); } }
+@media (prefers-reduced-motion:reduce) { .key.active,.cursor,.track::after { animation:none; } .track::after { transform:translateX(70%); } }
+</style>
+</head>
+<body>
+<div class="typetest-loader" id="typetest-loader" role="status" aria-live="polite">
+  <div class="loader-content">
+    <div class="keyboard" aria-hidden="true">
+      <div class="key-row"><div class="key">Q</div><div class="key">W</div><div class="key active" style="--delay:.48s">E</div><div class="key">R</div><div class="key active" style="--delay:0s">T</div><div class="key active" style="--delay:.16s">Y</div></div>
+      <div class="key-row"><div class="key">A</div><div class="key active" style="--delay:.8s">S</div><div class="key">D</div><div class="key">F</div><div class="key">G</div></div>
+      <div class="key-row"><div class="key">Z</div><div class="key">X</div><div class="key">C</div><div class="key">V</div></div>
+      <div class="key-row"><div class="key space active" style="--delay:1.28s"></div></div>
+    </div>
+    <div class="brand" aria-hidden="true">TYPE<span>TEST</span><i class="cursor"></i></div>
+    <p class="status">Getting your keyboard ready...</p>
+    <div class="track" aria-hidden="true"></div>
+  </div>
+</div>
+<!-- This standalone demo loops. In your app, call hideTypingLoader() when initialization has finished (or on error). -->
+<script>
+window.hideTypingLoader = () => { document.getElementById('typetest-loader').hidden = true; };
+window.showTypingLoader = () => { document.getElementById('typetest-loader').hidden = false; };
+</script>
+</body>
+</html>

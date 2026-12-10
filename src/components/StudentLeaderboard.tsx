@@ -15,6 +15,7 @@ import {
   GraduationCap
 } from 'lucide-react';
 import { StudentAvatar } from './StudentAvatar';
+import { TypeTestLoader } from './TypeTestLoader';
 
 export interface StudentLeaderboardProps {
   defaultMode?: 'batch' | 'overall';
@@ -306,13 +307,21 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
 
               {filteredLeaderboard.length === 0 && (
                 <tr>
-                  <td colSpan={leaderboardMode === 'overall' ? 8 : 7} className="p-12 text-center text-slate-500">
-                    <Trophy className="w-10 h-10 text-slate-700 mx-auto mb-2" />
-                    <p className="font-mono text-xs">
-                      {isLoading && students.length === 0
-                        ? 'Loading leaderboard rankings...'
-                        : 'No student test records found for this view.'}
-                    </p>
+                  <td colSpan={leaderboardMode === 'overall' ? 8 : 7} className="p-6 text-center text-slate-500">
+                    {isLoading && students.length === 0 ? (
+                      <TypeTestLoader
+                        variant="panel"
+                        compact
+                        status="Loading leaderboard rankings..."
+                      />
+                    ) : (
+                      <div className="py-6">
+                        <Trophy className="w-10 h-10 text-slate-700 mx-auto mb-2" />
+                        <p className="font-mono text-xs">
+                          No student test records found for this view.
+                        </p>
+                      </div>
+                    )}
                   </td>
                 </tr>
               )}

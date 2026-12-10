@@ -8,7 +8,6 @@ import {
   Swords,
   Zap,
   Users,
-  Loader2,
   ArrowLeft,
   Sparkles,
   RotateCcw,
@@ -23,6 +22,8 @@ import {
 import confetti from 'canvas-confetti';
 import { soundController } from '../utils/audio';
 import { trackEvent } from '../services/analyticsService';
+import { TypeTestLoader } from './TypeTestLoader';
+import { getRecentPassages, recordRecentPassage } from '../utils/recentPassages';
 import {
   PlayerState,
   RoomPhase,
@@ -198,8 +199,8 @@ const MultiplayerWordRenderer: React.FC<{
   return (
     <span
       ref={isActive ? (activeWordRef as React.RefObject<HTMLSpanElement>) : null}
-      className={`inline-block py-1 rounded transition-colors mr-2.5 ${
-        isActive ? 'bg-slate-800/80 px-1.5 ring-1 ring-emerald-400/40' : ''
+      className={`inline-block py-1 px-1.5 mr-1 rounded transition-colors ${
+        isActive ? 'bg-slate-800/80 ring-1 ring-emerald-400/40' : ''
       }`}
     >
       {word.split('').map((char, cIdx) => {
@@ -209,8 +210,8 @@ const MultiplayerWordRenderer: React.FC<{
           if (cIdx < currentInput.length) {
             charColor =
               currentInput[cIdx] === char
-                ? 'text-emerald-400 font-semibold'
-                : 'text-rose-400 font-semibold';
+                ? 'text-emerald-400'
+                : 'text-rose-400';
           }
         } else if (typedWord !== undefined) {
           if (cIdx < typedWord.length) {
@@ -230,7 +231,7 @@ const MultiplayerWordRenderer: React.FC<{
             {isCaretHere && (
               <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full shadow-[0_0_8px_#10b981]" />
             )}
-            <span className={`${charColor} rounded-sm px-[0.5px]`}>{char}</span>
+            <span className={`${charColor} font-medium rounded-sm`}>{char}</span>
           </span>
         );
       })}
@@ -361,6 +362,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   const seqRef = useRef<number>(0);
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const passageContainerRef = useRef<HTMLDivElement>(null);
   const activeWordRef = useRef<HTMLSpanElement>(null);
 
   const activeUserRef = useRef({
@@ -490,6 +492,9 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       const isNewRace = prevRaceId !== snapshot.raceId;
       const normalized = normalizePassage(snapshot.passage);
       const splitWords = normalized.length > 0 ? normalized.split(' ') : [];
+      if (normalized) {
+        recordRecentPassage(normalized);
+      }
 
       setBusyAction(null);
       setIsReconnecting(false);
@@ -836,8 +841,9 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
       if (action.type === 'create_room' || action.type === 'quick_race') {
         const code = generateLocalRoomCode();
-        const { passage, source } = await fetchPassageWithFallback([]);
+        const { passage, source } = await fetchPassageWithFallback(getRecentPassages());
         if (isUnmountedRef.current) return;
+        recordRecentPassage(passage);
 
         const hostPlayer: PlayerState = {
           id: activeUserRef.current.id,
@@ -1475,6 +1481,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         type: 'create_room',
         player: activeUserRef.current,
         difficulty: 'medium',
+        excludeTexts: getRecentPassages(),
       },
       'create'
     );
@@ -1507,6 +1514,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         player: activeUserRef.current,
         difficulty: 'medium',
         botCount: 3,
+        excludeTexts: getRecentPassages(),
       },
       'quick'
     );
@@ -1564,8 +1572,10 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         return;
       }
       clearFallbackRoomTimers();
-      const { passage, source } = await fetchPassageWithFallback(room.recentPassages);
+      const mergedRecent = Array.from(new Set([...room.recentPassages, ...getRecentPassages()]));
+      const { passage, source } = await fetchPassageWithFallback(mergedRecent);
       if (isUnmountedRef.current || fallbackRoomRef.current !== room) return;
+      recordRecentPassage(passage);
       room.recentPassages.push(passage);
       if (room.recentPassages.length > 20) room.recentPassages.shift();
 
@@ -1602,7 +1612,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       broadcastFallbackSnapshot(room);
       return;
     }
-    sendWs({ type: 'reset_race', roomCode });
+    sendWs({ type: 'reset_race', roomCode, excludeTexts: getRecentPassages() });
   };
 
   const handleLeaveRoom = () => {
@@ -1786,16 +1796,56 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   };
 
   useEffect(() => {
-    if (activeWordRef.current) {
-      activeWordRef.current.scrollIntoView({
+    const container = passageContainerRef.current;
+    if (!container) return;
+    if (currentWordIndex === 0) {
+      container.scrollTop = 0;
+      return;
+    }
+    const activeEl = activeWordRef.current;
+    if (!activeEl) return;
+
+    const topRel = activeEl.offsetTop - container.offsetTop;
+    const bottomRel = topRel + activeEl.offsetHeight;
+    const viewTop = container.scrollTop;
+    const viewBottom = viewTop + container.clientHeight;
+
+    if (bottomRel > viewBottom - 16) {
+      container.scrollTo({
+        top: Math.max(0, topRel - 40),
         behavior: 'smooth',
-        block: 'nearest',
-        inline: 'nearest',
+      });
+    } else if (topRel < viewTop + 8) {
+      container.scrollTo({
+        top: Math.max(0, topRel - 12),
+        behavior: 'smooth',
       });
     }
   }, [currentWordIndex]);
 
   const sortedPlayers = useMemo(() => sortRacersDeterministically(players), [players]);
+  const liveRankMap = useMemo(() => {
+    const map = new Map<string, number>();
+    sortedPlayers.forEach((p, idx) => {
+      map.set(p.id, p.finishRank ?? idx + 1);
+    });
+    return map;
+  }, [sortedPlayers]);
+
+  // Keep fixed lane rows while racing so lanes never jump up and down every 250ms; sort by rank once finished
+  const displayTrackPlayers = useMemo(() => {
+    if (roomState === 'finished') return sortedPlayers;
+    return [...players].sort((a, b) => {
+      if (a.id === activeUser.id && b.id !== activeUser.id) return -1;
+      if (b.id === activeUser.id && a.id !== activeUser.id) return 1;
+      if (a.isHost && !b.isHost) return -1;
+      if (b.isHost && !a.isHost) return 1;
+      if (!a.isBot && b.isBot) return -1;
+      if (a.isBot && !b.isBot) return 1;
+      return a.name.localeCompare(b.name);
+    });
+  }, [players, sortedPlayers, roomState, activeUser.id]);
+
   const isHost = hostId === activeUser.id;
   const myPlayerRecord = useMemo(
     () => sortedPlayers.find((p) => p.id === activeUser.id),
@@ -1805,10 +1855,24 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   const botCount = useMemo(() => players.filter((p) => p.isBot).length, [players]);
   const showPodium = hasFinished || roomState === 'finished';
 
+  const loaderStatusText =
+    busyAction === 'quick'
+      ? 'Preparing quick race & AI racers...'
+      : busyAction === 'create'
+      ? 'Creating synchronized race room...'
+      : busyAction === 'join'
+      ? 'Joining race room...'
+      : busyAction === 'rematch'
+      ? 'Generating a fresh race passage...'
+      : '';
+
   // SCREEN 1: ROOM CREATION & JOINING SCREEN
   if (roomState === 'joining') {
     return (
       <div className="max-w-4xl mx-auto px-4 py-10 space-y-8 animate-in fade-in duration-300">
+        {busyAction !== null && (
+          <TypeTestLoader variant="fullscreen" status={loaderStatusText} />
+        )}
         <div className="flex items-center gap-4">
           <button
             onClick={onExit}
@@ -1866,12 +1930,8 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             onClick={handleStartQuickRaceWithBots}
             className="z-10 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-sm transition-all shadow-xl shadow-emerald-500/30 flex items-center gap-2 shrink-0 cursor-pointer"
           >
-            {busyAction === 'quick' ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Play className="w-4 h-4 fill-current" />
-            )}
-            <span>{busyAction === 'quick' ? 'Preparing Race...' : 'Start Quick Race Now'}</span>
+            <Play className="w-4 h-4 fill-current" />
+            <span>Start Quick Race Now</span>
           </button>
 
           <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
@@ -1894,12 +1954,8 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               onClick={handleCreateRoom}
               className="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-100 font-bold text-sm transition-all border border-slate-700 flex items-center justify-center gap-2 cursor-pointer"
             >
-              {busyAction === 'create' ? (
-                <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />
-              ) : (
-                <Zap className="w-4 h-4 text-emerald-400 fill-current" />
-              )}
-              <span>{busyAction === 'create' ? 'Creating Room...' : 'Create Room Code'}</span>
+              <Zap className="w-4 h-4 text-emerald-400 fill-current" />
+              <span>Create Room Code</span>
             </button>
           </div>
 
@@ -1929,12 +1985,8 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               onClick={handleJoinRoom}
               className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-slate-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 cursor-pointer"
             >
-              {busyAction === 'join' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Swords className="w-4 h-4" />
-              )}
-              <span>{busyAction === 'join' ? 'Joining Room...' : 'Enter Race Room'}</span>
+              <Swords className="w-4 h-4" />
+              <span>Enter Race Room</span>
             </button>
           </div>
         </div>
@@ -1945,6 +1997,10 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   // SCREEN 2: ACTIVE MULTIPLAYER ARENA (Lobby, Countdown, Racing, Finished)
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6 animate-in fade-in duration-300">
+      {busyAction === 'rematch' && (
+        <TypeTestLoader variant="fullscreen" status={loaderStatusText} />
+      )}
+
       {/* Top Navigation & Status Bar */}
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
         <div className="flex items-center gap-3">
@@ -2008,18 +2064,23 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             </span>
           )}
 
+          {roomState === 'countdown' && (
+            <div className="px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono font-black text-xs tabular-nums flex items-center gap-2">
+              <span className="uppercase tracking-wider">Starting in</span>
+              <span className="text-base text-emerald-400 min-w-[2.5ch] text-center">
+                {countdown > 0 ? countdown : 'GO!'}
+              </span>
+            </div>
+          )}
+
           {showPodium && isHost && (
             <button
               disabled={busyAction === 'rematch'}
               onClick={handlePlayAgain}
               className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
             >
-              {busyAction === 'rematch' ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <RotateCcw className="w-4 h-4" />
-              )}
-              <span>{busyAction === 'rematch' ? 'Loading New Passage...' : 'Race Again'}</span>
+              <RotateCcw className="w-4 h-4" />
+              <span>Race Again</span>
             </button>
           )}
 
@@ -2046,78 +2107,71 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         </div>
       )}
 
-      {/* Countdown Overlay */}
-      {roomState === 'countdown' && (
-        <div className="bg-slate-900/90 border border-emerald-500/40 rounded-3xl p-8 text-center space-y-3 shadow-2xl backdrop-blur-md">
-          <span className="text-xs font-mono font-bold uppercase text-emerald-400 tracking-widest">
-            RACE STARTING IN
-          </span>
-          <div className="text-6xl font-black font-mono text-emerald-300">
-            {countdown > 0 ? countdown : 'GO!'}
-          </div>
-          <p className="text-xs text-slate-400 font-mono">
-            Get your fingers placed on home row keys!
-          </p>
-        </div>
-      )}
-
-      {/* MULTIPLAYER RACE TRACK */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
+      {/* MULTIPLAYER RACE TRACK (fixed lane rows & tabular-nums eliminate vertical/horizontal jiggling) */}
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-3.5">
         <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-mono">
           <span className="text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
             <Car className="w-4 h-4 text-emerald-400" />
             Live Race Distance & Speed
           </span>
-          <div className="flex items-center gap-3 text-slate-400">
-            <span>⏱️ {formatDuration(elapsedTime)}</span>
-            {remainingTime !== null && roomState === 'racing' && (
-              <span className="text-slate-500">Left: {formatDuration(remainingTime)}</span>
+          <div className="flex items-center gap-4 text-slate-400 tabular-nums">
+            <span className="inline-block min-w-[6ch]">⏱️ {formatDuration(elapsedTime)}</span>
+            {remainingTime !== null && (roomState === 'racing' || roomState === 'countdown') && (
+              <span className="text-slate-500 inline-block min-w-[10ch]">
+                Left: {formatDuration(remainingTime)}
+              </span>
             )}
-            <span>🏁 Finish Line (100%)</span>
+            <span>🏁 Finish Line</span>
           </div>
         </div>
 
         {/* Individual Player Lanes */}
-        <div className="space-y-3">
-          {sortedPlayers.map((player) => {
+        <div className="space-y-2.5">
+          {displayTrackPlayers.map((player) => {
             const isMe = player.id === activeUser.id;
             const isDisconnected = !player.isBot && player.connected === false;
             const tierLabel = player.botTier ? BOT_TIER_LABELS[player.botTier] : null;
+            const liveRank = liveRankMap.get(player.id);
 
             return (
               <div
                 key={player.id}
-                className={`p-3.5 rounded-2xl border transition-all ${
+                className={`p-3 rounded-2xl border ${
                   isMe
                     ? 'bg-slate-950 border-emerald-500/40 shadow-md shadow-emerald-950/20'
                     : 'bg-slate-950/60 border-slate-800/80'
                 } ${isDisconnected ? 'opacity-60' : ''}`}
               >
                 <div className="flex flex-wrap justify-between items-center gap-2 text-xs mb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-base">{renderAvatarEmoji(player.avatarIcon)}</span>
-                    <span className={`font-bold ${isMe ? 'text-emerald-300' : 'text-slate-200'}`}>
+                  <div className="flex items-center gap-2 min-w-0">
+                    {liveRank !== undefined && (roomState === 'racing' || roomState === 'finished') && (
+                      <span className="w-6 text-center text-[10px] font-mono font-bold tabular-nums text-slate-400">
+                        #{liveRank}
+                      </span>
+                    )}
+                    <span className="text-base shrink-0">{renderAvatarEmoji(player.avatarIcon)}</span>
+                    <span className={`font-bold truncate ${isMe ? 'text-emerald-300' : 'text-slate-200'}`}>
                       {player.name} {isMe && '(You)'}
                     </span>
                     {player.isHost && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
                         HOST
                       </span>
                     )}
                     {player.isBot && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">
                         {tierLabel ? `AI · ${tierLabel}` : 'AI BOT'}
                       </span>
                     )}
                     {isDisconnected && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">
+                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0">
                         Reconnecting
                       </span>
                     )}
                     {roomState === 'waiting' && isHost && player.isBot && (
                       <button
                         onClick={() => handleRemoveBot(player.id)}
-                        className="text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                        className="text-slate-500 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
                         title="Remove bot"
                         aria-label={`Remove ${player.name}`}
                       >
@@ -2126,30 +2180,35 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3 font-mono text-[11px]">
-                    <span className="text-emerald-400 font-bold">{player.wpm} WPM</span>
-                    <span className="text-slate-500 hidden sm:inline">
+                  {/* Fixed-width right-aligned stat cells prevent horizontal jiggling */}
+                  <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
+                    <span className="text-emerald-400 font-bold w-16 text-right">
+                      {player.wpm} WPM
+                    </span>
+                    <span className="text-slate-500 hidden sm:inline-block w-14 text-right">
                       Raw {player.rawWpm ?? player.wpm}
                     </span>
-                    <span className="text-amber-400/90">{player.accuracy}%</span>
-                    <span className="text-slate-400">{player.progress}%</span>
+                    <span className="text-amber-400/90 w-10 text-right">
+                      {player.accuracy}%
+                    </span>
+                    <span className="text-slate-400 w-10 text-right">
+                      {player.progress}%
+                    </span>
                     {player.status === 'finished' && (
-                      <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
                         <Trophy className="w-3 h-3" />
-                        {player.finishRank ? `#${player.finishRank}` : 'Finished'}
+                        {player.finishRank ? `#${player.finishRank}` : 'Done'}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Asphalt Track Bar with Moving Racer Icon */}
+                {/* Asphalt Track Bar with Smooth Horizontal Racer Movement */}
                 <div className="w-full h-8 bg-slate-900 rounded-xl overflow-hidden relative border border-slate-800 flex items-center px-1">
-                  {/* Dashed Road Center Line */}
-                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-b border-dashed border-slate-700/50 pointer-events-none" />
+                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-b border-dashed border-slate-700/60 pointer-events-none" />
 
-                  {/* Progress Fill Trail */}
                   <div
-                    className={`h-full absolute left-0 top-0 transition-all duration-200 rounded-l-xl ${
+                    className={`h-full absolute left-0 top-0 transition-[width] duration-200 ease-linear rounded-l-xl ${
                       isMe
                         ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/40'
                         : 'bg-gradient-to-r from-slate-700/20 to-slate-700/40'
@@ -2157,23 +2216,18 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                     style={{ width: `${player.progress}%` }}
                   />
 
-                  {/* Moving Car / Racer Icon */}
                   <div
-                    className="absolute transition-all duration-200 flex items-center gap-1"
+                    className="absolute transition-[left] duration-200 ease-linear flex items-center"
                     style={{
-                      left: `calc(${Math.min(94, Math.max(1, player.progress))}% - 12px)`,
+                      left: `calc(${Math.min(93, Math.max(1.5, player.progress))}% - 10px)`,
                     }}
                   >
-                    <span className="text-lg filter drop-shadow-md">
+                    <span className="text-lg leading-none select-none">
                       {renderAvatarEmoji(player.avatarIcon)}
                     </span>
-                    {player.progress > 0 && player.status === 'racing' && (
-                      <span className="text-[10px] text-orange-400 animate-pulse">🔥</span>
-                    )}
                   </div>
 
-                  {/* Finish Checkered Flag */}
-                  <div className="absolute right-2 text-xs">🏁</div>
+                  <div className="absolute right-2 text-xs select-none">🏁</div>
                 </div>
               </div>
             );
@@ -2181,11 +2235,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         </div>
       </div>
 
-      {/* TYPING TEXT BOX & INPUT (When racing or finished) */}
-      {(roomState === 'racing' || roomState === 'finished') && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
-          {/* Race Paragraph Box */}
-          <div className="p-5 sm:p-6 bg-slate-950 border border-slate-800 rounded-2xl text-lg sm:text-xl font-mono leading-relaxed max-h-48 overflow-y-auto select-none shadow-inner">
+      {/* TYPING TEXT BOX & INPUT (Pre-rendered during countdown so zero layout jump or paragraph buffer occurs on GO!) */}
+      {(roomState === 'countdown' || roomState === 'racing' || roomState === 'finished') && (
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl relative">
+          {/* Race Paragraph Box (fixed height h-44) */}
+          <div
+            ref={passageContainerRef}
+            className={`p-5 sm:p-6 bg-slate-950 border border-slate-800 rounded-2xl text-lg sm:text-xl font-mono leading-relaxed h-44 overflow-y-auto select-none shadow-inner transition-opacity duration-200 ${
+              roomState === 'countdown' ? 'opacity-75' : 'opacity-100'
+            }`}
+          >
             {words.map((w, idx) => (
               <MultiplayerWordRenderer
                 key={`${raceId}-${idx}`}
@@ -2198,40 +2257,57 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             ))}
           </div>
 
-          {/* Active Typing Input */}
-          {roomState === 'racing' && !hasFinished && (
+          {/* Active / Countdown Typing Input (always mounted during countdown & racing so no height jump) */}
+          {(roomState === 'countdown' || (roomState === 'racing' && !hasFinished)) && (
             <div className="space-y-2">
               <input
                 ref={inputRef}
                 type="text"
-                autoFocus
+                autoFocus={roomState === 'racing'}
+                disabled={roomState !== 'racing'}
                 autoComplete="off"
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
-                placeholder="Type here to race..."
+                placeholder={
+                  roomState === 'countdown'
+                    ? `Race starting in ${countdown > 0 ? countdown : 'GO!'} — get ready on home row...`
+                    : 'Type here to race...'
+                }
                 value={inputVal}
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
-                className="w-full bg-slate-950 border-2 border-emerald-500/50 rounded-2xl px-5 py-4 text-slate-100 font-mono text-lg focus:outline-none focus:border-emerald-400 transition-colors shadow-lg"
+                className="w-full bg-slate-950 border-2 border-emerald-500/50 disabled:border-slate-800 disabled:text-slate-500 rounded-2xl px-5 py-4 text-slate-100 font-mono text-lg focus:outline-none focus:border-emerald-400 transition-colors shadow-lg"
               />
-              <div className="flex flex-wrap justify-between gap-2 text-xs font-mono text-slate-400 px-2">
+              <div className="flex flex-wrap justify-between gap-2 text-xs font-mono tabular-nums text-slate-400 px-2">
                 <span>
-                  Net: <strong className="text-emerald-400">{myWpm} WPM</strong>
+                  Net:{' '}
+                  <strong className="text-emerald-400 inline-block min-w-[6.5ch]">
+                    {myWpm} WPM
+                  </strong>
                 </span>
                 <span>
-                  Raw: <strong className="text-slate-200">{myRawWpm} WPM</strong>
+                  Raw:{' '}
+                  <strong className="text-slate-200 inline-block min-w-[6.5ch]">
+                    {myRawWpm} WPM
+                  </strong>
                 </span>
                 <span>
-                  Accuracy: <strong className="text-amber-400">{myAccuracy}%</strong>
+                  Accuracy:{' '}
+                  <strong className="text-amber-400 inline-block min-w-[4.5ch]">
+                    {myAccuracy}%
+                  </strong>
                 </span>
                 <span>
-                  Progress: <strong className="text-slate-200">{myProgress}%</strong>
+                  Progress:{' '}
+                  <strong className="text-slate-200 inline-block min-w-[4.5ch]">
+                    {myProgress}%
+                  </strong>
                 </span>
                 <span>
                   Word:{' '}
-                  <strong>
+                  <strong className="inline-block min-w-[6ch] text-right">
                     {Math.min(currentWordIndex + 1, Math.max(1, words.length))} / {words.length}
                   </strong>
                 </span>
@@ -2258,7 +2334,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                     ? '🥉 3rd Place Finish!'
                     : '🏁 Race Completed!'}
                 </h3>
-                <p className="text-xs text-slate-400 font-mono mt-1">
+                <p className="text-xs text-slate-400 font-mono tabular-nums mt-1">
                   {hasFinished ? (
                     <>
                       You completed the race in{' '}
@@ -2279,25 +2355,25 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto pt-2">
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
                   <span className="text-[10px] font-mono text-slate-400 block">Net Speed</span>
-                  <span className="text-xl font-black font-mono text-emerald-400">
+                  <span className="text-xl font-black font-mono tabular-nums text-emerald-400">
                     {frozenStats ? frozenStats.wpm : myWpm} WPM
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
                   <span className="text-[10px] font-mono text-slate-400 block">Raw Speed</span>
-                  <span className="text-xl font-black font-mono text-slate-200">
+                  <span className="text-xl font-black font-mono tabular-nums text-slate-200">
                     {frozenStats ? frozenStats.rawWpm : myRawWpm} WPM
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
                   <span className="text-[10px] font-mono text-slate-400 block">Accuracy</span>
-                  <span className="text-xl font-black font-mono text-emerald-400">
+                  <span className="text-xl font-black font-mono tabular-nums text-emerald-400">
                     {frozenStats ? frozenStats.accuracy : myAccuracy}%
                   </span>
                 </div>
                 <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
                   <span className="text-[10px] font-mono text-slate-400 block">Finish Rank</span>
-                  <span className="text-xl font-black font-mono text-amber-400">
+                  <span className="text-xl font-black font-mono tabular-nums text-amber-400">
                     {myAuthoritativeRank ? `#${myAuthoritativeRank}` : 'DNF'}
                   </span>
                 </div>

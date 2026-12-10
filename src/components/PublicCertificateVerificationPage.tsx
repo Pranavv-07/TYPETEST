@@ -4,6 +4,7 @@ import { formatISTDate, formatISTDateTime } from '../utils/dateUtils';
 import { QRCodeSVG } from 'qrcode.react';
 import { verifyCertificateDirectlyFromDatabase } from '../services/supabaseService';
 import { trackEvent } from '../services/analyticsService';
+import { TypeTestLoader } from './TypeTestLoader';
 import {
   ShieldCheck,
   Search,
@@ -277,11 +278,10 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
 
         {/* Verification Result Display */}
         {isLoading ? (
-          <div className="p-12 text-center bg-slate-900 border border-slate-800 rounded-3xl space-y-3 animate-in fade-in">
-            <RefreshCw className="w-8 h-8 text-emerald-400 animate-spin mx-auto" />
-            <p className="text-sm font-bold text-slate-200">Querying <span className="font-mono text-emerald-400">certificate_records</span> database...</p>
-            <p className="text-xs text-slate-500 font-mono">Verifying cryptographic hash, attempt timestamp, and candidate identity</p>
-          </div>
+          <TypeTestLoader
+            variant="panel"
+            status="Verifying certificate against database records..."
+          />
         ) : verifiedCert && isValid ? (
           /* 1. VALID CERTIFICATE RESULT */
           <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200">

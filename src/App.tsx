@@ -20,9 +20,10 @@ import { TypingTest } from './types';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { GraduationCap, ShieldAlert } from 'lucide-react';
 import { trackPageView } from './services/analyticsService';
+import { TypeTestLoader } from './components/TypeTestLoader';
 
 const MainLayout: React.FC = () => {
-  const { currentUser, tests, moduleControls, toggleModule, isModuleDisabled } = useApp();
+  const { currentUser, tests, moduleControls, toggleModule, isModuleDisabled, isLoading } = useApp();
 
   // Parse initial view from URL
   const getInitialView = (): { view: AppView; certId?: string } => {
@@ -165,6 +166,10 @@ const MainLayout: React.FC = () => {
     }
     setCurrentView('verify');
   };
+
+  if (isLoading) {
+    return <TypeTestLoader variant="fullscreen" status="Getting your keyboard ready..." />;
+  }
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">

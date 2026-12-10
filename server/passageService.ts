@@ -21,10 +21,11 @@ export interface PassageOptions {
   apiKeyOverride?: string;
 }
 
-const GEMINI_MODEL = 'gemini-4-hydrogen';
-const DEFAULT_TIMEOUT_MS = 3000;
-const GLOBAL_HISTORY_LIMIT = 40;
-const POOL_TARGET_SIZE = 2;
+const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
+const GEMINI_FAST_MODEL = 'gemini-3.1-flash-lite';
+const DEFAULT_TIMEOUT_MS = 5500;
+const GLOBAL_HISTORY_LIMIT = 100;
+const POOL_TARGET_SIZE = 6;
 
 const TOPIC_SEEDS = [
   'mountain hiking at sunrise',
@@ -55,6 +56,22 @@ const TOPIC_SEEDS = [
   'lighthouses guiding ships through fog',
   'baking sourdough bread from scratch',
   'how satellites map Earth ecosystems',
+  'glassblowing and molten silica art',
+  'glacier carving in alpine valleys',
+  'designing readable city transit maps',
+  'tidal turbines and coastal clean energy',
+  'handbound journals and fountain pens',
+  'desert wildflowers blooming after rare rain',
+  'botanical conservatories in historic parks',
+  'ceramic glazes and high-temperature kilns',
+  'undersea fiber optic internet cables',
+  'river ferries at early dawn',
+  'telescopes perched on volcanic peaks',
+  'snowshoe trails through quiet pine forests',
+  'streetcar bells in historic downtown districts',
+  'cheese aging in limestone caves',
+  'restoring wooden sailboats by hand',
+  'rainforest canopies and nocturnal frogs',
 ];
 
 const globalRecentHashes: string[] = [];
@@ -107,29 +124,36 @@ function getLibraryPool(difficulty: PassageDifficulty): string[] {
     .map((item) => normalizePassage(item.text))
     .filter((text) => text.length >= 110);
 
-  return matching.length >= 4 ? matching : allProse;
+  return matching.length >= 6 ? matching : allProse;
 }
 
 export function selectFallbackPassage(
   difficulty: PassageDifficulty = 'medium',
   roomRecentHashes: string[] = []
 ): GeneratedPassageResult {
-  const pool = getLibraryPool(difficulty);
-  const blocked = new Set([...roomRecentHashes, ...globalRecentHashes.slice(-15)]);
+  const primaryPool = getLibraryPool(difficulty);
+  const allPool = TEXT_LIBRARY.filter((item) =>
+    ['story', 'article', 'paragraph', 'sprint30', 'vocabulary', 'career'].includes(item.category)
+  )
+    .map((item) => normalizePassage(item.text))
+    .filter((text) => text.length >= 110);
 
-  let candidates = pool.filter((text) => !blocked.has(hashPassage(text)));
+  const blocked = new Set([...roomRecentHashes, ...globalRecentHashes.slice(-30)]);
+
+  let candidates = primaryPool.filter((text) => !blocked.has(hashPassage(text)));
   if (candidates.length === 0) {
-    // Relax global block first, still avoid room's most recent passage
-    const roomBlocked = new Set(roomRecentHashes.slice(-8));
-    candidates = pool.filter((text) => !roomBlocked.has(hashPassage(text)));
+    candidates = allPool.filter((text) => !blocked.has(hashPassage(text)));
   }
   if (candidates.length === 0) {
-    // Avoid immediate back-to-back repeat
+    const roomBlocked = new Set(roomRecentHashes.slice(-15));
+    candidates = allPool.filter((text) => !roomBlocked.has(hashPassage(text)));
+  }
+  if (candidates.length === 0) {
     const lastRoomHash = roomRecentHashes[roomRecentHashes.length - 1];
-    candidates = pool.filter((text) => hashPassage(text) !== lastRoomHash);
+    candidates = allPool.filter((text) => hashPassage(text) !== lastRoomHash);
   }
   if (candidates.length === 0) {
-    candidates = pool;
+    candidates = allPool.length > 0 ? allPool : primaryPool;
   }
 
   const chosen = candidates[Math.floor(Math.random() * candidates.length)];
@@ -149,7 +173,6 @@ function cleanGeminiText(raw: string): string {
     .replace(/```/g, '')
     .trim();
 
-  // Strip wrapping quotes if the model returned the whole paragraph inside quotes
   const unwrapped =
     (withoutFences.startsWith('"') && withoutFences.endsWith('"')) ||
     (withoutFences.startsWith("'") && withoutFences.endsWith("'"))
@@ -160,10 +183,9 @@ function cleanGeminiText(raw: string): string {
 }
 
 function isValidRacePassage(text: string): boolean {
-  if (text.length < 130 || text.length > 480) return false;
+  if (text.length < 120 || text.length > 480) return false;
   const words = text.split(' ').filter(Boolean);
-  if (words.length < 22 || words.length > 80) return false;
-  // Reject markdown headings, bullets, or meta commentary
+  if (words.length < 20 || words.length > 80) return false;
   if (/^(here is|sure,|certainly|passage:|typing passage)/i.test(text)) return false;
   if (/[*#`_<>]/.test(text)) return false;
   return true;
@@ -182,10 +204,11 @@ function buildDifficultyInstruction(difficulty: PassageDifficulty): string {
 async function fetchFreshFromGemini(
   difficulty: PassageDifficulty,
   apiKey: string,
-  timeoutMs: number
+  timeoutMs: number,
+  modelName: string = GEMINI_PRIMARY_MODEL
 ): Promise<{ passage: string; hash: string } | null> {
   const topic = TOPIC_SEEDS[Math.floor(Math.random() * TOPIC_SEEDS.length)];
-  const variationToken = Math.floor(Math.random() * 100_000);
+  const variationToken = `${Date.now().toString(36)}-${Math.floor(Math.random() * 1_000_000)}`;
   const prompt = [
     `Write one original, meaningful, grammatically correct English paragraph for a competitive typing race about: ${topic}.`,
     buildDifficultyInstruction(difficulty),
@@ -208,13 +231,16 @@ async function fetchFreshFromGemini(
       timer = setTimeout(() => reject(new Error('Gemini passage request timed out')), timeoutMs);
     });
 
+    const thinkingLevel =
+      modelName === GEMINI_FAST_MODEL ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
+
     const response = await Promise.race([
       ai.models.generateContent({
-        model: GEMINI_MODEL,
+        model: modelName,
         contents: prompt,
         config: {
           thinkingConfig: {
-            thinkingLevel: ThinkingLevel.LOW,
+            thinkingLevel,
           },
         },
       }),
@@ -224,7 +250,8 @@ async function fetchFreshFromGemini(
     const cleaned = cleanGeminiText(response.text || '');
     if (!isValidRacePassage(cleaned)) return null;
     return { passage: cleaned, hash: hashPassage(cleaned) };
-  } catch {
+  } catch (err) {
+    console.warn(`[passageService] ${modelName} error:`, err instanceof Error ? err.message : String(err));
     return null;
   } finally {
     if (timer) clearTimeout(timer);
@@ -239,9 +266,23 @@ export function warmPassagePool(difficulty: PassageDifficulty = 'medium'): void 
   prewarmInFlight[difficulty] = true;
   void (async () => {
     try {
-      while (prewarmedPool[difficulty].length < POOL_TARGET_SIZE) {
-        const res = await fetchFreshFromGemini(difficulty, apiKey, 6500);
-        if (!res) break;
+      const needed = Math.max(0, POOL_TARGET_SIZE - prewarmedPool[difficulty].length);
+      const batchSize = Math.min(3, needed);
+      if (batchSize <= 0) return;
+
+      const results = await Promise.all(
+        Array.from({ length: batchSize }, (_, idx) =>
+          fetchFreshFromGemini(
+            difficulty,
+            apiKey,
+            8000,
+            idx % 2 === 0 ? GEMINI_FAST_MODEL : GEMINI_PRIMARY_MODEL
+          )
+        )
+      );
+
+      for (const res of results) {
+        if (!res) continue;
         const alreadyQueued = prewarmedPool[difficulty].some(
           (item) => hashPassage(item.passage) === res.hash
         );
@@ -251,8 +292,6 @@ export function warmPassagePool(difficulty: PassageDifficulty = 'medium'): void 
             source: 'gemini',
             difficulty,
           });
-        } else {
-          break;
         }
       }
     } finally {
@@ -263,9 +302,10 @@ export function warmPassagePool(difficulty: PassageDifficulty = 'medium'): void 
 
 /**
  * Generates a fresh, grammatically correct English typing passage via Gemini
- * using the server-side GEMINI_API_KEY secret. Uses a background pre-warmed
- * pool of unused Gemini passages for instant (<5ms) room starts, and automatically
- * falls back to an unused passage from TEXT_LIBRARY on missing key or API error.
+ * using the server-side GEMINI_API_KEY secret. Uses a concurrent background
+ * pre-warmed pool of unused Gemini passages for instant (<5ms) room starts,
+ * tries fast Gemini generation when the pool is empty, and falls back smoothly
+ * to an unused passage from TEXT_LIBRARY if Gemini fails.
  */
 export async function getFreshRacePassage(
   options: PassageOptions = {}
@@ -306,7 +346,12 @@ export async function getFreshRacePassage(
   }
 
   try {
-    const generated = await fetchFreshFromGemini(difficulty, apiKey, timeoutMs);
+    // Try fast non-thinking model first for snappy live creation, then primary if needed
+    let generated = await fetchFreshFromGemini(difficulty, apiKey, timeoutMs, GEMINI_FAST_MODEL);
+    if (!generated) {
+      generated = await fetchFreshFromGemini(difficulty, apiKey, timeoutMs, GEMINI_PRIMARY_MODEL);
+    }
+
     if (!generated) {
       const fallback = selectFallbackPassage(difficulty, roomRecentHashes);
       if (options.apiKeyOverride === undefined) warmPassagePool(difficulty);
