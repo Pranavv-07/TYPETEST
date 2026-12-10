@@ -28,8 +28,10 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({
 
   const test = tests.find(t => t.id === testId);
 
-  // Submissions for this test
-  const testSubmissions = submissions.filter(s => s.testId === testId);
+  // Submissions for this test (excluding disqualified attempts)
+  const testSubmissions = submissions.filter(
+    s => s.testId === testId && s.status !== 'disqualified'
+  );
 
   const rankedData = testSubmissions
     .map(sub => ({

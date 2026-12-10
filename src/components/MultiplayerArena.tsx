@@ -17,6 +17,8 @@ import {
   Copy,
   Check,
   AlertCircle,
+  ShieldAlert,
+  Ban,
   X
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
@@ -32,6 +34,8 @@ import {
   WsServerMessage,
   applyAuthoritativeRanks,
   computeTypingMetrics,
+  detectTypingMalpractice,
+  isPlayerDisqualified,
   normalizePassage,
   sanitizeRoomCode,
   sortRacersDeterministically,
@@ -267,7 +271,7 @@ const MultiplayerWordRenderer: React.FC<{
 });
 
 export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) => {
-  const { currentUser, soundEnabled } = useApp();
+  const { currentUser, soundEnabled, logViolation } = useApp();
 
   const fallbackGuest = useMemo(() => {
     const g = getOrCreateSessionGuest();
@@ -319,6 +323,8 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   const [myAccuracy, setMyAccuracy] = useState<number>(100);
   const [myProgress, setMyProgress] = useState<number>(0);
   const [hasFinished, setHasFinished] = useState<boolean>(false);
+  const [isDisqualified, setIsDisqualified] = useState<boolean>(false);
+  const [disqualificationReason, setDisqualificationReason] = useState<string>('');
   const [frozenStats, setFrozenStats] = useState<FrozenFinishStats | null>(null);
 
   // Transport & fallback refs
@@ -465,6 +471,8 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
     setMyProgress(0);
     setHasFinished(false);
     hasFinishedRef.current = false;
+    setIsDisqualified(false);
+    setDisqualificationReason('');
     setFrozenStats(null);
     setElapsedTime(0);
     totalKeystrokesRef.current = 0;
@@ -521,6 +529,19 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       } else if (snapshot.state === 'countdown') {
         resetLocalTypingState();
         setRemainingTime(snapshot.maxDurationSec);
+      } else if (myRecord && isPlayerDisqualified(myRecord) && !hasFinishedRef.current) {
+        setHasFinished(true);
+        hasFinishedRef.current = true;
+        setIsDisqualified(true);
+        setDisqualificationReason(
+          myRecord.disqualificationReason ||
+            'Malpractice detected: excessive word skipping or invalid completion accuracy.'
+        );
+        setFrozenStats(null);
+        setMyWpm(0);
+        setMyRawWpm(myRecord.rawWpm ?? 0);
+        setMyAccuracy(myRecord.accuracy);
+        setMyProgress(myRecord.progress);
       } else if (myRecord?.status === 'finished' && !hasFinishedRef.current) {
         const finishSec = Number.isFinite(myRecord.finishTimeMs)
           ? Math.round((myRecord.finishTimeMs! / 1000) * 10) / 10
@@ -536,11 +557,13 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         };
         setHasFinished(true);
         hasFinishedRef.current = true;
+        setIsDisqualified(false);
+        setDisqualificationReason('');
         setFrozenStats(frozen);
         setMyWpm(frozen.wpm);
         setMyRawWpm(frozen.rawWpm);
         setMyAccuracy(frozen.accuracy);
-        setMyProgress(100);
+        setMyProgress(myRecord.progress);
         setElapsedTime(Math.floor(finishSec));
       }
 
@@ -634,6 +657,8 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           incorrectChars: 0,
           totalTypedChars: 0,
           status: 'waiting' as const,
+          disqualified: false,
+          disqualificationReason: undefined,
           finishTimeMs: undefined,
           finishRank: undefined,
           lastSeq: 0,
@@ -673,7 +698,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             const updatedPlayers = room.snapshot.players.map((p) => {
               const sim = room.bots.get(p.id);
               if (!sim) {
-                if (p.status !== 'finished') allDone = false;
+                if (p.status !== 'finished' && !isPlayerDisqualified(p)) allDone = false;
                 return p;
               }
               const nextBot = stepBotSimulation(sim, room.snapshot.passage, deltaMs, elapsedMs);
@@ -774,7 +799,9 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               raceId: room.snapshot.raceId,
               players: room.snapshot.players,
             });
-            const allHumanBotsDone = room.snapshot.players.every((p) => p.status === 'finished');
+            const allHumanBotsDone = room.snapshot.players.every(
+              (p) => p.status === 'finished' || isPlayerDisqualified(p)
+            );
             if (allHumanBotsDone && room.snapshot.state === 'racing') {
               clearFallbackRoomTimers();
               room.snapshot.state = 'finished';
@@ -1095,6 +1122,17 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             return;
           }
           setPlayers(sortRacersDeterministically(msg.players));
+          const updatedMe = msg.players.find((p) => p.id === activeUserRef.current.id);
+          if (updatedMe && isPlayerDisqualified(updatedMe)) {
+            setHasFinished(true);
+            hasFinishedRef.current = true;
+            setIsDisqualified(true);
+            setDisqualificationReason(
+              updatedMe.disqualificationReason ||
+                'Malpractice detected: excessive word skipping or invalid completion accuracy.'
+            );
+            setFrozenStats(null);
+          }
         } else if (msg.type === 'error') {
           clearActionTimers();
           setBusyAction(null);
@@ -1353,6 +1391,14 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         isFinished: true,
       });
 
+      const malpractice = detectTypingMalpractice({
+        accuracy: finalMetrics.accuracy,
+        progress: finalMetrics.progress,
+        wpm: finalMetrics.netWpm,
+        typedWords: finalTypedWords,
+        targetWords: wordsRef.current,
+      });
+
       const finishTimeSec = Math.round((elapsedMs / 1000) * 10) / 10;
       const frozen: FrozenFinishStats = {
         wpm: finalMetrics.netWpm,
@@ -1366,33 +1412,68 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
       hasFinishedRef.current = true;
       setHasFinished(true);
-      setFrozenStats(frozen);
       setTypedWords(finalTypedWords);
       typedWordsRef.current = finalTypedWords;
       setInputVal('');
       inputValRef.current = '';
-      setMyWpm(frozen.wpm);
-      setMyRawWpm(frozen.rawWpm);
       setMyAccuracy(frozen.accuracy);
-      setMyProgress(100);
+      setMyProgress(finalMetrics.progress);
       setElapsedTime(Math.floor(finishTimeSec));
 
+      if (malpractice.isMalpractice) {
+        setIsDisqualified(true);
+        setDisqualificationReason(malpractice.reason);
+        setFrozenStats(null);
+        setMyWpm(0);
+        setMyRawWpm(frozen.rawWpm);
+      } else {
+        setIsDisqualified(false);
+        setDisqualificationReason('');
+        setFrozenStats(frozen);
+        setMyWpm(frozen.wpm);
+        setMyRawWpm(frozen.rawWpm);
+      }
+
       seqRef.current += 1;
+
+      if (malpractice.isMalpractice) {
+        const userRoll =
+          (currentUser as any)?.rollNo ||
+          (currentUser?.role ? currentUser.role.toUpperCase() : 'GUEST');
+        logViolation(
+          raceIdRef.current || `mp-${Date.now()}`,
+          activeUserRef.current.id,
+          'malpractice_disqualified',
+          {
+            studentName: activeUserRef.current.name,
+            rollNo: userRoll,
+            testTitle: `Multiplayer Speed Arena (Room ${roomCodeRef.current || 'LOCAL'})`,
+            roomCode: roomCodeRef.current,
+            reason: malpractice.reason,
+            wpm: frozen.wpm,
+            rawWpm: frozen.rawWpm,
+            accuracy: frozen.accuracy,
+            progress: finalMetrics.progress,
+          }
+        ).catch(() => {});
+      }
 
       if (transportModeRef.current === 'realtime') {
         const finishedMe: PlayerState = {
           id: activeUserRef.current.id,
           name: activeUserRef.current.name,
           avatarIcon: activeUserRef.current.avatarIcon,
-          progress: 100,
+          progress: finalMetrics.progress,
           wpm: frozen.wpm,
           rawWpm: frozen.rawWpm,
           accuracy: frozen.accuracy,
           correctChars: frozen.correctChars,
           incorrectChars: frozen.incorrectChars,
           totalTypedChars: frozen.totalTypedChars,
-          status: 'finished',
-          finishTimeMs: elapsedMs,
+          status: malpractice.isMalpractice ? 'disqualified' : 'finished',
+          disqualified: malpractice.isMalpractice,
+          disqualificationReason: malpractice.isMalpractice ? malpractice.reason : undefined,
+          finishTimeMs: malpractice.isMalpractice ? undefined : elapsedMs,
           isHost: hostId === activeUserRef.current.id,
           connected: true,
           lastSeq: seqRef.current,
@@ -1408,7 +1489,11 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             raceId: room.snapshot.raceId,
             players: room.snapshot.players,
           });
-          if (room.snapshot.players.every((p) => p.status === 'finished')) {
+          if (
+            room.snapshot.players.every(
+              (p) => p.status === 'finished' || isPlayerDisqualified(p)
+            )
+          ) {
             clearFallbackRoomTimers();
             room.snapshot.state = 'finished';
             broadcastFallbackSnapshot(room);
@@ -1439,25 +1524,28 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       }
 
       trackEvent(
-        'multiplayer_race_finished',
+        malpractice.isMalpractice ? 'multiplayer_race_disqualified' : 'multiplayer_race_finished',
         {
           final_wpm: frozen.wpm,
           raw_wpm: frozen.rawWpm,
           accuracy: frozen.accuracy,
           finish_time_ms: elapsedMs,
           total_players: players.length,
+          disqualified: malpractice.isMalpractice,
         },
         'multiplayer'
       );
 
-      try {
-        confetti({
-          particleCount: 100,
-          spread: 70,
-          origin: { y: 0.6 },
-        });
-      } catch {
-        // Ignore confetti errors in headless contexts
+      if (!malpractice.isMalpractice) {
+        try {
+          confetti({
+            particleCount: 100,
+            spread: 70,
+            origin: { y: 0.6 },
+          });
+        } catch {
+          // Ignore confetti errors in headless contexts
+        }
       }
     },
     [
@@ -1465,8 +1553,10 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       broadcastRealtime,
       clearFallbackRoomTimers,
       clearProgressThrottle,
+      currentUser,
       getServerNow,
       hostId,
+      logViolation,
       players.length,
       sendWs,
     ]
@@ -1592,6 +1682,8 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           incorrectChars: 0,
           totalTypedChars: 0,
           status: 'waiting' as const,
+          disqualified: false,
+          disqualificationReason: undefined,
           finishTimeMs: undefined,
           finishRank: undefined,
           lastSeq: 0,
@@ -1826,15 +1918,18 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   const sortedPlayers = useMemo(() => sortRacersDeterministically(players), [players]);
   const liveRankMap = useMemo(() => {
     const map = new Map<string, number>();
-    sortedPlayers.forEach((p, idx) => {
-      map.set(p.id, p.finishRank ?? idx + 1);
+    let rank = 1;
+    sortedPlayers.forEach((p) => {
+      if (isPlayerDisqualified(p)) return;
+      map.set(p.id, p.finishRank ?? rank);
+      rank += 1;
     });
     return map;
   }, [sortedPlayers]);
 
   // Keep fixed lane rows while racing so lanes never jump up and down every 250ms; sort by rank once finished
   const displayTrackPlayers = useMemo(() => {
-    if (roomState === 'finished') return sortedPlayers;
+    if (roomState === 'finished' || hasFinished) return sortedPlayers;
     return [...players].sort((a, b) => {
       if (a.id === activeUser.id && b.id !== activeUser.id) return -1;
       if (b.id === activeUser.id && a.id !== activeUser.id) return 1;
@@ -1844,14 +1939,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       if (a.isBot && !b.isBot) return 1;
       return a.name.localeCompare(b.name);
     });
-  }, [players, sortedPlayers, roomState, activeUser.id]);
+  }, [players, sortedPlayers, roomState, hasFinished, activeUser.id]);
 
   const isHost = hostId === activeUser.id;
   const myPlayerRecord = useMemo(
     () => sortedPlayers.find((p) => p.id === activeUser.id),
     [sortedPlayers, activeUser.id]
   );
-  const myAuthoritativeRank = myPlayerRecord?.finishRank ?? null;
+  const amIDisqualified =
+    isDisqualified || Boolean(myPlayerRecord && isPlayerDisqualified(myPlayerRecord));
+  const myAuthoritativeRank = amIDisqualified ? null : myPlayerRecord?.finishRank ?? null;
   const botCount = useMemo(() => players.filter((p) => p.isBot).length, [players]);
   const showPodium = hasFinished || roomState === 'finished';
 
@@ -2130,6 +2227,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           {displayTrackPlayers.map((player) => {
             const isMe = player.id === activeUser.id;
             const isDisconnected = !player.isBot && player.connected === false;
+            const isPlayerDQ = isPlayerDisqualified(player);
             const tierLabel = player.botTier ? BOT_TIER_LABELS[player.botTier] : null;
             const liveRank = liveRankMap.get(player.id);
 
@@ -2137,20 +2235,28 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               <div
                 key={player.id}
                 className={`p-3 rounded-2xl border ${
-                  isMe
+                  isPlayerDQ
+                    ? 'bg-rose-950/25 border-rose-500/50 shadow-md shadow-rose-950/20'
+                    : isMe
                     ? 'bg-slate-950 border-emerald-500/40 shadow-md shadow-emerald-950/20'
                     : 'bg-slate-950/60 border-slate-800/80'
                 } ${isDisconnected ? 'opacity-60' : ''}`}
               >
                 <div className="flex flex-wrap justify-between items-center gap-2 text-xs mb-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    {liveRank !== undefined && (roomState === 'racing' || roomState === 'finished') && (
-                      <span className="w-6 text-center text-[10px] font-mono font-bold tabular-nums text-slate-400">
-                        #{liveRank}
-                      </span>
+                    {(roomState === 'racing' || roomState === 'finished' || hasFinished) && (
+                      isPlayerDQ ? (
+                        <span className="w-6 text-center text-[10px] font-mono font-black text-rose-400">
+                          DQ
+                        </span>
+                      ) : liveRank !== undefined ? (
+                        <span className="w-6 text-center text-[10px] font-mono font-bold tabular-nums text-slate-400">
+                          #{liveRank}
+                        </span>
+                      ) : null
                     )}
                     <span className="text-base shrink-0">{renderAvatarEmoji(player.avatarIcon)}</span>
-                    <span className={`font-bold truncate ${isMe ? 'text-emerald-300' : 'text-slate-200'}`}>
+                    <span className={`font-bold truncate ${isPlayerDQ ? 'text-rose-300' : isMe ? 'text-emerald-300' : 'text-slate-200'}`}>
                       {player.name} {isMe && '(You)'}
                     </span>
                     {player.isHost && (
@@ -2182,23 +2288,30 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
                   {/* Fixed-width right-aligned stat cells prevent horizontal jiggling */}
                   <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
-                    <span className="text-emerald-400 font-bold w-16 text-right">
+                    <span className={`${isPlayerDQ ? 'text-rose-400/70 line-through' : 'text-emerald-400'} font-bold w-16 text-right`}>
                       {player.wpm} WPM
                     </span>
                     <span className="text-slate-500 hidden sm:inline-block w-14 text-right">
                       Raw {player.rawWpm ?? player.wpm}
                     </span>
-                    <span className="text-amber-400/90 w-10 text-right">
+                    <span className={`${isPlayerDQ ? 'text-rose-400' : 'text-amber-400/90'} w-10 text-right`}>
                       {player.accuracy}%
                     </span>
                     <span className="text-slate-400 w-10 text-right">
                       {player.progress}%
                     </span>
-                    {player.status === 'finished' && (
-                      <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
-                        <Trophy className="w-3 h-3" />
-                        {player.finishRank ? `#${player.finishRank}` : 'Done'}
+                    {isPlayerDQ ? (
+                      <span className="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
+                        <Ban className="w-3 h-3" />
+                        DQ
                       </span>
+                    ) : (
+                      player.status === 'finished' && (
+                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
+                          <Trophy className="w-3 h-3" />
+                          {player.finishRank ? `#${player.finishRank}` : 'Done'}
+                        </span>
+                      )
                     )}
                   </div>
                 </div>
@@ -2209,7 +2322,9 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
                   <div
                     className={`h-full absolute left-0 top-0 transition-[width] duration-200 ease-linear rounded-l-xl ${
-                      isMe
+                      isPlayerDQ
+                        ? 'bg-gradient-to-r from-rose-500/20 to-rose-500/35'
+                        : isMe
                         ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/40'
                         : 'bg-gradient-to-r from-slate-700/20 to-slate-700/40'
                     }`}
@@ -2315,8 +2430,39 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             </div>
           )}
 
-          {/* Post-Race Podium Showcase */}
-          {showPodium && (
+          {/* Post-Race Podium / Disqualification Showcase */}
+          {showPodium && amIDisqualified && (
+            <div className="p-6 sm:p-8 bg-rose-950/30 border-2 border-rose-500/50 rounded-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-lg">
+                <ShieldAlert className="w-8 h-8" />
+              </div>
+
+              <div className="space-y-2 max-w-xl mx-auto">
+                <span className="inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 font-mono font-black text-[11px] uppercase tracking-wider">
+                  Disqualified · Zero Result Awarded
+                </span>
+                <h3 className="text-2xl font-black text-rose-200">
+                  Malpractice Used &amp; Reported to Admin
+                </h3>
+                <p className="text-xs text-rose-200/80 font-mono leading-relaxed">
+                  {disqualificationReason ||
+                    myPlayerRecord?.disqualificationReason ||
+                    'Word skipping or invalid completion accuracy was detected. Test results and placement rankings are withheld.'}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs font-mono">
+                <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+                  Placement: <strong>Disqualified (DQ)</strong>
+                </div>
+                <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+                  Incident Log: <strong>Reported to Admin</strong>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {showPodium && !amIDisqualified && (
             <div className="p-6 bg-slate-950 border border-emerald-500/30 rounded-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-3xl shadow-lg">
                 🏆

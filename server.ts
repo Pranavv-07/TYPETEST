@@ -7,6 +7,7 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import { MultiplayerRoomManager } from './server/multiplayerServer.ts';
 import { getFreshRacePassage, hashPassage, warmPassagePool } from './server/passageService.ts';
+import { getServerMalpracticeReports, recordServerMalpracticeReport } from './server/malpracticeStore.ts';
 import type { PassageDifficulty } from './src/utils/multiplayerMetrics.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -163,6 +164,28 @@ async function startServer() {
 
     saveStoredModuleControls();
     res.json({ ok: true, ...moduleControlsStore });
+  });
+
+  // Malpractice & proctoring violation reporting endpoints for Admin visibility
+  app.get('/api/malpractice', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ reports: getServerMalpracticeReports() });
+  });
+
+  app.post('/api/malpractice', (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const report = recordServerMalpracticeReport({
+      id: typeof body.id === 'string' ? body.id : undefined,
+      attemptId: typeof body.attemptId === 'string' ? body.attemptId : 'arena',
+      studentId: typeof body.studentId === 'string' ? body.studentId : 'guest',
+      studentName: typeof body.studentName === 'string' ? body.studentName : 'Candidate',
+      rollNo: typeof body.rollNo === 'string' ? body.rollNo : 'CANDIDATE',
+      testTitle: typeof body.testTitle === 'string' ? body.testTitle : 'Typing Session',
+      violationType: typeof body.violationType === 'string' ? body.violationType : 'malpractice_disqualified',
+      timestamp: typeof body.timestamp === 'string' ? body.timestamp : undefined,
+      metadata: body.metadata && typeof body.metadata === 'object' ? body.metadata : {},
+    });
+    res.status(201).json({ ok: true, report });
   });
 
   // Server-side Gemini passage generation with automatic textLibrary fallback

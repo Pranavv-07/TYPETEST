@@ -19,6 +19,7 @@ import {
   calculateConsistency,
   TypingMetrics
 } from '../utils/typingCalculations';
+import { detectTypingMalpractice } from '../utils/multiplayerMetrics';
 import {
   RotateCcw,
   Clock,
@@ -170,6 +171,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
   const [showBiometrics, setShowBiometrics] = useState<boolean>(false);
   const [shareCopied, setShareCopied] = useState<boolean>(false);
   const [capsLockOn, setCapsLockOn] = useState<boolean>(false);
+  const [disqualificationReason, setDisqualificationReason] = useState<string | null>(null);
 
   // Authoritative metrics snapshot
   const [metrics, setMetrics] = useState<TypingMetrics>({
@@ -349,6 +351,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
     setSpeedHistory([]);
     setProctorBlurFlags(0);
     setShareCopied(false);
+    setDisqualificationReason(null);
     startTimeRef.current = null;
     lastRecordedSecondRef.current = 0;
     tabPressedTimestampRef.current = 0;
@@ -433,39 +436,81 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
     setMetrics(finalMetrics);
 
-    try {
-      confetti({
-        particleCount: 80,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-    } catch {}
+    const reachedEnd = Boolean(words.length > 0 && finalWordIndex >= words.length - 1 && (overrideTypedWords || finalInputVal));
+    const submittedCount = Math.min(finalTypedWords.length, reachedEnd ? finalWordIndex + 1 : finalWordIndex);
+    const completionPct = reachedEnd
+      ? Math.round((finalMetrics.correctChars / Math.max(1, targetTextRef.current.length)) * 100)
+      : 100;
+
+    const malpractice = detectTypingMalpractice({
+      accuracy: finalMetrics.totalTypedChars >= 10 || reachedEnd ? finalMetrics.accuracy : 100,
+      progress: completionPct,
+      wpm: finalMetrics.netWpm,
+      typedWords: finalTypedWords.slice(0, submittedCount),
+      targetWords: words.slice(0, submittedCount),
+      proctorFlags: isAssessment ? proctorBlurFlags : undefined,
+    });
+
+    const isDisqualified = malpractice.isMalpractice;
+    if (isDisqualified) {
+      setDisqualificationReason(malpractice.reason);
+    } else {
+      setDisqualificationReason(null);
+      try {
+        confetti({
+          particleCount: 80,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      } catch {}
+    }
 
     const submissionPayload = {
       testId: initialTest ? initialTest.id : `practice-${activeMode}-${Date.now()}`,
       testTitle: initialTest ? initialTest.title : `TYPETEST Free Practice (${activeMode.toUpperCase()})`,
       studentId: currentUser?.id || 'guest',
       studentName: currentUser?.name || 'Guest Typist',
-      rollNo: currentUser?.rollNo || 'GUEST',
+      rollNo: currentUser?.rollNo || (currentUser?.role ? currentUser.role.toUpperCase() : 'GUEST'),
       grossWpm: finalMetrics.grossWpm,
-      netWpm: finalMetrics.netWpm,
+      netWpm: isDisqualified ? 0 : finalMetrics.netWpm,
       accuracy: finalMetrics.accuracy,
       errorCount: finalMetrics.errors,
       characterCount: finalMetrics.totalTypedChars,
       timeSpentSeconds: Math.max(1, Math.round(finalMetrics.elapsedSeconds)),
+      proctorBlurFlags,
       history: speedHistory,
-      passed: finalMetrics.accuracy >= (initialTest?.minAccuracy || 90)
+      passed: !isDisqualified && finalMetrics.accuracy >= (initialTest?.minAccuracy || 90),
+      status: (isDisqualified ? 'disqualified' : 'submitted') as 'disqualified' | 'submitted',
+      ...(isDisqualified ? { disqualificationReason: malpractice.reason } : {})
     };
 
-    trackEvent('test_completed', {
+    if (isDisqualified) {
+      await logViolation(
+        attemptIdRef.current || submissionPayload.testId,
+        submissionPayload.studentId,
+        'malpractice_disqualified',
+        {
+          studentName: submissionPayload.studentName,
+          rollNo: submissionPayload.rollNo,
+          testTitle: submissionPayload.testTitle,
+          reason: malpractice.reason,
+          wpm: finalMetrics.netWpm,
+          rawWpm: finalMetrics.grossWpm,
+          accuracy: finalMetrics.accuracy
+        }
+      );
+    }
+
+    trackEvent(isDisqualified ? 'test_disqualified' : 'test_completed', {
       test_title: submissionPayload.testTitle,
       category: activeMode,
-      net_wpm: finalMetrics.netWpm,
+      net_wpm: submissionPayload.netWpm,
       gross_wpm: finalMetrics.grossWpm,
       accuracy: finalMetrics.accuracy,
       errors: finalMetrics.errors,
       passed: submissionPayload.passed,
-      is_proctored: Boolean(initialTest)
+      is_proctored: Boolean(initialTest),
+      disqualified: isDisqualified
     }, 'assessment');
 
     if (attemptIdRef.current) {
@@ -483,6 +528,9 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
     initialTest,
     activeMode,
     currentUser,
+    isAssessment,
+    proctorBlurFlags,
+    logViolation,
     submitAttempt,
     recordSubmission
   ]);
@@ -1180,6 +1228,61 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             <MechanicalKeyboard interactive={true} compact={false} />
           </div>
         </>
+      ) : disqualificationReason ? (
+        /* Disqualified Malpractice Screen (no score/result awarded) */
+        <div className="bg-rose-950/25 border-2 border-rose-500/50 rounded-3xl p-8 sm:p-10 shadow-2xl text-center space-y-6 animate-in fade-in duration-200">
+          <div className="w-20 h-20 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-xl">
+            <ShieldAlert className="w-10 h-10" />
+          </div>
+
+          <div className="space-y-2.5 max-w-xl mx-auto">
+            <span className="inline-block px-3 py-1 rounded-full text-[11px] font-mono font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              Disqualified · Zero Result Awarded
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-rose-200">
+              Malpractice Used &amp; Reported to Admin
+            </h2>
+            <p className="text-xs sm:text-sm text-rose-200/80 font-mono leading-relaxed">
+              {disqualificationReason}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono">
+            <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+              Status: <strong>Disqualified</strong>
+            </div>
+            <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+              Incident Log: <strong>Reported to Admin</strong>
+            </div>
+            <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+              Certificate: <strong>Blocked</strong>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {!isAssessment && (
+              <button
+                onClick={() => {
+                  generateNewTestText();
+                  resetTest();
+                }}
+                className="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
+              >
+                <RotateCcw className="w-4 h-4" />
+                <span>Start New Clean Test</span>
+              </button>
+            )}
+            {onExitProctored && (
+              <button
+                onClick={onExitProctored}
+                className="px-5 py-2.5 rounded-xl font-bold text-xs bg-rose-500 hover:bg-rose-400 text-slate-950 transition-colors flex items-center gap-1.5 cursor-pointer"
+              >
+                <span>Return to Portal</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
       ) : (
         /* Test Complete Results Page */
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in fade-in duration-200">

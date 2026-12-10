@@ -721,6 +721,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                           <div className="font-bold text-slate-200">{v.studentName || 'Student'} ({v.rollNo || 'Candidate'})</div>
                           <div className="text-[10px] text-rose-400 font-mono capitalize">
                             {(v.violationType || 'violation').replace(/_/g, ' ')}
+                            {v.testTitle ? ` · ${v.testTitle}` : ''}
                           </div>
                         </div>
                         <span className="text-[10px] text-slate-400 font-mono">
@@ -1302,7 +1303,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                   <th className="p-3">Roll No</th>
                   <th className="p-3">Candidate</th>
                   <th className="p-3">Violation Event</th>
-                  <th className="p-3">Attempt ID</th>
+                  <th className="p-3">Session / Details</th>
                   <th className="p-3">Timestamp</th>
                 </tr>
               </thead>
@@ -1320,11 +1321,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
                       <td className="p-3 font-semibold">{v.studentName || 'Student'}</td>
                       <td className="p-3">
                         <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px] uppercase font-bold border border-rose-500/30">
-                          {v.violationType || 'violation'}
+                          {(v.violationType || 'violation').replace(/_/g, ' ')}
                         </span>
                       </td>
-                      <td className="p-3 font-mono text-slate-500 text-[10px]">
-                        {v.attemptId ? `${String(v.attemptId).substring(0, 12)}...` : '—'}
+                      <td className="p-3 text-slate-400 text-[11px] max-w-xs">
+                        {v.testTitle && (
+                          <div className="font-semibold text-slate-200 truncate">{v.testTitle}</div>
+                        )}
+                        <div className="font-mono text-[10px] text-slate-400 truncate">
+                          {v.metadata?.reason || (v.attemptId ? `Ref: ${String(v.attemptId).substring(0, 14)}` : '—')}
+                        </div>
                       </td>
                       <td className="p-3 font-mono text-slate-400 text-[10px]">
                         {formatISTDateTime(v.recordedAt || v.timestamp)}

@@ -2,7 +2,7 @@ export type BotSkillTier = 'beginner' | 'casual' | 'intermediate' | 'advanced' |
 
 export type ServerRoomPhase = 'waiting' | 'countdown' | 'racing' | 'finished';
 export type RoomPhase = 'lobby' | 'joining' | ServerRoomPhase;
-export type PlayerStatus = 'waiting' | 'racing' | 'finished';
+export type PlayerStatus = 'waiting' | 'racing' | 'finished' | 'disqualified';
 export type PassageSource = 'gemini' | 'library';
 export type PassageDifficulty = 'easy' | 'medium' | 'hard';
 
@@ -18,6 +18,8 @@ export interface PlayerState {
   incorrectChars: number;
   totalTypedChars: number;
   status: PlayerStatus;
+  disqualified?: boolean;
+  disqualificationReason?: string;
   isBot?: boolean;
   botTier?: BotSkillTier;
   isHost?: boolean;
@@ -290,9 +292,12 @@ export function computeTypingMetrics(input: TypingMetricsInput): TypingMetricsRe
   netWpm = clampFinite(netWpm, 0, MAX_PLAUSIBLE_WPM, 0);
   rawWpm = clampFinite(Math.max(rawWpm, netWpm), 0, MAX_PLAUSIBLE_WPM, netWpm);
 
-  // Progress tracks accurate completion of the passage; 100% only once actually finished.
+  // Progress tracks accurate completion of the passage; 100% requires clean completion rather than skipped words.
+  const accurateCompletionPct = clampFinite(Math.round((correctChars / totalTargetChars) * 100), 0, 100, 0);
   const progress = isFinished
-    ? 100
+    ? accuracy >= 75 && missedChars <= Math.max(3, Math.floor(totalTargetChars * 0.15))
+      ? 100
+      : clampFinite(accurateCompletionPct, 1, 99, 1)
     : clampFinite(Math.floor((correctChars / totalTargetChars) * 100), 0, 99, 0);
 
   return {
@@ -358,22 +363,133 @@ export function computeTypingMetricsFromText(params: {
   });
 }
 
+export function isPlayerDisqualified(player: PlayerState): boolean {
+  return player.status === 'disqualified' || Boolean(player.disqualified);
+}
+
+export interface MalpracticeDetectionResult {
+  isMalpractice: boolean;
+  reason: string;
+}
+
+/**
+ * Detects invalid completion / word-skipping malpractice when reaching the end of a race or test.
+ */
+export function detectTypingMalpractice(params: {
+  accuracy: number;
+  progress?: number;
+  wpm?: number;
+  typedWords?: string[];
+  targetWords?: string[];
+  proctorFlags?: number;
+}): MalpracticeDetectionResult {
+  const accuracy = clampFinite(params.accuracy, 0, 100, 100);
+  const progress =
+    typeof params.progress === 'number' ? clampFinite(params.progress, 0, 100, 100) : 100;
+  const wpm = typeof params.wpm === 'number' ? clampFinite(params.wpm, 0, 1000, 0) : 0;
+
+  if (typeof params.proctorFlags === 'number' && params.proctorFlags >= 5) {
+    return {
+      isMalpractice: true,
+      reason: `Repeated proctoring violations (${params.proctorFlags} flags detected).`,
+    };
+  }
+
+  if (wpm > 250) {
+    return {
+      isMalpractice: true,
+      reason: `Abnormal typing velocity (${wpm} WPM) flagged as automated input.`,
+    };
+  }
+
+  let skippedWords = 0;
+  const typedWords = params.typedWords || [];
+  const targetWords = params.targetWords || [];
+  const submittedCount = Math.min(typedWords.length, targetWords.length);
+  if (submittedCount >= 5) {
+    for (let i = 0; i < submittedCount; i++) {
+      const target = (targetWords[i] || '').trim();
+      const typed = (typedWords[i] || '').trim();
+      if (target.length >= 3 && typed !== target && typed.length < Math.max(2, Math.floor(target.length * 0.5))) {
+        skippedWords++;
+      }
+    }
+    if (skippedWords >= Math.max(3, Math.floor(submittedCount * 0.35))) {
+      return {
+        isMalpractice: true,
+        reason: `Word-skipping malpractice detected (${skippedWords} of ${submittedCount} words skipped, ${accuracy}% accuracy, ${progress}% valid completion).`,
+      };
+    }
+  }
+
+  if (accuracy < 65 || progress < 75) {
+    return {
+      isMalpractice: true,
+      reason: `Invalid completion detected (${accuracy}% accuracy, ${progress}% valid completion). Word skipping or random input is prohibited.`,
+    };
+  }
+
+  return { isMalpractice: false, reason: '' };
+}
+
+export function isQualifiedRaceFinish(player: PlayerState): boolean {
+  return (
+    !isPlayerDisqualified(player) &&
+    player.status === 'finished' &&
+    clampFinite(player.accuracy, 0, 100, 0) >= 65 &&
+    clampFinite(player.progress, 0, 100, 0) >= 75
+  );
+}
+
+/**
+ * Balanced performance score evaluating Net WPM, Accuracy, Completion Progress, and Errors.
+ */
+export function computeCompositeRaceScore(player: PlayerState): number {
+  if (isPlayerDisqualified(player)) return -1;
+  const wpm = clampFinite(player.wpm, 0, MAX_PLAUSIBLE_WPM, 0);
+  const accuracy = clampFinite(player.accuracy, 0, 100, 0);
+  const progress = clampFinite(player.progress, 0, 100, 0);
+  const errors = Math.max(0, player.incorrectChars ?? 0);
+  const base = wpm * (accuracy / 100) * (progress / 100);
+  const errorPenalty = Math.min(base * 0.4, errors * 0.35);
+  return Math.max(0, Math.round((base - errorPenalty) * 100) / 100);
+}
+
 /**
  * Deterministic comparator ensuring every participant sees the exact same
- * leaderboard order and final podium rankings.
+ * leaderboard order:
+ * 1. Clean finished racers (sorted by composite score, accuracy, errors, Net WPM, time)
+ * 2. Active/unfinished clean racers
+ * 3. Disqualified racers (always placed last with no rank)
  */
 export function sortRacersDeterministically(players: PlayerState[]): PlayerState[] {
   return [...players].sort((a, b) => {
+    const aDisq = isPlayerDisqualified(a);
+    const bDisq = isPlayerDisqualified(b);
+    if (aDisq !== bDisq) return aDisq ? 1 : -1;
+    if (aDisq && bDisq) return a.id.localeCompare(b.id);
+
     const aFinished = a.status === 'finished';
     const bFinished = b.status === 'finished';
     if (aFinished !== bFinished) return aFinished ? -1 : 1;
 
     if (aFinished && bFinished) {
+      const aQualified = isQualifiedRaceFinish(a);
+      const bQualified = isQualifiedRaceFinish(b);
+      if (aQualified !== bQualified) return aQualified ? -1 : 1;
+
+      const aScore = computeCompositeRaceScore(a);
+      const bScore = computeCompositeRaceScore(b);
+      if (Math.abs(bScore - aScore) > 0.01) return bScore - aScore;
+
+      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+      if (a.incorrectChars !== b.incorrectChars) return a.incorrectChars - b.incorrectChars;
+      if (b.wpm !== a.wpm) return b.wpm - a.wpm;
+
       const aTime = Number.isFinite(a.finishTimeMs) ? a.finishTimeMs! : Number.MAX_SAFE_INTEGER;
       const bTime = Number.isFinite(b.finishTimeMs) ? b.finishTimeMs! : Number.MAX_SAFE_INTEGER;
       if (aTime !== bTime) return aTime - bTime;
-      if (b.wpm !== a.wpm) return b.wpm - a.wpm;
-      if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+
       if ((b.rawWpm ?? b.wpm) !== (a.rawWpm ?? a.wpm)) {
         return (b.rawWpm ?? b.wpm) - (a.rawWpm ?? a.wpm);
       }
@@ -381,6 +497,9 @@ export function sortRacersDeterministically(players: PlayerState[]): PlayerState
     }
 
     if (b.progress !== a.progress) return b.progress - a.progress;
+    const aLiveScore = computeCompositeRaceScore(a);
+    const bLiveScore = computeCompositeRaceScore(b);
+    if (Math.abs(bLiveScore - aLiveScore) > 0.01) return bLiveScore - aLiveScore;
     if (b.wpm !== a.wpm) return b.wpm - a.wpm;
     if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
     return a.id.localeCompare(b.id);
@@ -388,14 +507,14 @@ export function sortRacersDeterministically(players: PlayerState[]): PlayerState
 }
 
 /**
- * Assigns authoritative 1-based finishRank values to finished players while
- * leaving unfinished players without a finishRank.
+ * Assigns authoritative 1-based finishRank values to clean finished players while
+ * leaving unfinished and disqualified players without a finishRank.
  */
 export function applyAuthoritativeRanks(players: PlayerState[]): PlayerState[] {
   const sorted = sortRacersDeterministically(players);
   let nextRank = 1;
   return sorted.map((p) => {
-    if (p.status === 'finished') {
+    if (p.status === 'finished' && !isPlayerDisqualified(p)) {
       return { ...p, finishRank: nextRank++ };
     }
     const copy = { ...p };

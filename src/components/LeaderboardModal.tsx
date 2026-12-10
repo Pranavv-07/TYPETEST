@@ -29,8 +29,10 @@ export const LeaderboardModal: React.FC<LeaderboardModalProps> = ({ test, isOpen
 
   if (!isOpen) return null;
 
-  // Filter submissions for this test
-  const testSubmissions = submissions.filter(s => s.testId === test.id);
+  // Filter submissions for this test (excluding disqualified runs)
+  const testSubmissions = submissions.filter(
+    s => s.testId === test.id && s.status !== 'disqualified'
+  );
 
   // Compile leaderboard list
   const rankedData = testSubmissions

@@ -40,7 +40,8 @@ import {
   LayoutDashboard,
   Swords,
   User,
-  Hand
+  Hand,
+  ShieldAlert
 } from 'lucide-react';
 
 import { ErrorBoundary } from './ErrorBoundary';
@@ -858,9 +859,15 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                           {formatISTDateTime(sub.timestamp)}
                         </td>
                         <td className="py-3 px-4 text-center">
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                            <Check className="w-3 h-3" /> {sub.passed ? 'PASSED' : 'COMPLETED'}
-                          </span>
+                          {sub.status === 'disqualified' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/40">
+                              <ShieldAlert className="w-3 h-3" /> DISQUALIFIED
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                              <Check className="w-3 h-3" /> {sub.passed ? 'PASSED' : 'COMPLETED'}
+                            </span>
+                          )}
                         </td>
                       </tr>
                     ))}

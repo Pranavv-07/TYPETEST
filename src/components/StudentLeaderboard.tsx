@@ -78,6 +78,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
     });
 
     submissions.forEach(sub => {
+      if (sub.status === 'disqualified') return;
       const st = studentStats.get(sub.studentId);
       if (st) {
         st.testsTaken++;

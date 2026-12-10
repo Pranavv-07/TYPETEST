@@ -1015,7 +1015,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     violationType: ViolationRecord['violationType'],
     meta?: any
   ) => {
-    await apiRecordViolation(attemptId, studentId, violationType, meta);
+    const matchedStudent = students.find(s => s.id === studentId);
+    const enrichedMeta = {
+      studentName: meta?.studentName || matchedStudent?.name || (currentUser?.id === studentId ? currentUser.name : undefined) || 'Candidate',
+      rollNo: meta?.rollNo || matchedStudent?.rollNo || (currentUser?.id === studentId ? (currentUser.rollNo || currentUser.role?.toUpperCase()) : undefined) || 'CANDIDATE',
+      ...(meta || {})
+    };
+    const record = await apiRecordViolation(attemptId, studentId, violationType, enrichedMeta);
+    setViolations(prev => [record, ...prev.filter(v => v.id !== record.id)]);
   };
 
   const submitAttempt = async (

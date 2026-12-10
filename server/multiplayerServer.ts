@@ -11,6 +11,8 @@ import {
   WsServerMessage,
   applyAuthoritativeRanks,
   clampFinite,
+  detectTypingMalpractice,
+  isPlayerDisqualified,
   sanitizeRoomCode,
 } from '../src/utils/multiplayerMetrics.ts';
 import {
@@ -20,6 +22,7 @@ import {
   stepBotSimulation,
 } from '../src/utils/multiplayerBots.ts';
 import { getFreshRacePassage, hashPassage } from './passageService.ts';
+import { recordServerMalpracticeReport } from './malpracticeStore.ts';
 
 const MAX_PLAYERS_PER_ROOM = 12;
 const MAX_BOTS_PER_ROOM = 5;
@@ -703,6 +706,8 @@ export class MultiplayerRoomManager {
           incorrectChars: 0,
           totalTypedChars: 0,
           status: 'waiting',
+          disqualified: false,
+          disqualificationReason: undefined,
           finishTimeMs: undefined,
           finishRank: undefined,
           lastSeq: 0,
@@ -804,7 +809,7 @@ export class MultiplayerRoomManager {
 
     const player = room.players.get(client.playerId);
     if (!player || player.isBot) return;
-    if (player.status === 'finished') return; // Final stats stay strictly frozen
+    if (player.status === 'finished' || isPlayerDisqualified(player)) return; // Final stats stay strictly frozen
 
     const seq = Math.floor(clampFinite(msg.seq, 0, Number.MAX_SAFE_INTEGER, 0));
     if (seq > 0 && player.lastSeq !== undefined && seq <= player.lastSeq) {
@@ -848,7 +853,7 @@ export class MultiplayerRoomManager {
 
     const player = room.players.get(client.playerId);
     if (!player || player.isBot) return;
-    if (player.status === 'finished') return; // Already finished & frozen (deduplicate)
+    if (player.status === 'finished' || isPlayerDisqualified(player)) return; // Already finished/disqualified & frozen
 
     const now = Date.now();
     const serverElapsedMs = room.raceStartAt ? Math.max(1000, now - room.raceStartAt) : 1000;
@@ -864,22 +869,74 @@ export class MultiplayerRoomManager {
     const wpm = Math.round(clampFinite(msg.wpm, 0, 300, 0));
     const rawWpm = Math.round(clampFinite(Math.max(msg.rawWpm, wpm), 0, 300, wpm));
     const accuracy = Math.round(clampFinite(msg.accuracy, 0, 100, 100));
+    const honestPct = clampFinite(Math.round((correctChars / Math.max(1, room.passage.length)) * 100), 1, 100, 100);
+    const finishProgress =
+      accuracy >= 75 && correctChars >= Math.floor(room.passage.length * 0.85)
+        ? 100
+        : Math.min(99, honestPct);
 
-    room.players.set(client.playerId, {
-      ...player,
-      progress: 100,
-      wpm,
-      rawWpm,
+    const malpractice = detectTypingMalpractice({
       accuracy,
-      correctChars,
-      incorrectChars,
-      totalTypedChars,
-      status: 'finished',
-      connected: true,
-      finishTimeMs: authoritativeFinishMs,
-      lastSeq: Math.max(player.lastSeq ?? 0, Math.floor(clampFinite(msg.seq, 0, Number.MAX_SAFE_INTEGER, 0))),
-      lastUpdatedAt: now,
+      progress: finishProgress,
+      wpm,
     });
+
+    if (malpractice.isMalpractice) {
+      room.players.set(client.playerId, {
+        ...player,
+        progress: finishProgress,
+        wpm,
+        rawWpm,
+        accuracy,
+        correctChars,
+        incorrectChars,
+        totalTypedChars,
+        status: 'disqualified',
+        disqualified: true,
+        disqualificationReason: malpractice.reason,
+        connected: true,
+        finishTimeMs: undefined,
+        finishRank: undefined,
+        lastSeq: Math.max(player.lastSeq ?? 0, Math.floor(clampFinite(msg.seq, 0, Number.MAX_SAFE_INTEGER, 0))),
+        lastUpdatedAt: now,
+      });
+
+      recordServerMalpracticeReport({
+        attemptId: room.raceId,
+        studentId: player.id,
+        studentName: player.name,
+        rollNo: player.isHost ? 'HOST' : 'RACER',
+        testTitle: `Multiplayer Speed Arena (Room ${room.roomCode})`,
+        violationType: 'malpractice_disqualified',
+        metadata: {
+          reason: malpractice.reason,
+          roomCode: room.roomCode,
+          raceId: room.raceId,
+          wpm,
+          rawWpm,
+          accuracy,
+          progress: finishProgress,
+        },
+      });
+    } else {
+      room.players.set(client.playerId, {
+        ...player,
+        progress: finishProgress,
+        wpm,
+        rawWpm,
+        accuracy,
+        correctChars,
+        incorrectChars,
+        totalTypedChars,
+        status: 'finished',
+        disqualified: false,
+        disqualificationReason: undefined,
+        connected: true,
+        finishTimeMs: authoritativeFinishMs,
+        lastSeq: Math.max(player.lastSeq ?? 0, Math.floor(clampFinite(msg.seq, 0, Number.MAX_SAFE_INTEGER, 0))),
+        lastUpdatedAt: now,
+      });
+    }
 
     this.broadcastPlayersUpdate(room);
     this.checkIfAllFinished(room);
@@ -892,7 +949,7 @@ export class MultiplayerRoomManager {
     );
     if (activePlayers.length === 0) return;
 
-    const allDone = activePlayers.every((p) => p.status === 'finished');
+    const allDone = activePlayers.every((p) => p.status === 'finished' || isPlayerDisqualified(p));
     if (allDone) {
       this.finishRoomRace(room);
     }
@@ -968,6 +1025,8 @@ export class MultiplayerRoomManager {
             incorrectChars: 0,
             totalTypedChars: 0,
             status: 'waiting',
+            disqualified: false,
+            disqualificationReason: undefined,
             finishTimeMs: undefined,
             finishRank: undefined,
             lastSeq: 0,

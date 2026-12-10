@@ -86,12 +86,31 @@ const saveMemoryStudents = (data: Student[]) => {
   } catch {}
 };
 
+const loadSavedMemoryViolations = (): ViolationRecord[] => {
+  try {
+    const raw = localStorage.getItem('typetest_malpractice_reports');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        return parsed.slice(0, 300);
+      }
+    }
+  } catch {}
+  return [];
+};
+
+const saveMemoryViolations = (data: ViolationRecord[]) => {
+  try {
+    localStorage.setItem('typetest_malpractice_reports', JSON.stringify(data.slice(0, 300)));
+  } catch {}
+};
+
 let memoryClasses: ClassRoom[] = [...INITIAL_CLASSES];
 let memoryStudents: Student[] = loadSavedMemoryStudents();
 let memoryTrainers: Trainer[] = loadSavedMemoryTrainers();
 let memoryTests: TypingTest[] = [...INITIAL_TESTS];
 let memorySubmissions: TypingSubmission[] = [...INITIAL_SUBMISSIONS];
-let memoryViolations: ViolationRecord[] = [];
+let memoryViolations: ViolationRecord[] = loadSavedMemoryViolations();
 
 // Persistent certificates storage
 const loadSavedMemoryCertificates = (): StudentCertificate[] => {
@@ -649,19 +668,36 @@ export async function recordViolation(
   studentId: string,
   violationType: ViolationRecord['violationType'],
   metadata: Record<string, any> = {}
-): Promise<void> {
+): Promise<ViolationRecord> {
+  const nowIso = new Date().toISOString();
   const newViolation: ViolationRecord = {
-    id: `viol-${Date.now()}`,
+    id: `viol-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     attemptId,
     studentId,
+    studentName: typeof metadata.studentName === 'string' ? metadata.studentName : undefined,
+    rollNo: typeof metadata.rollNo === 'string' ? metadata.rollNo : undefined,
+    testTitle: typeof metadata.testTitle === 'string' ? metadata.testTitle : undefined,
     violationType,
-    timestamp: new Date().toISOString(),
+    timestamp: nowIso,
+    recordedAt: nowIso,
     metadata
   };
 
-  memoryViolations.push(newViolation);
+  memoryViolations = [newViolation, ...memoryViolations.filter(v => v.id !== newViolation.id)].slice(0, 300);
+  saveMemoryViolations(memoryViolations);
 
-  if (isSupabaseConfigured()) {
+  // Sync to backend malpractice log so Admin Portal sees incidents across browsers/sessions
+  try {
+    if (typeof fetch === 'function') {
+      fetch('/api/malpractice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newViolation)
+      }).catch(() => {});
+    }
+  } catch {}
+
+  if (isSupabaseConfigured() && isValidUUID(attemptId) && isValidUUID(studentId)) {
     try {
       await supabase.rpc('record_violation', {
         p_attempt_id: attemptId,
@@ -673,6 +709,8 @@ export async function recordViolation(
       console.warn('Failed to persist violation to Supabase:', e);
     }
   }
+
+  return newViolation;
 }
 
 /**
@@ -682,12 +720,14 @@ export async function submitTestAttemptAtomic(
   attemptId: string,
   submission: Omit<TypingSubmission, 'id' | 'timestamp'>
 ): Promise<{ success: boolean; submission?: TypingSubmission; certificate?: StudentCertificate; message?: string }> {
+  const isDisqualified = submission.status === 'disqualified';
   const subId = attemptId || `sub-${Date.now()}`;
   const completeSubmission: TypingSubmission = {
     ...submission,
+    passed: isDisqualified ? false : submission.passed,
     id: subId,
     timestamp: new Date().toISOString(),
-    status: 'submitted'
+    status: isDisqualified ? 'disqualified' : 'submitted'
   };
 
   // Add to local memory
@@ -695,47 +735,49 @@ export async function submitTestAttemptAtomic(
 
   let issuedCertificate: StudentCertificate | undefined;
 
-  // Requirement: "a new certificate should be generated only when he beats his Personal record or he completes any test"
-  const previousSubmissions = memorySubmissions.filter(
-    s => s.studentId === submission.studentId && s.id !== subId
-  );
-  const previousBests = previousSubmissions.map(s => s.netWpm || s.wpm || 0);
-  const highestPriorWpm = previousBests.length > 0 ? Math.max(...previousBests) : 0;
+  if (!isDisqualified) {
+    // Requirement: "a new certificate should be generated only when he beats his Personal record or he completes any test"
+    const previousSubmissions = memorySubmissions.filter(
+      s => s.studentId === submission.studentId && s.id !== subId && s.status !== 'disqualified'
+    );
+    const previousBests = previousSubmissions.map(s => s.netWpm || s.wpm || 0);
+    const highestPriorWpm = previousBests.length > 0 ? Math.max(...previousBests) : 0;
 
-  // Check if student beat their personal record or completed any test
-  const isPersonalRecord = submission.netWpm > 0 && (previousBests.length === 0 || submission.netWpm > highestPriorWpm);
-  const isTestCompleted = Boolean(submission.passed || submission.accuracy >= 60 || (submission.netWpm > 0 && submission.totalChars > 15));
+    // Check if student beat their personal record or completed any test
+    const isPersonalRecord = submission.netWpm > 0 && (previousBests.length === 0 || submission.netWpm > highestPriorWpm);
+    const isTestCompleted = Boolean(submission.passed || (submission.accuracy >= 65 && submission.netWpm > 0 && (submission.totalChars || 0) > 15));
 
-  if (isPersonalRecord || isTestCompleted) {
-    const certNumber = `TYPETEST-CERT-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-    const verifyCode = `V-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    if (isPersonalRecord || isTestCompleted) {
+      const certNumber = `TYPETEST-CERT-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+      const verifyCode = `V-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
-    let achievementTitle = `${submission.netWpm >= 60 ? 'Master' : submission.netWpm >= 40 ? 'Proficient' : 'Standard'} Assessment Certification`;
-    if (isPersonalRecord && highestPriorWpm > 0) {
-      achievementTitle = `🏆 Personal Record Achievement (${submission.netWpm} WPM - Beat previous ${highestPriorWpm} WPM)`;
-    } else if (isPersonalRecord) {
-      achievementTitle = `🏆 Initial Benchmark & Personal Record (${submission.netWpm} WPM)`;
+      let achievementTitle = `${submission.netWpm >= 60 ? 'Master' : submission.netWpm >= 40 ? 'Proficient' : 'Standard'} Assessment Certification`;
+      if (isPersonalRecord && highestPriorWpm > 0) {
+        achievementTitle = `🏆 Personal Record Achievement (${submission.netWpm} WPM - Beat previous ${highestPriorWpm} WPM)`;
+      } else if (isPersonalRecord) {
+        achievementTitle = `🏆 Initial Benchmark & Personal Record (${submission.netWpm} WPM)`;
+      }
+
+      issuedCertificate = {
+        id: `cert-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+        studentId: submission.studentId,
+        studentName: submission.studentName,
+        rollNo: submission.rollNo,
+        achievementTitle,
+        wpm: submission.netWpm,
+        accuracy: submission.accuracy,
+        testTitle: submission.testTitle,
+        issuedAt: new Date().toISOString(),
+        issuingAuthority: 'Pavan B (Lead Mentor & Proctor), CSE Dept',
+        verificationCode: verifyCode,
+        certificateNumber: certNumber,
+        status: 'valid'
+      };
+      memoryCertificates = [issuedCertificate, ...memoryCertificates.filter(c => c.id !== issuedCertificate!.id)];
+      try {
+        localStorage.setItem('typetest_memory_certificates', JSON.stringify(memoryCertificates));
+      } catch {}
     }
-
-    issuedCertificate = {
-      id: `cert-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-      studentId: submission.studentId,
-      studentName: submission.studentName,
-      rollNo: submission.rollNo,
-      achievementTitle,
-      wpm: submission.netWpm,
-      accuracy: submission.accuracy,
-      testTitle: submission.testTitle,
-      issuedAt: new Date().toISOString(),
-      issuingAuthority: 'Pavan B (Lead Mentor & Proctor), CSE Dept',
-      verificationCode: verifyCode,
-      certificateNumber: certNumber,
-      status: 'valid'
-    };
-    memoryCertificates = [issuedCertificate, ...memoryCertificates.filter(c => c.id !== issuedCertificate!.id)];
-    try {
-      localStorage.setItem('typetest_memory_certificates', JSON.stringify(memoryCertificates));
-    } catch {}
   }
 
   if (isSupabaseConfigured()) {
@@ -744,37 +786,53 @@ export async function submitTestAttemptAtomic(
       let certRecord: any = null;
 
       if (isUuid) {
-        // 1. Submit existing proctored attempt via RPC
-        const { data, error } = await supabase.rpc('submit_test_attempt', {
-          p_attempt_id: attemptId,
-          p_net_wpm: submission.netWpm,
-          p_raw_wpm: submission.rawWpm,
-          p_accuracy: submission.accuracy,
-          p_correct_characters: submission.correctChars,
-          p_total_characters: submission.totalChars,
-          p_errors: submission.errors,
-          p_violation_count: submission.proctorBlurFlags || 0,
-          p_history: submission.history || []
-        });
-
-        if (!error && data?.certificate) {
-          certRecord = data.certificate;
-        } else if (error) {
-          console.warn('RPC submit attempt fallback to direct update:', error);
-          // Fallback to direct update on attempts table
+        if (isDisqualified) {
           await supabase.from('attempts').update({
-            status: 'submitted',
+            status: 'disqualified',
             submitted_at: new Date().toISOString(),
-            net_wpm: submission.netWpm,
+            net_wpm: 0,
             raw_wpm: submission.rawWpm,
             accuracy: submission.accuracy,
             correct_characters: submission.correctChars,
             total_characters: submission.totalChars,
             errors: submission.errors,
-            violation_count: submission.proctorBlurFlags || 0,
+            violation_count: (submission.proctorBlurFlags || 0) + 1,
             history: submission.history || [],
             time_taken_seconds: submission.timeTaken || 60
           }).eq('id', attemptId);
+        } else {
+          // 1. Submit existing proctored attempt via RPC
+          const { data, error } = await supabase.rpc('submit_test_attempt', {
+            p_attempt_id: attemptId,
+            p_net_wpm: submission.netWpm,
+            p_raw_wpm: submission.rawWpm,
+            p_accuracy: submission.accuracy,
+            p_correct_characters: submission.correctChars,
+            p_total_characters: submission.totalChars,
+            p_errors: submission.errors,
+            p_violation_count: submission.proctorBlurFlags || 0,
+            p_history: submission.history || []
+          });
+
+          if (!error && data?.certificate) {
+            certRecord = data.certificate;
+          } else if (error) {
+            console.warn('RPC submit attempt fallback to direct update:', error);
+            // Fallback to direct update on attempts table
+            await supabase.from('attempts').update({
+              status: 'submitted',
+              submitted_at: new Date().toISOString(),
+              net_wpm: submission.netWpm,
+              raw_wpm: submission.rawWpm,
+              accuracy: submission.accuracy,
+              correct_characters: submission.correctChars,
+              total_characters: submission.totalChars,
+              errors: submission.errors,
+              violation_count: submission.proctorBlurFlags || 0,
+              history: submission.history || [],
+              time_taken_seconds: submission.timeTaken || 60
+            }).eq('id', attemptId);
+          }
         }
       } else {
         // 2. Practice arena attempt: persist cleanly in tests and attempts tables
@@ -789,25 +847,25 @@ export async function submitTestAttemptAtomic(
           }
         }
 
-        if (targetTestId && submission.studentId) {
+        if (targetTestId && submission.studentId && isValidUUID(submission.studentId)) {
           const { data: attRow } = await supabase.from('attempts').insert([{
             test_id: targetTestId,
             student_id: submission.studentId,
-            status: 'submitted',
+            status: isDisqualified ? 'disqualified' : 'submitted',
             started_at: new Date(Date.now() - (submission.timeTaken || 60) * 1000).toISOString(),
             submitted_at: new Date().toISOString(),
-            net_wpm: submission.netWpm,
+            net_wpm: isDisqualified ? 0 : submission.netWpm,
             raw_wpm: submission.rawWpm,
             accuracy: submission.accuracy,
             correct_characters: submission.correctChars,
             total_characters: submission.totalChars,
             errors: submission.errors,
-            violation_count: submission.proctorBlurFlags || 0,
+            violation_count: isDisqualified ? (submission.proctorBlurFlags || 0) + 1 : (submission.proctorBlurFlags || 0),
             history: submission.history || [],
             time_taken_seconds: submission.timeTaken || 60
           }]).select('id').single();
 
-          if (attRow?.id && submission.accuracy >= 90 && submission.netWpm >= 20) {
+          if (!isDisqualified && attRow?.id && submission.accuracy >= 90 && submission.netWpm >= 20) {
             const nextCertId = generateUniqueCertificateId();
             const verifyToken = `TT-VT-${new Date().getFullYear()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}-${nextCertId.replace(/[^0-9]/g, '').slice(-6) || '000001'}`;
             const achievementTitle = `${submission.netWpm >= 80 ? '🏆 Grandmaster' : submission.netWpm >= 60 ? 'Master' : submission.netWpm >= 40 ? 'Proficient' : 'Standard'} Touch Typing Assessment Certification`;
@@ -2287,6 +2345,28 @@ export async function resetStudentAttemptAtomic(
 
 // VIOLATIONS
 export async function fetchViolations(): Promise<ViolationRecord[]> {
+  const combined: ViolationRecord[] = [];
+  const seenIds = new Set<string>();
+  const addRecord = (v: ViolationRecord) => {
+    if (!v || !v.id || seenIds.has(v.id)) return;
+    seenIds.add(v.id);
+    combined.push(v);
+  };
+
+  // 1. Fetch server-recorded malpractice incidents (from multiplayer races and web sessions)
+  try {
+    if (typeof fetch === 'function') {
+      const res = await fetch('/api/malpractice');
+      if (res.ok) {
+        const payload = await res.json();
+        if (Array.isArray(payload?.reports)) {
+          for (const r of payload.reports) addRecord(r);
+        }
+      }
+    }
+  } catch {}
+
+  // 2. Fetch Supabase violations when configured
   if (isSupabaseConfigured()) {
     try {
       const { data, error } = await supabase
@@ -2296,24 +2376,35 @@ export async function fetchViolations(): Promise<ViolationRecord[]> {
         .limit(200);
 
       if (!error && data) {
-        return data.map(v => ({
-          id: v.id,
-          attemptId: v.attempt_id,
-          studentId: v.student_id,
-          studentName: v.students?.name,
-          rollNo: v.students?.roll_number,
-          testTitle: (v.attempts as any)?.tests?.title,
-          violationType: v.violation_type,
-          timestamp: v.timestamp || v.created_at || '',
-          recordedAt: v.timestamp || v.created_at || '',
-          metadata: v.metadata
-        }));
+        for (const v of data) {
+          addRecord({
+            id: v.id,
+            attemptId: v.attempt_id,
+            studentId: v.student_id,
+            studentName: v.students?.name,
+            rollNo: v.students?.roll_number,
+            testTitle: (v.attempts as any)?.tests?.title,
+            violationType: v.violation_type,
+            timestamp: v.timestamp || v.created_at || '',
+            recordedAt: v.timestamp || v.created_at || '',
+            metadata: v.metadata
+          });
+        }
       }
     } catch (e) {
       console.error(e);
     }
   }
-  return memoryViolations;
+
+  // 3. Merge local/in-memory violations
+  for (const v of loadSavedMemoryViolations()) addRecord(v);
+  for (const v of memoryViolations) addRecord(v);
+
+  return combined.sort((a, b) => {
+    const tA = new Date(a.recordedAt || a.timestamp || 0).getTime();
+    const tB = new Date(b.recordedAt || b.timestamp || 0).getTime();
+    return tB - tA;
+  });
 }
 
 // ============================================================================

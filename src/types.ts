@@ -136,7 +136,18 @@ export interface ViolationRecord {
   studentName?: string;
   rollNo?: string;
   testTitle?: string;
-  violationType: 'tab_switch' | 'window_blur' | 'visibility_change' | 'paste_attempt' | 'copy_attempt' | 'cut_attempt' | 'fullscreen_exit' | 'unusual_speed' | 'other';
+  violationType:
+    | 'tab_switch'
+    | 'window_blur'
+    | 'visibility_change'
+    | 'paste_attempt'
+    | 'copy_attempt'
+    | 'cut_attempt'
+    | 'fullscreen_exit'
+    | 'unusual_speed'
+    | 'malpractice_disqualified'
+    | 'word_skipping'
+    | 'other';
   timestamp: string;
   recordedAt?: string;
   metadata?: Record<string, any>;
@@ -193,6 +204,7 @@ export interface TypingSubmission {
   timestamp: string;
   isPractice?: boolean;
   status?: 'in_progress' | 'submitted' | 'abandoned' | 'disqualified' | 'reset';
+  disqualificationReason?: string;
 }
 
 export type TestSubmission = TypingSubmission;
