@@ -126,8 +126,8 @@ export const AdminGoogleAnalytics: React.FC = () => {
       {/* Privacy Guarantee Banner */}
       <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
         <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center shrink-0">
-            <Lock className="w-4 h-4 text-cyan-400" />
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center shrink-0">
+            <Lock className="w-4 h-4 text-emerald-400" />
           </div>
           <div>
             <h4 className="text-xs font-bold text-slate-200 flex items-center gap-2">
@@ -146,7 +146,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
             href="https://analytics.google.com/"
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold font-mono transition-all flex items-center gap-1.5 shadow-sm"
+            className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold font-mono transition-all flex items-center gap-1.5"
           >
             <span>Open Google Analytics</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -155,20 +155,20 @@ export const AdminGoogleAnalytics: React.FC = () => {
       </div>
 
       {/* Main Connection & Configuration Card */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-5">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-[10px] font-mono font-bold uppercase tracking-wider">
+              <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono font-bold uppercase tracking-wider">
                 Web Telemetry & Traffic
               </span>
               <span className="text-xs text-slate-400 font-mono flex items-center gap-1">
-                <Globe className="w-3.5 h-3.5 text-cyan-400" />
+                <Globe className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{VERIFIED_HOSTED_URL}</span>
               </span>
             </div>
             <h3 className="text-xl font-bold text-slate-100 flex items-center gap-2.5 mt-2">
-              <BarChart3 className="w-5 h-5 text-cyan-400" />
+              <BarChart3 className="w-5 h-5 text-emerald-400" />
               <span>Google Analytics 4 Connection Hub</span>
             </h3>
             <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
@@ -218,7 +218,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
             <div>
               <label className="text-xs font-mono font-semibold text-slate-300 flex items-center justify-between">
                 <span>Google Analytics 4 Measurement ID</span>
-                <span className="text-[11px] text-cyan-400 font-normal">Format: G-XXXXXXXXXX</span>
+                <span className="text-[11px] text-emerald-400 font-normal">Format: G-XXXXXXXXXX</span>
               </label>
               <div className="flex items-center gap-2 mt-1.5">
                 <input
@@ -226,11 +226,11 @@ export const AdminGoogleAnalytics: React.FC = () => {
                   value={measurementId}
                   onChange={e => setMeasurementIdInput(e.target.value)}
                   placeholder="e.g. G-32YV3H5Z1E"
-                  className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-600 font-mono focus:outline-none focus:border-cyan-500 transition-colors uppercase"
+                  className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-slate-100 placeholder-slate-600 font-mono focus:outline-none focus:border-emerald-500 transition-colors uppercase"
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold font-mono transition-all flex items-center gap-1.5 shrink-0 shadow-sm"
+                  className="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold font-mono transition-all flex items-center gap-1.5 shrink-0"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Save & Connect</span>
@@ -260,7 +260,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
                 className={`px-3.5 py-2 rounded-xl text-xs font-mono font-semibold flex items-center gap-1.5 transition-all border ${
                   !isConnected
                     ? 'bg-slate-950 border-slate-800 text-slate-600 cursor-not-allowed'
-                    : 'bg-slate-950 hover:bg-slate-800 border-slate-700 text-cyan-300'
+                    : 'bg-slate-950 hover:bg-slate-800 border-slate-700 text-emerald-300'
                 }`}
               >
                 <Send className={`w-3.5 h-3.5 ${isPinging ? 'animate-spin' : ''}`} />
@@ -281,15 +281,15 @@ export const AdminGoogleAnalytics: React.FC = () => {
                 onClick={() => setShowGuide(prev => !prev)}
                 className="px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-mono text-slate-400 hover:text-slate-200 flex items-center gap-1.5 transition-all ml-auto"
               >
-                <HelpCircle className="w-3.5 h-3.5 text-cyan-400" />
+                <HelpCircle className="w-3.5 h-3.5 text-emerald-400" />
                 <span>{showGuide ? 'Hide Free Setup Guide' : 'How to get Free GA4 ID'}</span>
                 {showGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
               </button>
             </div>
 
             {pingStatus && (
-              <div className="p-3 bg-cyan-950/40 border border-cyan-500/40 rounded-xl text-xs text-cyan-300 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-cyan-400 shrink-0 animate-pulse" />
+              <div className="p-3 bg-emerald-500/10 border border-emerald-500/40 rounded-xl text-xs text-emerald-300 flex items-center gap-2">
+                <Activity className="w-4 h-4 text-emerald-400 shrink-0 animate-pulse" />
                 <span>{pingStatus}</span>
               </div>
             )}
@@ -308,7 +308,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
               </div>
               <div className="flex justify-between items-center py-1 border-b border-slate-800/60">
                 <span className="text-slate-400">Hosted Domain:</span>
-                <span className="font-mono text-cyan-400 text-[11px] truncate max-w-[180px]">
+                <span className="font-mono text-emerald-400 text-[11px] truncate max-w-[180px]">
                   {VERIFIED_HOSTED_URL.replace('https://', '')}
                 </span>
               </div>
@@ -331,10 +331,10 @@ export const AdminGoogleAnalytics: React.FC = () => {
 
         {/* Collapsible Step-by-Step Guide for Free GA4 */}
         {showGuide && (
-          <div className="p-5 rounded-2xl bg-slate-950 border border-cyan-500/20 space-y-4">
+          <div className="p-5 rounded-2xl bg-slate-950 border border-emerald-500/20 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-cyan-400" />
+                <Shield className="w-4 h-4 text-emerald-400" />
                 <h4 className="text-xs font-bold text-slate-200 uppercase tracking-wider font-mono">
                   3-Minute Quickstart: Setup Free Google Analytics 4
                 </h4>
@@ -344,7 +344,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
 
             <ol className="space-y-3 text-xs text-slate-300">
               <li className="flex items-start gap-3">
-                <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   1
                 </span>
                 <div>
@@ -353,7 +353,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
                     href="https://analytics.google.com/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-cyan-400 underline font-mono hover:text-cyan-300"
+                    className="text-emerald-400 underline font-mono hover:text-emerald-300"
                   >
                     analytics.google.com
                   </a>{' '}
@@ -362,26 +362,26 @@ export const AdminGoogleAnalytics: React.FC = () => {
               </li>
 
               <li className="flex items-start gap-3">
-                <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   2
                 </span>
                 <div>
-                  <strong className="text-slate-100">Create a Free Property:</strong> Click <strong>Admin</strong> (gear icon bottom left) &rarr; <strong>+ Create Property</strong>. Enter property name <code className="text-cyan-300 bg-slate-900 px-1 py-0.5 rounded font-mono">TypeTest</code> and select your time zone and currency.
+                  <strong className="text-slate-100">Create a Free Property:</strong> Click <strong>Admin</strong> (gear icon bottom left) &rarr; <strong>+ Create Property</strong>. Enter property name <code className="text-emerald-300 bg-slate-900 px-1 py-0.5 rounded font-mono">TypeTest</code> and select your time zone and currency.
                 </div>
               </li>
 
               <li className="flex items-start gap-3">
-                <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   3
                 </span>
                 <div>
                   <strong className="text-slate-100">Add Web Stream:</strong> Select <strong>Web</strong> as your platform. Set Website URL to{' '}
-                  <code className="text-cyan-300 bg-slate-900 px-1 py-0.5 rounded font-mono">https://typetest-gules.vercel.app</code> and Stream Name to <code className="text-cyan-300 bg-slate-900 px-1 py-0.5 rounded font-mono">TypeTest Web</code>.
+                  <code className="text-emerald-300 bg-slate-900 px-1 py-0.5 rounded font-mono">https://typetest-gules.vercel.app</code> and Stream Name to <code className="text-emerald-300 bg-slate-900 px-1 py-0.5 rounded font-mono">TypeTest Web</code>.
                 </div>
               </li>
 
               <li className="flex items-start gap-3">
-                <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   4
                 </span>
                 <div>
@@ -390,7 +390,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
               </li>
 
               <li className="flex items-start gap-3">
-                <span className="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <span className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                   5
                 </span>
                 <div>
@@ -408,7 +408,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
             <div className="text-[11px] font-mono text-slate-400 uppercase">Total Page Views</div>
-            <div className="text-2xl font-black font-mono text-cyan-400 mt-1">
+            <div className="text-2xl font-black font-mono text-emerald-400 mt-1">
               {stats.totalPageViews}
             </div>
             <div className="text-[10px] text-slate-500 mt-1">Dispatched to Google gtag</div>
@@ -416,7 +416,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
 
           <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
             <div className="text-[11px] font-mono text-slate-400 uppercase">Tracked Visits</div>
-            <div className="text-2xl font-black font-mono text-emerald-400 mt-1">
+            <div className="text-2xl font-black font-mono text-emerald-300 mt-1">
               {stats.totalVisits}
             </div>
             <div className="text-[10px] text-slate-500 mt-1">Unique browsing sessions</div>
@@ -432,7 +432,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
 
           <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
             <div className="text-[11px] font-mono text-slate-400 uppercase">Certs Verified</div>
-            <div className="text-2xl font-black font-mono text-purple-400 mt-1">
+            <div className="text-2xl font-black font-mono text-slate-200 mt-1">
               {stats.certificatesVerified}
             </div>
             <div className="text-[10px] text-slate-500 mt-1">Public token audits</div>
@@ -442,10 +442,10 @@ export const AdminGoogleAnalytics: React.FC = () => {
         {/* Detailed Breakdown: Routes & Devices */}
         <div className="grid lg:grid-cols-2 gap-6">
           {/* Views & Routes Breakdown */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-lg">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                <Globe className="w-4 h-4 text-cyan-400" />
+                <Globe className="w-4 h-4 text-emerald-400" />
                 <span>Page Views by Section / Route</span>
               </h4>
               <span className="text-[10px] font-mono text-slate-400">Live Counter</span>
@@ -472,11 +472,11 @@ export const AdminGoogleAnalytics: React.FC = () => {
                     <div key={route} className="space-y-1">
                       <div className="flex justify-between text-xs font-mono">
                         <span className="text-slate-300">{routeLabels[route] || route}</span>
-                        <span className="text-cyan-400 font-bold">{count} views</span>
+                        <span className="text-emerald-400 font-bold">{count} views</span>
                       </div>
                       <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 rounded-full transition-all duration-500"
+                          className="h-full bg-emerald-400 rounded-full transition-all duration-500"
                           style={{ width: `${Math.max(count > 0 ? 5 : 0, pct)}%` }}
                         />
                       </div>
@@ -487,10 +487,10 @@ export const AdminGoogleAnalytics: React.FC = () => {
           </div>
 
           {/* Device & Client Breakdown */}
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-lg">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                <Monitor className="w-4 h-4 text-cyan-400" />
+                <Monitor className="w-4 h-4 text-emerald-400" />
                 <span>Audience Hardware & Browsers</span>
               </h4>
               <span className="text-[10px] font-mono text-slate-400">Client Telemetry</span>
@@ -507,7 +507,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
                 const pct = Math.round((dev.count / totalDeviceCount) * 100);
                 return (
                   <div key={dev.name} className="bg-slate-950 border border-slate-800/80 p-3 rounded-2xl text-center space-y-1">
-                    <Icon className="w-4 h-4 mx-auto text-cyan-400" />
+                    <Icon className="w-4 h-4 mx-auto text-emerald-400" />
                     <div className="text-[11px] font-mono text-slate-300 font-bold">{dev.name}</div>
                     <div className="text-lg font-black font-mono text-slate-100">{dev.count}</div>
                     <div className="text-[10px] text-slate-500">{pct}%</div>
@@ -523,7 +523,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
                 {Object.entries(stats.browserBreakdown).map(([bro, count]) => (
                   <div key={bro} className="flex justify-between items-center bg-slate-950 px-3 py-1.5 rounded-xl border border-slate-800/60">
                     <span className="text-slate-300">{bro}</span>
-                    <span className="text-cyan-400 font-bold">{count}</span>
+                    <span className="text-emerald-400 font-bold">{count}</span>
                   </div>
                 ))}
               </div>
@@ -532,13 +532,13 @@ export const AdminGoogleAnalytics: React.FC = () => {
         </div>
 
         {/* Real-time Event Stream Table */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-lg">
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-4">
             <div>
               <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2">
                 <Radio className="w-4 h-4 text-emerald-400 animate-pulse" />
                 <span>Live Google Analytics Event Stream</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
                   {recentEvents.length} Recent Events
                 </span>
               </h4>
@@ -591,7 +591,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
                       className="hover:bg-slate-800/40 cursor-pointer transition-colors"
                     >
                       <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">{evt.timestamp}</td>
-                      <td className="py-2.5 px-3 text-cyan-300 font-bold whitespace-nowrap">{evt.eventName}</td>
+                      <td className="py-2.5 px-3 text-emerald-300 font-bold whitespace-nowrap">{evt.eventName}</td>
                       <td className="py-2.5 px-3 text-slate-400 whitespace-nowrap">{evt.category || 'general'}</td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
@@ -619,10 +619,10 @@ export const AdminGoogleAnalytics: React.FC = () => {
       {/* Event Details Modal */}
       {selectedEvent && (
         <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-lg w-full p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <h4 className="text-sm font-bold text-slate-200 flex items-center gap-2">
-                <Activity className="w-4 h-4 text-cyan-400" />
+                <Activity className="w-4 h-4 text-emerald-400" />
                 <span>Event Inspector: {selectedEvent.eventName}</span>
               </h4>
               <button
@@ -645,7 +645,7 @@ export const AdminGoogleAnalytics: React.FC = () => {
               </div>
               <div className="flex justify-between py-1 border-b border-slate-800/50">
                 <span className="text-slate-500">Category:</span>
-                <span className="text-cyan-400">{selectedEvent.category}</span>
+                <span className="text-emerald-400">{selectedEvent.category}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-800/50">
                 <span className="text-slate-500">Delivery Status:</span>

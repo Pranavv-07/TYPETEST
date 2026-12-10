@@ -35,7 +35,7 @@ export const AcademyCertificateModal: React.FC<AcademyCertificateModalProps> = (
       const canvas = await html2canvas(certRef.current, {
         scale: 2.5,
         useCORS: true,
-        backgroundColor: '#020617'
+        backgroundColor: '#101214'
       });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('landscape', 'mm', 'a4');

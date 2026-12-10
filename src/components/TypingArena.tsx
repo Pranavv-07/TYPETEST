@@ -92,7 +92,7 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
           return (
             <span key={cIdx} className="relative inline-block">
               {isCaretHere && (
-                <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full shadow-[0_0_8px_#10b981]" />
+                <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full" />
               )}
               <span className={`${charColor} ${bg} font-medium rounded-sm`}>{char}</span>
             </span>
@@ -109,7 +109,7 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
           ))}
         {isActive && currentInput.length >= word.length && (
           <span className="relative inline-block">
-            <span className="absolute -left-[1px] top-1 bottom-1 h-full w-[2.5px] bg-emerald-400 animate-pulse rounded-full shadow-[0_0_8px_#10b981]" />
+            <span className="absolute -left-[1px] top-1 bottom-1 h-full w-[2.5px] bg-emerald-400 animate-pulse rounded-full" />
           </span>
         )}
       </span>
@@ -1081,11 +1081,11 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
                   Consistency
                 </div>
-                <div className="text-2xl font-black font-mono tabular-nums text-teal-400">
+                <div className="text-2xl font-black font-mono tabular-nums text-emerald-300">
                   <span className="inline-block min-w-[4ch]">{metrics.consistency}%</span>
                 </div>
               </div>
-              <Gauge className="w-5 h-5 text-teal-500/50 shrink-0" />
+              <Gauge className="w-5 h-5 text-emerald-300/50 shrink-0" />
             </>
           )}
         </div>
@@ -1390,7 +1390,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
             <div className="bg-slate-950/80 border border-slate-800 p-5 rounded-2xl text-center">
               <div className="text-xs font-mono text-slate-400 uppercase font-bold">CONSISTENCY</div>
-              <div className="text-5xl font-black font-mono text-teal-400 mt-2">{metrics.consistency}%</div>
+              <div className="text-5xl font-black font-mono text-emerald-300 mt-2">{metrics.consistency}%</div>
               <div className="text-xs text-slate-400 mt-1 font-mono">Cadence Stability</div>
             </div>
           </div>

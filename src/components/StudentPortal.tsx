@@ -631,7 +631,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 onClick={() => setAssignedSubFilter('upcoming')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                   assignedSubFilter === 'upcoming'
-                    ? 'bg-blue-500/20 text-blue-300 border border-blue-500/40'
+                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -641,7 +641,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 onClick={() => setAssignedSubFilter('completed')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                   assignedSubFilter === 'completed'
-                    ? 'bg-purple-500/20 text-purple-300 border border-purple-500/40'
+                    ? 'bg-slate-700 text-slate-100 border border-slate-500'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
@@ -697,9 +697,9 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                           <div className="flex items-center gap-2">
                             <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
                               statusCategory === 'completed'
-                                ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                                ? 'bg-slate-800 text-slate-200 border border-slate-600'
                                 : statusCategory === 'upcoming'
-                                ? 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                                 : statusCategory === 'expired'
                                 ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
                                 : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'

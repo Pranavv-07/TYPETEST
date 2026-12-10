@@ -172,11 +172,11 @@ export const Navbar: React.FC<NavbarProps> = ({
               onClick={() => setCurrentView('verify')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
                 currentView === 'verify'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-bold'
-                  : 'text-slate-400 hover:text-cyan-300 hover:bg-slate-900'
+                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold'
+                  : 'text-slate-400 hover:text-emerald-300 hover:bg-slate-900'
               }`}
             >
-              <FileCheck className="w-3.5 h-3.5 text-cyan-400" />
+              <FileCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span>Verify</span>
               {isModuleDisabled('verify') && (
                 <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
@@ -304,7 +304,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         }}
                         className="w-full px-4 py-2 text-left text-xs text-slate-300 hover:text-emerald-300 hover:bg-slate-800/60 flex items-center gap-2"
                       >
-                        <FileCheck className="w-3.5 h-3.5 text-teal-400" />
+                        <FileCheck className="w-3.5 h-3.5 text-emerald-400" />
                         <span>Verify Certificate</span>
                       </button>
                     )}

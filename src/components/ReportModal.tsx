@@ -32,7 +32,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, isOpen, onClos
         <div className="p-6 border-b border-slate-800 bg-slate-950/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
                 Official Assessment Report
               </span>
               <span className="text-xs text-slate-400 font-mono">
@@ -40,7 +40,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, isOpen, onClos
               </span>
             </div>
             <h2 className="text-xl sm:text-2xl font-black text-slate-100 mt-1 flex items-center gap-2">
-              <FileText className="w-6 h-6 text-cyan-400" />
+              <FileText className="w-6 h-6 text-emerald-400" />
               <span>{report.testTitle}</span>
             </h2>
           </div>
@@ -78,14 +78,14 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, isOpen, onClos
             <div className="text-2xl font-black font-mono text-slate-100 mt-1">
               {report.totalCompleted} / {report.totalAssigned}
             </div>
-            <div className="text-[11px] text-cyan-400 font-medium mt-0.5">
+            <div className="text-[11px] text-emerald-400 font-medium mt-0.5">
               {Math.round((report.totalCompleted / Math.max(report.totalAssigned, 1)) * 100)}% Participation
             </div>
           </div>
 
           <div className="bg-slate-900/80 border border-slate-800/80 p-3.5 rounded-2xl">
             <div className="text-[10px] font-mono text-slate-400 uppercase">Average Velocity</div>
-            <div className="text-2xl font-black font-mono text-cyan-400 mt-1">
+            <div className="text-2xl font-black font-mono text-emerald-400 mt-1">
               {report.averageWpm} <span className="text-xs text-slate-400">WPM</span>
             </div>
             <div className="text-[11px] text-slate-400 mt-0.5">Assigned Class Mean</div>
@@ -136,7 +136,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({ report, isOpen, onClos
                         '-'
                       )}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-cyan-400">{res.rollNo}</td>
+                    <td className="py-3 px-4 font-semibold text-emerald-400">{res.rollNo}</td>
                     <td className="py-3 px-4 font-sans font-bold text-slate-200 uppercase">
                       <div className="flex items-center gap-2.5">
                         <StudentAvatar rollNo={res.rollNo} name={res.studentName} size="xs" rounded="rounded-lg" />

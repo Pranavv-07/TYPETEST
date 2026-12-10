@@ -52,7 +52,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
       const canvas = await html2canvas(certRef.current, {
         scale: 2.5,
         useCORS: true,
-        backgroundColor: template === 'minimal' ? '#0f172a' : '#020617'
+        backgroundColor: template === 'minimal' ? '#191d20' : '#101214'
       });
       const imgData = canvas.toDataURL('image/png');
       const pdf = new jsPDF('landscape', 'mm', 'a4');
@@ -127,7 +127,7 @@ export const CertificateModal: React.FC<CertificateModalProps> = ({
                   window.open(verificationUrl, '_blank');
                 }
               }}
-              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>Verify Online</span>

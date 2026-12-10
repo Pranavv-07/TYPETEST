@@ -1,5 +1,56 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Bricolage Grotesque", "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --color-slate-50:  #f7f9f9;
+  --color-slate-100: #f0f3f4;
+  --color-slate-200: #dfe4e6;
+  --color-slate-300: #bac2c7;
+  --color-slate-400: #a0a8ae;
+  --color-slate-500: #78838a;
+  --color-slate-600: #4d565c;
+  --color-slate-700: #353d42;
+  --color-slate-800: #22272b;
+  --color-slate-900: #191d20;
+  --color-slate-950: #101214;
+
+  --color-emerald-300: #d2f89b;
+  --color-emerald-400: #b9f36b;
+  --color-emerald-500: #b9f36b;
+  --color-emerald-600: #9ad84c;
+
+  --color-rose-300: #ffb4a0;
+  --color-rose-400: #ff7a59;
+  --color-rose-500: #ff7a59;
+
+  --color-amber-300: #f7d58a;
+  --color-amber-400: #f2b84b;
+  --color-amber-500: #f2b84b;
+
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
+
+  --shadow-*: initial;
+}
+
+html, body { background-color: #101214; color: #f0f3f4; }
+::selection { background: #b9f36b; color: #18210e; }
+
+/* flat surfaces: no frosted glass, no glowing carets */
+.backdrop-blur, .backdrop-blur-sm, .backdrop-blur-md, .backdrop-blur-lg { backdrop-filter: none !important; }
+[class*="shadow-[0_0_"] { box-shadow: none !important; }
+
+/* keycap feel: buttons physically press down */
+button:not(:disabled) { transition-property: transform, background-color, border-color, color, opacity; transition-duration: .09s; }
+button:not(:disabled):active { transform: translateY(2px); }
+
+/* slim graphite scrollbars */
+* { scrollbar-width: thin; scrollbar-color: #353d42 #101214; }
+
 @keyframes typetest-key-press {
   0%, 18%, 100% {
     transform: translateY(0);

@@ -127,7 +127,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
         <div>
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
               Rankings & Benchmarks
             </span>
           </div>
@@ -148,7 +148,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
             onClick={() => setLeaderboardMode('batch')}
             className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all ${
               leaderboardMode === 'batch'
-                ? 'bg-cyan-500 text-slate-950 shadow-md font-black'
+                ? 'bg-emerald-500 text-slate-950 font-black'
                 : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
             }`}
           >
@@ -174,13 +174,13 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
         {leaderboardMode === 'batch' ? (
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             <label className="text-xs font-mono text-slate-400 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-cyan-400" />
+              <Layers className="w-4 h-4 text-emerald-400" />
               <span>Select Classroom / Batch:</span>
             </label>
             <select
               value={selectedClassId}
               onChange={e => setSelectedClassId(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-cyan-500"
+              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500"
             >
               {classes.map(c => (
                 <option key={c.id} value={c.id}>
@@ -189,7 +189,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
               ))}
             </select>
             {isViewingMyBatch && (
-              <span className="px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 text-[10px] font-mono font-bold">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono font-bold">
                 My Enrolled Class
               </span>
             )}
@@ -209,7 +209,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
             placeholder="Search student or roll no..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-cyan-500 font-mono"
+            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500 font-mono"
           />
         </div>
       </div>
@@ -241,7 +241,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                     key={student.studentId}
                     className={`transition-colors ${
                       isCurrent
-                        ? 'bg-cyan-950/30 border-l-2 border-l-cyan-400 hover:bg-cyan-950/40'
+                        ? 'bg-emerald-500/10 border-l-2 border-l-emerald-400 hover:bg-emerald-500/15'
                         : 'hover:bg-slate-800/30'
                     }`}
                   >
@@ -269,7 +269,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-slate-100">{student.name}</span>
                             {isCurrent && (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                                 YOU
                               </span>
                             )}
@@ -287,7 +287,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                       </td>
                     )}
 
-                    <td className="p-4 text-right font-mono font-black text-cyan-400 text-sm">
+                    <td className="p-4 text-right font-mono font-black text-emerald-400 text-sm">
                       {student.bestWpm > 0 ? `${student.bestWpm} WPM` : '—'}
                     </td>
                     <td className="p-4 text-right font-mono font-semibold text-slate-300">

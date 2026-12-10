@@ -233,7 +233,7 @@ const MultiplayerWordRenderer: React.FC<{
         return (
           <span key={cIdx} className="relative inline-block">
             {isCaretHere && (
-              <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full shadow-[0_0_8px_#10b981]" />
+              <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full" />
             )}
             <span className={`${charColor} font-medium rounded-sm`}>{char}</span>
           </span>
@@ -2008,7 +2008,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         )}
 
         {/* Featured Solo vs AI Quick Match Banner */}
-        <div className="bg-gradient-to-r from-emerald-500/20 via-teal-900/40 to-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 shadow-2xl relative overflow-hidden">
+        <div className="bg-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
           <div className="space-y-2 z-10 max-w-lg">
             <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
               <Sparkles className="w-4 h-4" />

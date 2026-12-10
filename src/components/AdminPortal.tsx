@@ -746,7 +746,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onOpenVerification }) 
               <h2 className="text-xl font-bold text-slate-100">System Administrators</h2>
               <p className="text-sm text-slate-400">Manage high-level access and roles</p>
             </div>
-            <button className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg flex items-center gap-2 transition-colors">
+            <button className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold rounded-lg flex items-center gap-2 transition-colors">
               <Plus size={18} /> Add Admin
             </button>
           </div>

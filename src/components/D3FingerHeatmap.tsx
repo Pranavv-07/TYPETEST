@@ -58,20 +58,20 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
   // Color scales using D3
   const colorScales = useMemo(() => {
-    // Error rate scale: 0% (Emerald) -> 5% (Yellow) -> 10% (Amber) -> 20%+ (Rose/Crimson)
+    // Error rate scale: 0% (Lime) -> Gold -> Coral
     const errorScale = d3.scaleSequential<string>()
       .domain([0, 20])
-      .interpolator(t => d3.interpolateRgbBasis(['#10b981', '#84cc16', '#eab308', '#f97316', '#ef4444', '#b91c1c'])(t));
+      .interpolator(t => d3.interpolateRgbBasis(['#b9f36b', '#f2b84b', '#ff7a59'])(t));
 
-    // Latency scale: 120ms (Emerald fast) -> 200ms (Yellow) -> 300ms+ (Purple/Rose slow)
+    // Latency scale: 120ms (Lime fast) -> Gold -> Coral slow
     const latencyScale = d3.scaleSequential<string>()
       .domain([120, 320])
-      .interpolator(t => d3.interpolateRgbBasis(['#10b981', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899'])(t));
+      .interpolator(t => d3.interpolateRgbBasis(['#b9f36b', '#f2b84b', '#ff7a59'])(t));
 
-    // Load share scale: 0% (Slate) -> 15% (Cyan) -> 30%+ (Emerald)
+    // Load share scale: 0% (Graphite) -> Lime -> Gold
     const loadScale = d3.scaleSequential<string>()
       .domain([0, 25])
-      .interpolator(t => d3.interpolateRgbBasis(['#334155', '#0284c7', '#10b981', '#fbbf24'])(t));
+      .interpolator(t => d3.interpolateRgbBasis(['#353d42', '#9ad84c', '#b9f36b', '#f2b84b'])(t));
 
     return { errorScale, latencyScale, loadScale };
   }, []);
@@ -200,14 +200,14 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
     // Palm drawings
     leftGroup.append('path')
       .attr('d', 'M 20 150 C 20 210, 60 230, 140 230 C 190 230, 210 200, 210 160 L 170 150 L 130 150 L 90 150 L 50 150 Z')
-      .attr('fill', '#0f172a')
-      .attr('stroke', '#334155')
+      .attr('fill', '#191d20')
+      .attr('stroke', '#353d42')
       .attr('stroke-width', 2);
 
     rightGroup.append('path')
       .attr('d', 'M 50 160 C 50 200, 70 230, 120 230 C 200 230, 240 210, 240 150 L 210 150 L 170 150 L 130 150 L 90 150 Z')
-      .attr('fill', '#0f172a')
-      .attr('stroke', '#334155')
+      .attr('fill', '#191d20')
+      .attr('stroke', '#353d42')
       .attr('stroke-width', 2);
 
     // Hand Labels
@@ -215,7 +215,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       .attr('x', 115)
       .attr('y', 200)
       .attr('text-anchor', 'middle')
-      .attr('fill', '#64748b')
+      .attr('fill', '#78838a')
       .attr('font-size', '11px')
       .attr('font-family', 'monospace')
       .attr('font-weight', 'bold')
@@ -225,7 +225,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       .attr('x', 145)
       .attr('y', 200)
       .attr('text-anchor', 'middle')
-      .attr('fill', '#64748b')
+      .attr('fill', '#78838a')
       .attr('font-size', '11px')
       .attr('font-family', 'monospace')
       .attr('font-weight', 'bold')
@@ -291,8 +291,8 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('width', fLayout.w)
           .attr('height', fLayout.h)
           .attr('rx', fLayout.w / 2)
-          .attr('fill', '#1e293b')
-          .attr('stroke', isSelected ? '#38bdf8' : isStruggling ? '#f43f5e' : '#334155')
+          .attr('fill', '#22272b')
+          .attr('stroke', isSelected ? '#b9f36b' : isStruggling ? '#ff7a59' : '#353d42')
           .attr('stroke-width', isSelected ? 3 : isStruggling ? 2 : 1.5);
 
         // Finger Pad Heatmap circle
@@ -309,7 +309,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('x', fLayout.x + fLayout.w / 2)
           .attr('y', fLayout.y + fLayout.w / 2 + 4)
           .attr('text-anchor', 'middle')
-          .attr('fill', '#020617')
+          .attr('fill', '#101214')
           .attr('font-size', '11px')
           .attr('font-family', 'monospace')
           .attr('font-weight', '900')
@@ -320,7 +320,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('x', fLayout.x + fLayout.w / 2)
           .attr('y', fLayout.y + fLayout.h - 15)
           .attr('text-anchor', 'middle')
-          .attr('fill', '#cbd5e1')
+          .attr('fill', '#bac2c7')
           .attr('font-size', '9px')
           .attr('font-family', 'monospace')
           .attr('font-weight', 'bold')
@@ -332,8 +332,8 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
             .attr('cx', fLayout.x + fLayout.w / 2)
             .attr('cy', fLayout.y - 6)
             .attr('r', 3.5)
-            .attr('fill', '#ef4444')
-            .attr('stroke', '#020617')
+            .attr('fill', '#ff7a59')
+            .attr('stroke', '#101214')
             .attr('stroke-width', 1);
         }
       });
@@ -498,8 +498,8 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('width', keyDef.w)
           .attr('height', keyH)
           .attr('rx', 6)
-          .attr('fill', isKeySelected ? '#0284c7' : isFingerSelected ? '#1e293b' : '#0f172a')
-          .attr('stroke', isKeySelected ? '#38bdf8' : isFingerSelected ? '#0284c7' : isStruggling ? '#ef4444' : '#334155')
+          .attr('fill', isKeySelected ? '#b9f36b' : isFingerSelected ? '#22272b' : '#191d20')
+          .attr('stroke', isKeySelected ? '#d2f89b' : isFingerSelected ? '#b9f36b' : isStruggling ? '#ff7a59' : '#353d42')
           .attr('stroke-width', isKeySelected || isFingerSelected ? 2 : 1);
 
         // Heatmap color indicator bar inside keycap
@@ -516,7 +516,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('x', currentX + keyDef.w / 2)
           .attr('y', currentY + keyH / 2 + (keyDef.label.length > 2 ? 3 : 2))
           .attr('text-anchor', 'middle')
-          .attr('fill', isKeySelected ? '#ffffff' : isFingerSelected ? '#38bdf8' : '#e2e8f0')
+          .attr('fill', isKeySelected ? '#101214' : isFingerSelected ? '#d2f89b' : '#dfe4e6')
           .attr('font-size', keyDef.label.length > 3 ? '9px' : '11px')
           .attr('font-family', 'monospace')
           .attr('font-weight', 'bold')
@@ -587,7 +587,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
             onClick={() => setMetric('latency')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               metric === 'latency'
-                ? 'bg-cyan-500 text-slate-950 font-black shadow-lg shadow-cyan-500/20'
+                ? 'bg-amber-500 text-slate-950 font-black'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -599,7 +599,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
             onClick={() => setMetric('load')}
             className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
               metric === 'load'
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-lg shadow-emerald-500/20'
+                ? 'bg-emerald-500 text-slate-950 font-black'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -612,7 +612,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       {/* Top Section: Anatomical Hands Model */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* Left: Interactive D3 Hands */}
-        <div className="lg:col-span-8 bg-slate-950/80 border border-slate-800 rounded-3xl p-4 flex flex-col items-center shadow-inner relative">
+        <div className="lg:col-span-8 bg-slate-950/80 border border-slate-800 rounded-3xl p-4 flex flex-col items-center relative">
           <div className="w-full flex justify-between items-center px-3 mb-1">
             <span className="text-[10px] font-mono uppercase text-slate-400 font-bold flex items-center gap-1.5">
               <Hand className="w-3.5 h-3.5 text-emerald-400" />
@@ -628,7 +628,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           <svg ref={handsSvgRef} className="w-full max-w-[620px]" />
 
           {selectedFinger && (
-            <div className="mt-2 text-xs font-mono text-cyan-400 bg-cyan-950/40 border border-cyan-800/60 px-3 py-1 rounded-xl flex items-center gap-2">
+            <div className="mt-2 text-xs font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-xl flex items-center gap-2">
               <span>Selected: <strong>{FINGER_DEFINITIONS[selectedFinger]?.name}</strong></span>
               <button
                 onClick={() => setSelectedFinger(null)}
@@ -654,7 +654,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
               </div>
               <div className="h-3 w-full bg-slate-900 rounded-full overflow-hidden flex border border-slate-800">
                 <div
-                  className="bg-cyan-500 h-full transition-all duration-500"
+                  className="bg-amber-400 h-full transition-all duration-500"
                   style={{ width: `${snapshot.leftHandLoadPercent}%` }}
                 />
                 <div
@@ -781,7 +781,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
             <button
               onClick={handleTriggerDrill}
-              className="w-full py-3 bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs rounded-xl shadow-lg shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+              className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center justify-center gap-2"
             >
               <PlaySquare className="w-4 h-4" />
               <span>Start Weak-Key Recovery Drill</span>

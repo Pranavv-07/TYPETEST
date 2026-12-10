@@ -607,19 +607,19 @@ export const StudentDetailProfileView: React.FC<StudentDetailProfileViewProps> =
             <div className="space-y-6">
               {/* Chart 1: WPM Progression */}
               <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
-                <h4 className="text-xs font-mono font-bold text-cyan-400 uppercase tracking-wider">Net Speed (WPM) Trajectory</h4>
+                <h4 className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">Net Speed (WPM) Trajectory</h4>
                 <div className="h-[280px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData} margin={{ top: 10, right: 20, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                      <XAxis dataKey="dateLabel" stroke="#64748b" textAnchor="end" fontSize={11} />
-                      <YAxis stroke="#64748b" fontSize={11} domain={[0, (dataMax: number) => Math.max(80, Math.ceil(dataMax * 1.15))]} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#22272b" />
+                      <XAxis dataKey="dateLabel" stroke="#78838a" textAnchor="end" fontSize={11} />
+                      <YAxis stroke="#78838a" fontSize={11} domain={[0, (dataMax: number) => Math.max(80, Math.ceil(dataMax * 1.15))]} />
                       <Tooltip
-                        contentStyle={{ backgroundColor: '#020617', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                        labelStyle={{ color: '#38bdf8', fontWeight: 'bold' }}
+                        contentStyle={{ backgroundColor: '#101214', borderColor: '#353d42', borderRadius: '10px', fontSize: '12px' }}
+                        labelStyle={{ color: '#b9f36b', fontWeight: 'bold' }}
                       />
-                      <Line type="monotone" dataKey="netWpm" name="Net WPM" stroke="#22d3ee" strokeWidth={3} dot={{ r: 4, fill: '#22d3ee' }} activeDot={{ r: 6 }} />
-                      <Line type="monotone" dataKey="rawWpm" name="Raw WPM" stroke="#94a3b8" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
+                      <Line type="monotone" dataKey="netWpm" name="Net WPM" stroke="#b9f36b" strokeWidth={3} dot={{ r: 4, fill: '#b9f36b' }} activeDot={{ r: 6 }} />
+                      <Line type="monotone" dataKey="rawWpm" name="Raw WPM" stroke="#a0a8ae" strokeWidth={1.5} strokeDasharray="4 4" dot={false} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -627,18 +627,18 @@ export const StudentDetailProfileView: React.FC<StudentDetailProfileViewProps> =
 
               {/* Chart 2: Accuracy Progression */}
               <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
-                <h4 className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider">Accuracy Progression (%)</h4>
+                <h4 className="text-xs font-mono font-bold text-amber-400 uppercase tracking-wider">Accuracy Progression (%)</h4>
                 <div className="h-[240px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData} margin={{ top: 10, right: 20, left: -20, bottom: 0 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                      <XAxis dataKey="dateLabel" stroke="#64748b" fontSize={11} />
-                      <YAxis stroke="#64748b" fontSize={11} domain={[70, 100]} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#22272b" />
+                      <XAxis dataKey="dateLabel" stroke="#78838a" fontSize={11} />
+                      <YAxis stroke="#78838a" fontSize={11} domain={[70, 100]} />
                       <Tooltip
-                        contentStyle={{ backgroundColor: '#020617', borderColor: '#334155', borderRadius: '12px', fontSize: '12px' }}
-                        labelStyle={{ color: '#34d399', fontWeight: 'bold' }}
+                        contentStyle={{ backgroundColor: '#101214', borderColor: '#353d42', borderRadius: '10px', fontSize: '12px' }}
+                        labelStyle={{ color: '#f2b84b', fontWeight: 'bold' }}
                       />
-                      <Line type="monotone" dataKey="accuracy" name="Accuracy %" stroke="#34d399" strokeWidth={3} dot={{ r: 4, fill: '#34d399' }} />
+                      <Line type="monotone" dataKey="accuracy" name="Accuracy %" stroke="#f2b84b" strokeWidth={3} dot={{ r: 4, fill: '#f2b84b' }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>

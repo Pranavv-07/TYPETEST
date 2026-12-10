@@ -103,14 +103,14 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
           </div>
           <div className="grid grid-cols-2 gap-2 text-slate-300">
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-cyan-400" />
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>Net Speed:</span>
-              <strong className="text-cyan-300 font-bold">{data.netWpm} WPM</strong>
+              <strong className="text-emerald-300 font-bold">{data.netWpm} WPM</strong>
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span className="w-2 h-2 rounded-full bg-amber-400" />
               <span>Accuracy:</span>
-              <strong className="text-emerald-300 font-bold">{data.accuracy}%</strong>
+              <strong className="text-amber-300 font-bold">{data.accuracy}%</strong>
             </div>
             <div className="flex items-center gap-1.5 text-slate-400 text-[11px]">
               <span>Raw: {data.rawWpm} WPM</span>
@@ -131,9 +131,9 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
         <div>
           <div className="flex items-center gap-2">
-            <TrendingUp className="w-5 h-5 text-cyan-400" />
+            <TrendingUp className="w-5 h-5 text-emerald-400" />
             <h2 className="text-lg font-bold text-slate-100">Performance Over Time</h2>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
               Recharts Telemetry
             </span>
           </div>
@@ -148,7 +148,7 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
             onClick={() => setFilterRange('all')}
             className={`px-3 py-1 text-xs font-mono rounded-lg transition-all ${
               filterRange === 'all'
-                ? 'bg-slate-800 text-cyan-300 font-bold border border-slate-700'
+                ? 'bg-slate-800 text-emerald-300 font-bold border border-slate-700'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -158,7 +158,7 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
             onClick={() => setFilterRange('10')}
             className={`px-3 py-1 text-xs font-mono rounded-lg transition-all ${
               filterRange === '10'
-                ? 'bg-slate-800 text-cyan-300 font-bold border border-slate-700'
+                ? 'bg-slate-800 text-emerald-300 font-bold border border-slate-700'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -168,7 +168,7 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
             onClick={() => setFilterRange('5')}
             className={`px-3 py-1 text-xs font-mono rounded-lg transition-all ${
               filterRange === '5'
-                ? 'bg-slate-800 text-cyan-300 font-bold border border-slate-700'
+                ? 'bg-slate-800 text-emerald-300 font-bold border border-slate-700'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
@@ -181,7 +181,7 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
         <div className="p-3 bg-slate-950/70 border border-slate-800/80 rounded-xl">
           <span className="text-[10px] text-slate-500 block uppercase">Peak Verified</span>
-          <span className="text-xl font-bold text-cyan-400">{stats.peakWpm} <span className="text-xs font-normal text-slate-500">WPM</span></span>
+          <span className="text-xl font-bold text-emerald-400">{stats.peakWpm} <span className="text-xs font-normal text-slate-500">WPM</span></span>
         </div>
         <div className="p-3 bg-slate-950/70 border border-slate-800/80 rounded-xl">
           <span className="text-[10px] text-slate-500 block uppercase">Average Speed</span>
@@ -206,22 +206,22 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
             <LineChart data={chartData} margin={{ top: 10, right: 15, left: -10, bottom: 5 }}>
               <defs>
                 <linearGradient id="wpmColor" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.8} />
-                  <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.1} />
+                  <stop offset="5%" stopColor="#b9f36b" stopOpacity={0.8} />
+                  <stop offset="95%" stopColor="#b9f36b" stopOpacity={0.1} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" vertical={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="#22272b" vertical={false} />
               <XAxis
                 dataKey="shortLabel"
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11, fontFamily: 'monospace' }}
+                stroke="#78838a"
+                tick={{ fill: '#a0a8ae', fontSize: 11, fontFamily: 'monospace' }}
                 tickLine={false}
               />
               {/* Left Y Axis: WPM */}
               <YAxis
                 yAxisId="left"
-                stroke="#06b6d4"
-                tick={{ fill: '#38bdf8', fontSize: 11, fontFamily: 'monospace' }}
+                stroke="#b9f36b"
+                tick={{ fill: '#b9f36b', fontSize: 11, fontFamily: 'monospace' }}
                 tickLine={false}
                 axisLine={false}
                 domain={[0, (dataMax: number) => {
@@ -233,8 +233,8 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
               <YAxis
                 yAxisId="right"
                 orientation="right"
-                stroke="#10b981"
-                tick={{ fill: '#34d399', fontSize: 11, fontFamily: 'monospace' }}
+                stroke="#f2b84b"
+                tick={{ fill: '#f7d58a', fontSize: 11, fontFamily: 'monospace' }}
                 tickLine={false}
                 axisLine={false}
                 domain={[60, 100]}
@@ -251,21 +251,21 @@ export const PerformanceOverTimeChart: React.FC<PerformanceOverTimeChartProps> =
                 type="monotone"
                 dataKey="netWpm"
                 name="Net Speed (WPM)"
-                stroke="#22d3ee"
+                stroke="#b9f36b"
                 strokeWidth={3}
-                dot={{ r: 4, fill: '#06b6d4', stroke: '#0f172a', strokeWidth: 2 }}
-                activeDot={{ r: 6, fill: '#67e8f9', stroke: '#0f172a', strokeWidth: 2 }}
+                dot={{ r: 4, fill: '#b9f36b', stroke: '#191d20', strokeWidth: 2 }}
+                activeDot={{ r: 6, fill: '#d2f89b', stroke: '#191d20', strokeWidth: 2 }}
               />
               <Line
                 yAxisId="right"
                 type="monotone"
                 dataKey="accuracy"
                 name="Accuracy (%)"
-                stroke="#34d399"
+                stroke="#f2b84b"
                 strokeWidth={2}
                 strokeDasharray="4 4"
-                dot={{ r: 3, fill: '#10b981', stroke: '#0f172a', strokeWidth: 1.5 }}
-                activeDot={{ r: 5, fill: '#6ee7b7' }}
+                dot={{ r: 3, fill: '#f2b84b', stroke: '#191d20', strokeWidth: 1.5 }}
+                activeDot={{ r: 5, fill: '#f7d58a' }}
               />
             </LineChart>
           </ResponsiveContainer>
