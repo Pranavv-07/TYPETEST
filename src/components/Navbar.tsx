@@ -5,7 +5,6 @@ import {
   VolumeX,
   LogOut,
   ChevronDown,
-  Keyboard,
   PlaySquare,
   Sparkles,
   Users,
@@ -61,11 +60,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             type="button"
             onClick={() => setCurrentView('arena')}
-            className="text-left cursor-pointer select-none shrink-0 flex items-center gap-2.5"
+            className="text-left cursor-pointer select-none shrink-0 flex items-center"
           >
-            <div className="w-9 h-9 rounded-xl bg-[#1C242F] border border-[#282F3A] flex items-center justify-center text-[#39C0FA] shrink-0">
-              <Keyboard className="w-5 h-5" />
-            </div>
             <span className="font-bold text-xl tracking-tight leading-none">
               <span className="text-[#F0F3F4]">TYPE</span>
               <span className="text-[#39C0FA]">TEST</span>
