@@ -38,8 +38,8 @@ export const TypeTestLoader: React.FC<TypeTestLoaderProps> = ({
 }) => {
   const containerClass =
     variant === 'fullscreen'
-      ? 'fixed inset-0 z-[9999] grid place-items-center bg-[#101214]/95 backdrop-blur-sm text-[#f0f3f4] font-mono'
-      : `w-full grid place-items-center bg-[#101214] text-[#f0f3f4] font-mono rounded-3xl border border-[#353d42]/60 ${
+      ? 'fixed inset-0 z-[9999] grid place-items-center bg-[#101214]/95 backdrop-blur-sm text-[#F0F3F4] font-mono'
+      : `w-full grid place-items-center bg-[#101214] text-[#F0F3F4] font-mono rounded-3xl border border-[#282F3A] ${
           compact ? 'py-8 px-4' : 'py-12 px-6'
         }`;
 
@@ -52,7 +52,7 @@ export const TypeTestLoader: React.FC<TypeTestLoaderProps> = ({
       >
         <div
           aria-hidden="true"
-          className="px-[14px] pt-[13px] pb-[17px] border border-[#353d42] rounded-[15px] bg-[#191d20] shadow-[0_5px_0_#080a0b,0_12px_28px_rgba(0,0,0,0.3)] grid gap-[7px]"
+          className="typetest-keyboard-tray px-[14px] pt-[13px] pb-[17px] border border-[#282F3A] rounded-[15px] bg-[#1C242F] shadow-[0_5px_0_#080a0b,0_12px_28px_rgba(0,0,0,0.3)] grid gap-[7px]"
         >
           {KEY_ROWS.map((row, rIdx) => (
             <div key={rIdx} className="flex gap-[7px] justify-center">
@@ -77,14 +77,14 @@ export const TypeTestLoader: React.FC<TypeTestLoaderProps> = ({
 
         <div
           aria-hidden="true"
-          className="flex items-center gap-1 text-[28px] font-bold tracking-[0.12em] leading-[1.1]"
+          className="flex items-center gap-0.5 text-[28px] font-bold tracking-[0.12em] leading-[1.1]"
         >
-          <span>TYPE</span>
-          <span className="text-[#b9f36b]">TEST</span>
-          <i className="typetest-cursor" />
+          <span className="text-[#F0F3F4]">TYPE</span>
+          <span className="text-[#39C0FA]">TEST</span>
+          <i className="typetest-cursor ml-1" />
         </div>
 
-        <p className="m-0 text-xs tracking-[0.015em] text-[#a0a8ae]">{status}</p>
+        <p className="m-0 text-xs tracking-[0.015em] text-[#BABABA]">{status}</p>
 
         <div className="typetest-track" aria-hidden="true">
           <span className="typetest-track-bar" />

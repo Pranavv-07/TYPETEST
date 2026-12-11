@@ -81,9 +81,12 @@ interface AppContextType {
   auditLogs: AuditLogEntry[];
   reports: TestReport[];
   soundEnabled: boolean;
+  theme: 'light' | 'dark';
   isLoading: boolean;
   isDatabaseConnected: boolean;
   setSoundEnabled: (enabled: boolean) => void;
+  setTheme: (theme: 'light' | 'dark') => void;
+  toggleTheme: () => void;
   refreshData: () => Promise<void>;
   login: (identifier: string, pass: string) => Promise<{ success: boolean; user?: User; message?: string }>;
   logout: () => void;
@@ -152,6 +155,7 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const USER_SESSION_KEY = 'testtype_session_user';
 const SOUND_KEY = 'testtype_sound_v2';
+const THEME_KEY = 'testtype_theme_v1';
 const MODULE_CONTROLS_KEY = 'testtype_module_controls_v3';
 
 const DEFAULT_MODULE_CONTROLS: Record<PlatformModuleKey, ModuleControlConfig> = {
@@ -244,6 +248,36 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return true;
     }
   });
+
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch {
+      // Ignore storage error
+    }
+    return 'dark';
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Ignore storage error
+    }
+    if (typeof document !== 'undefined') {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    }
+  }, [theme]);
+
+  const setTheme = useCallback((nextTheme: 'light' | 'dark') => {
+    setThemeState(nextTheme);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState(prev => (prev === 'dark' ? 'light' : 'dark'));
+  }, []);
 
   const mergeModuleControls = (
     raw: unknown,
@@ -1303,9 +1337,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         auditLogs,
         reports,
         soundEnabled,
+        theme,
         isLoading,
         isDatabaseConnected,
         setSoundEnabled,
+        setTheme,
+        toggleTheme,
         refreshData,
         login,
         logout,

@@ -14,7 +14,6 @@ import {
   ArrowRight,
   TrendingUp,
   Clock,
-  Sparkles,
   ChevronRight
 } from 'lucide-react';
 import { formatISTDate } from '../../utils/dateUtils';
@@ -120,18 +119,13 @@ export const TrainerMyClassesView: React.FC<TrainerMyClassesViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Header & Controls */}
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
+      <div className="bg-[#1C242F] border border-[#282F3A] p-6 rounded-3xl flex flex-col lg:flex-row lg:items-center justify-between gap-4 shadow-xl">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-[10px] font-mono font-bold uppercase tracking-wider">
-              Faculty Class Management
-            </span>
-          </div>
-          <h2 className="text-xl font-bold text-slate-100 flex items-center gap-2.5 mt-2">
-            <School className="w-5 h-5 text-cyan-400" />
+          <h2 className="text-xl font-semibold text-[#F0F3F4] flex items-center gap-2.5">
+            <School className="w-5 h-5 text-[#39C0FA]" />
             <span>My Assigned Classes & Student Analytics</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs text-[#BABABA] mt-1 max-w-2xl leading-relaxed">
             Select an academic cohort below to inspect detailed student rosters, assessment attempts, time-series performance charts, practice histories, and activity logs.
           </p>
         </div>
@@ -139,29 +133,29 @@ export const TrainerMyClassesView: React.FC<TrainerMyClassesViewProps> = ({
         {/* Search & Sort */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative min-w-[220px]">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#808080] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search classes or codes..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+              className="w-full bg-[#111822] border border-[#282F3A] rounded-xl pl-10 pr-4 py-2 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
             />
           </div>
 
-          <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300">
-            <Filter className="w-3.5 h-3.5 text-slate-400" />
-            <span className="font-mono text-slate-500">Sort:</span>
+          <div className="flex items-center gap-1.5 bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-1.5 text-xs text-[#BABABA]">
+            <Filter className="w-3.5 h-3.5 text-[#808080]" />
+            <span className="font-mono text-[#808080]">Sort:</span>
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value as any)}
-              className="bg-transparent text-slate-200 focus:outline-none font-medium cursor-pointer"
+              className="bg-transparent text-[#F0F3F4] focus:outline-none font-medium cursor-pointer"
             >
-              <option value="name" className="bg-slate-900">Name (A-Z)</option>
-              <option value="size" className="bg-slate-900">Class Size</option>
-              <option value="wpm" className="bg-slate-900">Avg Speed (WPM)</option>
-              <option value="accuracy" className="bg-slate-900">Avg Accuracy</option>
-              <option value="activity" className="bg-slate-900">Latest Activity</option>
+              <option value="name" className="bg-[#1C242F]">Name (A-Z)</option>
+              <option value="size" className="bg-[#1C242F]">Class Size</option>
+              <option value="wpm" className="bg-[#1C242F]">Avg Speed (WPM)</option>
+              <option value="accuracy" className="bg-[#1C242F]">Avg Accuracy</option>
+              <option value="activity" className="bg-[#1C242F]">Latest Activity</option>
             </select>
           </div>
         </div>
@@ -169,12 +163,12 @@ export const TrainerMyClassesView: React.FC<TrainerMyClassesViewProps> = ({
 
       {/* Classes Grid */}
       {processedClasses.length === 0 ? (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-slate-800/80 text-slate-400 flex items-center justify-center mx-auto">
+        <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-12 text-center space-y-3">
+          <div className="w-12 h-12 rounded-2xl bg-[#111822] border border-[#282F3A] text-[#808080] flex items-center justify-center mx-auto">
             <School className="w-6 h-6" />
           </div>
-          <h3 className="text-base font-bold text-slate-200">No Assigned Classes Found</h3>
-          <p className="text-xs text-slate-400 max-w-md mx-auto">
+          <h3 className="text-base font-bold text-[#F0F3F4]">No Assigned Classes Found</h3>
+          <p className="text-xs text-[#BABABA] max-w-md mx-auto">
             {searchQuery
               ? `No classes match your search query "${searchQuery}". Try clearing the search filter.`
               : 'You currently have no classes assigned to your trainer profile. Please contact the academic administrator to assign classes.'}
@@ -186,58 +180,58 @@ export const TrainerMyClassesView: React.FC<TrainerMyClassesViewProps> = ({
             <div
               key={room.id}
               onClick={() => onSelectClass(room)}
-              className="bg-slate-900 border border-slate-800 hover:border-cyan-500/50 rounded-3xl p-6 flex flex-col justify-between gap-5 shadow-xl transition-all cursor-pointer group"
+              className="bg-[#1C242F] border border-[#282F3A] hover:border-[#39C0FA]/60 rounded-3xl p-6 flex flex-col justify-between gap-5 shadow-xl transition-all cursor-pointer group"
             >
               {/* Card Top */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="px-2.5 py-0.5 rounded text-[10px] font-mono uppercase font-bold tracking-wider bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
-                    {room.code || 'SECTION'}
+                  <span className="text-xs font-mono font-medium text-[#39C0FA]">
+                    {room.code || 'Section'}
                   </span>
-                  <span className="text-xs font-mono text-slate-400 flex items-center gap-1">
-                    <Users className="w-3.5 h-3.5 text-cyan-400" />
+                  <span className="text-xs font-mono text-[#BABABA] flex items-center gap-1">
+                    <Users className="w-3.5 h-3.5 text-[#39C0FA]" />
                     <span>{enrolledCount} Enrolled</span>
                   </span>
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
+                  <h3 className="text-base font-semibold text-[#F0F3F4] group-hover:text-[#39C0FA] transition-colors">
                     {room.name}
                   </h3>
-                  <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">
+                  <p className="text-xs text-[#BABABA] line-clamp-1 mt-0.5">
                     {room.description || 'Institutional Typing Cohort'}
                   </p>
                 </div>
 
                 {/* Metrics Breakdown */}
                 <div className="grid grid-cols-2 gap-2.5 pt-2">
-                  <div className="bg-slate-950/80 border border-slate-800/80 p-3 rounded-2xl space-y-0.5">
-                    <div className="text-[10px] font-mono text-slate-400 uppercase">Avg Speed</div>
-                    <div className="text-lg font-black font-mono text-cyan-400">{avgWpm} <span className="text-xs font-normal text-slate-400">WPM</span></div>
+                  <div className="bg-[#111822] border border-[#282F3A] p-3 rounded-2xl space-y-0.5">
+                    <div className="text-xs font-medium text-[#BABABA]">Avg speed</div>
+                    <div className="text-lg font-semibold font-mono text-[#39C0FA]">{avgWpm} <span className="text-xs font-normal text-[#808080]">WPM</span></div>
                   </div>
-                  <div className="bg-slate-950/80 border border-slate-800/80 p-3 rounded-2xl space-y-0.5">
-                    <div className="text-[10px] font-mono text-slate-400 uppercase">Avg Accuracy</div>
-                    <div className="text-lg font-black font-mono text-emerald-400">{avgAccuracy}%</div>
+                  <div className="bg-[#111822] border border-[#282F3A] p-3 rounded-2xl space-y-0.5">
+                    <div className="text-xs font-medium text-[#BABABA]">Avg accuracy</div>
+                    <div className="text-lg font-semibold font-mono text-[#F47025]">{avgAccuracy}%</div>
                   </div>
                 </div>
 
                 {/* Secondary stats row */}
-                <div className="space-y-1.5 text-xs text-slate-300 font-mono pt-1">
-                  <div className="flex justify-between items-center py-1 border-b border-slate-800/60">
-                    <span className="text-slate-400">Tests Completed:</span>
-                    <span className="font-bold text-slate-200">{completedAttempts} attempts</span>
+                <div className="space-y-1.5 text-xs text-[#BABABA] font-mono pt-1">
+                  <div className="flex justify-between items-center py-1 border-b border-[#282F3A]">
+                    <span className="text-[#808080]">Tests Completed:</span>
+                    <span className="font-semibold text-[#F0F3F4]">{completedAttempts} attempts</span>
                   </div>
-                  <div className="flex justify-between items-center py-1 border-b border-slate-800/60">
-                    <span className="text-slate-400">Practice Sessions:</span>
-                    <span className="font-bold text-slate-200">{practiceSessionsCount} recorded</span>
+                  <div className="flex justify-between items-center py-1 border-b border-[#282F3A]">
+                    <span className="text-[#808080]">Practice Sessions:</span>
+                    <span className="font-semibold text-[#F0F3F4]">{practiceSessionsCount} recorded</span>
                   </div>
-                  <div className="flex justify-between items-center py-1 border-b border-slate-800/60">
-                    <span className="text-slate-400">Active (7 Days):</span>
-                    <span className="font-bold text-emerald-400">{activeLast7Days} students</span>
+                  <div className="flex justify-between items-center py-1 border-b border-[#282F3A]">
+                    <span className="text-[#808080]">Active (7 Days):</span>
+                    <span className="font-semibold text-[#3EB75E]">{activeLast7Days} students</span>
                   </div>
                   <div className="flex justify-between items-center py-1">
-                    <span className="text-slate-400">Never Attempted:</span>
-                    <span className={`font-bold ${neverAttemptedCount > 0 ? 'text-amber-400' : 'text-slate-400'}`}>
+                    <span className="text-[#808080]">Never Attempted:</span>
+                    <span className={`font-semibold ${neverAttemptedCount > 0 ? 'text-[#FF8F3C]' : 'text-[#808080]'}`}>
                       {neverAttemptedCount} students
                     </span>
                   </div>
@@ -245,11 +239,11 @@ export const TrainerMyClassesView: React.FC<TrainerMyClassesViewProps> = ({
               </div>
 
               {/* Card Footer */}
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs font-mono">
-                <span className="text-[11px] text-slate-400 truncate max-w-[180px]">
+              <div className="pt-3 border-t border-[#282F3A] flex items-center justify-between text-xs font-mono">
+                <span className="text-xs text-[#808080] truncate max-w-[180px]">
                   {latestTimestamp ? `Active: ${formatISTDate(latestTimestamp)}` : 'No recent activity'}
                 </span>
-                <span className="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 font-bold transition-all flex items-center gap-1 group-hover:translate-x-0.5">
+                <span className="px-3 py-1.5 rounded-xl bg-[#03519B] group-hover:bg-[#0464BC] text-white font-semibold transition-all flex items-center gap-1 group-hover:translate-x-0.5">
                   <span>View Roster</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </span>

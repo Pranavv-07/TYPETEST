@@ -35,7 +35,6 @@ import {
   Lock,
   Download,
   Calendar,
-  Sparkles,
   Check,
   LayoutDashboard,
   Swords,
@@ -257,7 +256,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       {/* Student Welcome & Profile Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6 shadow-md relative overflow-hidden">
         <div className="flex items-center gap-5 z-10">
           <StudentAvatar
             rollNo={currentUser?.rollNo || currentUser?.username}
@@ -266,25 +265,25 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
             size="xl"
             rounded="rounded-2xl"
             border={true}
-            borderColor="border-emerald-500/40"
+            borderColor="border-[#282F3A]"
             showBadge={true}
           />
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Verified Candidate
+              <span className="px-2.5 py-0.5 rounded-full bg-[#03519B] text-white text-xs font-semibold">
+                VERIFIED CANDIDATE
               </span>
-              <span className="text-xs font-mono text-emerald-400 font-bold">
+              <span className="px-2.5 py-0.5 rounded-full bg-[#111822] border border-[#282F3A] text-xs font-mono text-[#F0F3F4] font-medium">
                 Roll No: {currentUser?.rollNo || currentUser?.username}
               </span>
-              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5 text-orange-400 fill-orange-400 animate-pulse" />
-                <span>{streakStats.currentStreak} Day Streak</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#F47025]/20 text-[#F47025] border border-[#F47025]/30 text-xs font-semibold flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5 fill-[#F47025]" />
+                <span>{streakStats.currentStreak} DAY STREAK</span>
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-100">{currentUser?.name}</h1>
-            <p className="text-xs text-slate-400">
-              Enrolled Cohort • <strong className="text-slate-200">{studentClass?.name || 'Standard Cohort'}</strong>
+            <h1 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4]">{currentUser?.name}</h1>
+            <p className="text-xs text-[#BABABA]">
+              Enrolled Cohort · <strong className="text-[#F0F3F4] font-medium">{studentClass?.name || 'Full Stack Python AI Dev_2028'}</strong>
             </p>
           </div>
         </div>
@@ -293,89 +292,82 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
         <div className="z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <button
             onClick={onOpenPractice}
-            className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-extrabold text-xs bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-all shadow-md cursor-pointer"
+            className="flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-semibold text-xs bg-[#03519B] hover:bg-[#0464BC] text-white transition-all cursor-pointer shadow-sm"
           >
-            <Zap className="w-4 h-4 text-emerald-400" />
+            <Zap className="w-4 h-4 fill-white text-white" />
             <span>Open Practice Arena</span>
           </button>
         </div>
-
-        {/* Decorative corner accent */}
-        <div className="absolute -right-12 -bottom-12 w-48 h-48 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* Metrics Summary Strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
         {/* Daily Streak Card */}
-        <div className="bg-gradient-to-br from-orange-500/15 via-slate-900 to-slate-900 border border-orange-500/30 p-4 rounded-2xl relative overflow-hidden shadow-md col-span-2 sm:col-span-1">
-          <div className="flex items-center justify-between text-[11px] font-mono text-orange-400 font-bold">
+        <div className="bg-[#1C242F] border border-[#F47025]/60 p-4 rounded-2xl relative overflow-hidden shadow-sm col-span-2 sm:col-span-1">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#F47025]">
             <span>DAILY STREAK</span>
-            <div className="p-1 rounded-lg bg-orange-500/20 text-orange-400">
-              <Flame className="w-4 h-4 fill-orange-400 animate-pulse" />
+            <div className="p-1 rounded-lg bg-[#F47025]/20 text-[#F47025]">
+              <Flame className="w-4 h-4 fill-[#F47025]" />
             </div>
           </div>
           <div className="flex items-baseline gap-1.5 mt-1">
-            <span className="text-3xl font-black font-mono text-orange-400">
+            <span className="text-3xl font-semibold font-mono text-[#F47025]">
               {streakStats.currentStreak}
             </span>
-            <span className="text-xs text-slate-400 font-mono font-bold">DAYS</span>
+            <span className="text-xs text-[#F0F3F4] font-semibold font-mono">DAYS</span>
           </div>
-          <div className="text-[10px] text-slate-400 mt-0.5 flex items-center gap-1">
-            {streakStats.practicedToday ? (
-              <span className="text-emerald-400 font-medium">✓ Practiced today</span>
-            ) : (
-              <span className="text-amber-300">Practice today to extend</span>
-            )}
+          <div className="text-xs text-[#BABABA] mt-0.5">
+            Practice today to extend
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 rounded-2xl">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#BABABA]">
             <span>ASSIGNED TESTS</span>
-            <Target className="w-4 h-4 text-emerald-400" />
+            <Target className="w-4 h-4 text-[#39C0FA]" />
           </div>
-          <div className="text-3xl font-black font-mono text-slate-100 mt-1">{visibleAssignedTests.length}</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Active curriculum</div>
+          <div className="text-3xl font-semibold font-mono text-[#F0F3F4] mt-1">{visibleAssignedTests.length}</div>
+          <div className="text-xs text-[#BABABA] mt-0.5">Active curriculum</div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 rounded-2xl">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#BABABA]">
             <span>COMPLETED</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+            <CheckCircle2 className="w-4 h-4 text-[#39C0FA]" />
           </div>
-          <div className="text-3xl font-black font-mono text-emerald-400 mt-1">
+          <div className="text-3xl font-semibold font-mono text-[#F0F3F4] mt-1">
             {studentSubmissions.length}
           </div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Recorded submissions</div>
+          <div className="text-xs text-[#BABABA] mt-0.5">Recorded submissions</div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 rounded-2xl">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#BABABA]">
             <span>BEST SPEED</span>
-            <Zap className="w-4 h-4 text-emerald-400" />
+            <Zap className="w-4 h-4 text-[#39C0FA]" />
           </div>
-          <div className="text-3xl font-black font-mono text-emerald-400 mt-1">{bestWpm} <span className="text-xs text-slate-400">WPM</span></div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Net verified speed</div>
+          <div className="text-3xl font-semibold font-mono text-[#39C0FA] mt-1">{bestWpm} <span className="text-xs text-[#BABABA] font-sans font-medium">WPM</span></div>
+          <div className="text-xs text-[#BABABA] mt-0.5">Net verified speed</div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-          <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 rounded-2xl">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#BABABA]">
             <span>CERTIFICATES</span>
-            <Award className="w-4 h-4 text-amber-400" />
+            <Award className="w-4 h-4 text-[#F47025]" />
           </div>
-          <div className="text-3xl font-black font-mono text-amber-400 mt-1">{studentCertificates.length}</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Milestone credentials</div>
+          <div className="text-3xl font-semibold font-mono text-[#F47025] mt-1">{studentCertificates.length}</div>
+          <div className="text-xs text-[#BABABA] mt-0.5">Milestone credentials</div>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-slate-800 gap-6 text-sm font-semibold overflow-x-auto">
+      <div className="flex border-b border-[#282F3A] gap-6 text-sm font-semibold overflow-x-auto">
         <button
           onClick={() => setActiveTab('dashboard')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'dashboard'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <LayoutDashboard className="w-4 h-4" />
@@ -384,12 +376,12 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
         {onOpenAcademy && (
           <button
             onClick={onOpenAcademy}
-            className="pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer border-transparent text-amber-400 hover:text-amber-300"
+            className="pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer border-transparent text-[#F47025] hover:text-[#FF8F3C]"
           >
-            <GraduationCap className="w-4 h-4 text-amber-400" />
+            <GraduationCap className="w-4 h-4 text-[#F47025]" />
             <span>Typing Academy Track</span>
             {activeAcademyAssignments.length > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              <span className="px-2 py-0.5 rounded-md bg-[#03519B]/30 border border-[#39C0FA]/40 text-xs font-mono font-medium text-[#39C0FA]">
                 Assigned ({activeAcademyAssignments.length})
               </span>
             )}
@@ -399,19 +391,19 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
           onClick={() => setActiveTab('achievements')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'achievements'
-              ? 'border-amber-400 text-amber-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#F8B81F] text-[#F8B81F]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
-          <Trophy className="w-4 h-4 text-amber-400" />
+          <Trophy className="w-4 h-4 text-[#F8B81F]" />
           <span>Achievements & Badges</span>
         </button>
         <button
           onClick={() => setActiveTab('biometrics')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'biometrics'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Hand className="w-4 h-4" />
@@ -421,8 +413,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
           onClick={() => setActiveTab('assigned')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'assigned'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Code2 className="w-4 h-4" />
@@ -432,8 +424,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
           onClick={() => setActiveTab('leaderboard')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'leaderboard'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Trophy className="w-4 h-4" />
@@ -443,8 +435,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
           onClick={() => setActiveTab('history')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'history'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Target className="w-4 h-4" />
@@ -454,8 +446,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
           onClick={() => setActiveTab('certificates')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'certificates'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#F47025] text-[#F47025]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Award className="w-4 h-4" />
@@ -464,7 +456,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
         {onOpenMultiplayer && (
           <button
             onClick={onOpenMultiplayer}
-            className="pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all border-transparent text-emerald-400 hover:text-emerald-300 cursor-pointer"
+            className="pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all border-transparent text-[#39C0FA] hover:text-[#F0F3F4] cursor-pointer"
           >
             <Swords className="w-4 h-4" />
             <span>Multiplayer Arena</span>
@@ -569,35 +561,27 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
         return (
           <ErrorBoundary fallbackTitle="Unable to load Assigned Tests">
           <div className="space-y-4">
-            <div className="p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-2xl text-xs text-slate-300 flex items-start gap-3">
-              <GraduationCap className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+            <div className="p-4 bg-[#03519B]/10 border border-[#39C0FA]/25 rounded-2xl text-xs text-[#BABABA] flex items-start gap-3">
+              <GraduationCap className="w-5 h-5 text-[#39C0FA] shrink-0 mt-0.5" />
               <div>
-                <strong>Trainer & Institutional Assessments:</strong> These tests are assigned directly by your trainer or organization. Anti-cheat monitoring is active — copying, pasting, and window switching are audited. Custom tests can be attempted <strong>only once</strong> within their active time window (in IST).
+                <strong className="text-[#F0F3F4]">Trainer & Institutional Assessments:</strong> These tests are assigned directly by your trainer or organization. Anti-cheat monitoring is active — copying, pasting, and window switching are audited. Custom tests can be attempted <strong className="text-[#F0F3F4]">only once</strong> within their active time window (in IST).
               </div>
             </div>
 
             {/* Active Academy Track Banner if Assigned */}
             {activeAcademyAssignments.length > 0 && onOpenAcademy && (
-              <div className="bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="bg-[#1C242F] border border-[#F47025]/40 rounded-2xl p-5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
-                      <GraduationCap className="w-3.5 h-3.5 text-amber-400" /> Faculty Curriculum Track
-                    </span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                      Open for All Students
-                    </span>
-                  </div>
-                  <h3 className="text-base font-black text-slate-100">
+                  <h3 className="text-base font-semibold text-[#F0F3F4]">
                     {activeAcademyAssignments[0]?.title || 'Touch Typing Academy Track'}
                   </h3>
-                  <p className="text-xs text-slate-300">
-                    Cohort Target: <strong className="text-slate-100">{activeAcademyAssignments[0]?.className || 'All Cohorts'}</strong> • Levels: <strong className="text-emerald-400">{activeAcademyAssignments[0]?.levelIds?.join(', ') || '1 to 7'}</strong> • Passing Criteria: <strong className="text-emerald-400">{activeAcademyAssignments[0]?.minAccuracy || 95}% Min Accuracy</strong>
+                  <p className="text-xs text-[#BABABA]">
+                    Cohort Target: <strong className="text-[#F0F3F4]">{activeAcademyAssignments[0]?.className || 'All Cohorts'}</strong> · Levels: <strong className="text-[#39C0FA]">{activeAcademyAssignments[0]?.levelIds?.join(', ') || '1 to 7'}</strong> · Passing Criteria: <strong className="text-[#F47025]">{activeAcademyAssignments[0]?.minAccuracy || 95}% Min Accuracy</strong>
                   </p>
                 </div>
                 <button
                   onClick={onOpenAcademy}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all shadow-md flex items-center gap-2 shrink-0 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#F47025] hover:bg-[#DC601C] text-[#101214] font-semibold text-xs transition-all flex items-center gap-2 shrink-0 cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
                   <span>Open Academy Track</span>
@@ -606,13 +590,13 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
             )}
 
             {/* Sub-category Filter Tabs */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-3">
+            <div className="flex flex-wrap items-center gap-2 border-b border-[#282F3A] pb-3">
               <button
                 onClick={() => setAssignedSubFilter('all')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                   assignedSubFilter === 'all'
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#03519B] text-white border border-[#39C0FA]/40'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
               >
                 All Assigned ({testsWithStatus.length})
@@ -621,8 +605,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 onClick={() => setAssignedSubFilter('active')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                   assignedSubFilter === 'active'
-                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/40'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
               >
                 Active ({activeCount})
@@ -631,8 +615,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 onClick={() => setAssignedSubFilter('upcoming')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                   assignedSubFilter === 'upcoming'
-                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FF8F3C]/15 text-[#FF8F3C] border border-[#FF8F3C]/40'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
               >
                 Upcoming ({upcomingCount})
@@ -641,8 +625,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 onClick={() => setAssignedSubFilter('completed')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                   assignedSubFilter === 'completed'
-                    ? 'bg-slate-700 text-slate-100 border border-slate-500'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#22272E] text-[#F0F3F4] border border-[#39C0FA]/40'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
               >
                 Completed ({completedCount})
@@ -651,8 +635,8 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 onClick={() => setAssignedSubFilter('expired')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
                   assignedSubFilter === 'expired'
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#FF0003]/15 text-rose-400 border border-[#FF0003]/40'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
               >
                 Expired ({expiredCount})
@@ -665,83 +649,84 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                   return (
                     <div
                       key={test.id}
-                      className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 space-y-4 flex flex-col justify-between transition-all shadow-lg"
+                      className="bg-[#1C242F] border border-[#282F3A] hover:border-[#39C0FA]/50 rounded-2xl p-5 space-y-4 flex flex-col justify-between transition-all shadow-lg"
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold tracking-wider bg-slate-800 text-slate-300">
-                              {test.category}
-                            </span>
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono capitalize ${
+                          <div className="flex items-center gap-2 flex-wrap text-xs font-mono text-[#BABABA]">
+                            <span className="capitalize text-[#F0F3F4]">{test.category}</span>
+                            <span>·</span>
+                            <span className={`capitalize ${
                               test.difficulty === 'easy'
-                                ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
+                                ? 'text-[#3EB75E]'
                                 : test.difficulty === 'hard'
-                                ? 'text-rose-400 bg-rose-500/10 border border-rose-500/20'
-                                : 'text-amber-400 bg-amber-500/10 border border-amber-500/20'
+                                ? 'text-rose-400'
+                                : 'text-[#FF8F3C]'
                             }`}>
                               {test.difficulty || 'medium'}
                             </span>
                             {test.isCustomAssignment && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                                Single Attempt
-                              </span>
+                              <>
+                                <span>·</span>
+                                <span className="text-[#39C0FA]">Single attempt</span>
+                              </>
                             )}
                             {test.language && test.language !== 'none' && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-950 text-emerald-300 border border-emerald-800">
-                                {test.language}
-                              </span>
+                              <>
+                                <span>·</span>
+                                <span className="text-[#39C0FA]">{test.language}</span>
+                              </>
                             )}
                           </div>
 
                           <div className="flex items-center gap-2">
-                            <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                            <span className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${
                               statusCategory === 'completed'
-                                ? 'bg-slate-800 text-slate-200 border border-slate-600'
+                                ? 'bg-[#111822] text-[#F0F3F4] border border-[#282F3A]'
                                 : statusCategory === 'upcoming'
-                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                                ? 'bg-[#FF8F3C]/15 text-[#FF8F3C] border border-[#FF8F3C]/30'
                                 : statusCategory === 'expired'
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                ? 'bg-[#FF0003]/15 text-rose-400 border border-[#FF0003]/30'
+                                : 'bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/30'
                             }`}>
                               {statusCategory}
                             </span>
-                            <span className="text-[11px] font-mono text-slate-400 flex items-center gap-1">
-                              <Clock className="w-3.5 h-3.5 text-slate-500" />
+                            <span className="text-xs font-mono text-[#BABABA] flex items-center gap-1">
+                              <Clock className="w-3.5 h-3.5 text-[#808080]" />
                               {test.timeLimit}s
                             </span>
                           </div>
                         </div>
 
-                        <h3 className="text-base font-bold text-slate-100">{test.title}</h3>
-                        <p className="text-xs text-slate-400 line-clamp-2">{test.description || 'Proctored test module.'}</p>
+                        <h3 className="text-base font-semibold text-[#F0F3F4]">{test.title}</h3>
+                        <p className="text-xs text-[#BABABA] line-clamp-2">{test.description || 'Proctored test module.'}</p>
 
-                        <div className="flex items-center gap-4 text-[11px] font-mono text-slate-400">
-                          <span>Word Count: <strong className="text-slate-200">{wordCount} words</strong></span>
-                          <span>Duration: <strong className="text-slate-200">{test.timeLimit}s</strong></span>
+                        <div className="flex items-center gap-4 text-xs font-mono text-[#BABABA]">
+                          <span>Word Count: <strong className="text-[#F0F3F4]">{wordCount} words</strong></span>
+                          <span>Duration: <strong className="text-[#F0F3F4]">{test.timeLimit}s</strong></span>
                         </div>
 
                         {/* Time Window Notice (IST) */}
                         {test.endAt && (
-                          <div className="text-[11px] font-mono text-amber-300/90 bg-amber-500/10 p-2 rounded-lg border border-amber-500/20 flex items-center gap-1.5">
-                            <Calendar className="w-3.5 h-3.5 text-amber-400" />
+                          <div className="text-xs font-mono text-[#FF8F3C] bg-[#FF8F3C]/10 p-2 rounded-lg border border-[#FF8F3C]/25 flex items-center gap-1.5">
+                            <Calendar className="w-3.5 h-3.5 text-[#FF8F3C]" />
                             <span>Deadline: {formatISTDateTime(test.endAt)}</span>
                           </div>
                         )}
                       </div>
 
                       {/* Criteria and Action button */}
-                      <div className="space-y-3 pt-3 border-t border-slate-800">
+                      <div className="space-y-3 pt-3 border-t border-[#282F3A]">
                         <div className="flex items-center justify-between text-xs font-mono">
-                          <span className="text-slate-500">Min Accuracy Target:</span>
-                          <span className="font-bold text-emerald-400">{test.minAccuracy}%</span>
+                          <span className="text-[#808080]">Min Accuracy Target:</span>
+                          <span className="font-semibold text-[#F47025]">{test.minAccuracy}%</span>
                         </div>
 
                         {hasCompleted && previousAttempt && (
-                          <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-mono">
-                            <span className="text-slate-400">Best Recorded Score:</span>
-                            <span className="text-emerald-400 font-bold">
-                              {previousAttempt.netWpm} WPM ({previousAttempt.accuracy}%)
+                          <div className="p-2.5 rounded-xl bg-[#111822] border border-[#282F3A] flex items-center justify-between text-xs font-mono">
+                            <span className="text-[#BABABA]">Best Recorded Score:</span>
+                            <span className="text-[#39C0FA] font-semibold">
+                              {previousAttempt.netWpm} WPM <span className="text-[#F47025]">({previousAttempt.accuracy}%)</span>
                             </span>
                           </div>
                         )}
@@ -750,32 +735,32 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                           {canStart ? (
                             <button
                               onClick={() => onStartAssessment(test)}
-                              className="flex-1 py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md shadow-emerald-500/10 cursor-pointer"
+                              className="flex-1 py-2.5 rounded-xl font-semibold text-xs bg-[#03519B] hover:bg-[#0464BC] text-white transition-all flex items-center justify-center gap-2 cursor-pointer"
                             >
                               <Play className="w-4 h-4 fill-current" />
                               <span>{hasCompleted ? 'Retake Test' : 'Start Test'}</span>
                             </button>
                           ) : hasCompleted ? (
                             <div className="flex-1 flex items-center gap-2">
-                              <div className="flex-1 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 text-emerald-400 border border-slate-700/60 flex items-center justify-center gap-1.5">
+                              <div className="flex-1 py-2 rounded-xl text-xs font-semibold bg-[#111822] text-[#3EB75E] border border-[#282F3A] flex items-center justify-center gap-1.5">
                                 <CheckCircle2 className="w-3.5 h-3.5" />
                                 <span>Attempt Submitted</span>
                               </div>
                               <button
                                 onClick={() => setSelectedLeaderboardTest(test)}
-                                className="px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 hover:bg-amber-500/25 border border-amber-500/30 flex items-center gap-1.5 transition-colors cursor-pointer"
+                                className="px-3 py-2 rounded-xl text-xs font-semibold bg-[#F8B81F]/15 text-[#F8B81F] hover:bg-[#F8B81F]/25 border border-[#F8B81F]/30 flex items-center gap-1.5 transition-colors cursor-pointer"
                               >
                                 <Trophy className="w-3.5 h-3.5" />
                                 <span>Leaderboard</span>
                               </button>
                             </div>
                           ) : isUpcoming ? (
-                            <div className="w-full py-2.5 rounded-xl font-semibold text-xs bg-slate-800 text-blue-400 text-center flex items-center justify-center gap-1.5">
+                            <div className="w-full py-2.5 rounded-xl font-semibold text-xs bg-[#111822] border border-[#282F3A] text-[#FF8F3C] text-center flex items-center justify-center gap-1.5">
                               <Clock className="w-3.5 h-3.5" />
                               <span>Test Scheduled For Later</span>
                             </div>
                           ) : (
-                            <div className="w-full py-2.5 rounded-xl font-semibold text-xs bg-slate-800 text-slate-500 text-center flex items-center justify-center gap-1.5">
+                            <div className="w-full py-2.5 rounded-xl font-semibold text-xs bg-[#111822] border border-[#282F3A] text-[#808080] text-center flex items-center justify-center gap-1.5">
                               <Lock className="w-3.5 h-3.5" />
                               <span>Test Window Expired</span>
                             </div>
@@ -787,18 +772,18 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 })}
               </div>
             ) : (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-slate-800 mx-auto flex items-center justify-center text-slate-400">
+              <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl p-12 text-center space-y-3">
+                <div className="w-12 h-12 rounded-2xl bg-[#111822] border border-[#282F3A] mx-auto flex items-center justify-center text-[#808080]">
                   <Code2 className="w-6 h-6" />
                 </div>
-                <h3 className="text-base font-bold text-slate-200">No Tests Found in this Category</h3>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                <h3 className="text-base font-bold text-[#F0F3F4]">No Tests Found in this Category</h3>
+                <p className="text-xs text-[#BABABA] max-w-sm mx-auto">
                   No tests matching "{assignedSubFilter}" filter are currently assigned.
                 </p>
                 {assignedSubFilter !== 'all' && (
                   <button
                     onClick={() => setAssignedSubFilter('all')}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer"
+                    className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#03519B] hover:bg-[#0464BC] text-white cursor-pointer"
                   >
                     View All ({visibleAssignedTests.length})
                   </button>
@@ -816,56 +801,56 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
         <div className="space-y-6">
           <PerformanceOverTimeChart submissions={studentSubmissions} />
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <h3 className="text-sm font-bold text-slate-100 flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl overflow-hidden shadow-xl">
+            <div className="p-4 border-b border-[#282F3A] bg-[#111822] flex items-center justify-between">
+              <h3 className="text-sm font-bold text-[#F0F3F4] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#3EB75E]" />
                 Verified Institutional Attempts Log (IST)
               </h3>
-              <span className="text-xs font-mono text-slate-400">{studentSubmissions.length} Tests Logged</span>
+              <span className="text-xs font-mono text-[#BABABA]">{studentSubmissions.length} Tests Logged</span>
             </div>
 
             {studentSubmissions.length === 0 ? (
-              <div className="p-12 text-center text-slate-500 text-xs">
+              <div className="p-12 text-center text-[#808080] text-xs">
                 No attempts logged yet. Complete a test in the arena or an assigned test to view your metrics here.
               </div>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-300">
-                  <thead className="bg-slate-950/80 text-slate-400 font-mono uppercase text-[10px] tracking-wider border-b border-slate-800">
+                <table className="w-full text-left text-xs text-[#BABABA]">
+                  <thead className="bg-[#111822] text-[#BABABA] font-medium text-xs border-b border-[#282F3A]">
                     <tr>
-                      <th className="py-3 px-4">Test Title</th>
-                      <th className="py-3 px-4 text-right">Net WPM</th>
-                      <th className="py-3 px-4 text-right">Gross WPM</th>
-                      <th className="py-3 px-4 text-right">Accuracy</th>
-                      <th className="py-3 px-4 text-right">Errors</th>
-                      <th className="py-3 px-4 text-right">Duration</th>
-                      <th className="py-3 px-4 text-right">Timestamp (IST)</th>
-                      <th className="py-3 px-4 text-center">Status</th>
+                      <th className="py-3 px-4 font-medium">Test title</th>
+                      <th className="py-3 px-4 text-right font-medium">Net WPM</th>
+                      <th className="py-3 px-4 text-right font-medium">Gross WPM</th>
+                      <th className="py-3 px-4 text-right font-medium">Accuracy</th>
+                      <th className="py-3 px-4 text-right font-medium">Errors</th>
+                      <th className="py-3 px-4 text-right font-medium">Duration</th>
+                      <th className="py-3 px-4 text-right font-medium">Timestamp (IST)</th>
+                      <th className="py-3 px-4 text-center font-medium">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 font-sans">
+                  <tbody className="divide-y divide-[#282F3A] font-sans">
                     {studentSubmissions.map(sub => (
-                      <tr key={sub.id || Math.random().toString()} className="hover:bg-slate-800/40 transition-colors">
-                        <td className="py-3 px-4 font-semibold text-slate-200">{sub.testTitle || 'Typing Assessment'}</td>
-                        <td className="py-3 px-4 text-right font-mono font-bold text-emerald-400 text-sm">
+                      <tr key={sub.id || Math.random().toString()} className="hover:bg-[#22272E] transition-colors">
+                        <td className="py-3 px-4 font-semibold text-[#F0F3F4]">{sub.testTitle || 'Typing Assessment'}</td>
+                        <td className="py-3 px-4 text-right font-mono font-semibold text-[#39C0FA] text-sm">
                           {Number(sub.netWpm) || 0}
                         </td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-400">{Number(sub.grossWpm) || 0}</td>
-                        <td className="py-3 px-4 text-right font-mono text-amber-400">{Number(sub.accuracy) || 0}%</td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-400">{sub.errorCount ?? sub.errors ?? 0}</td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-400">{sub.timeSpentSeconds || sub.timeTaken || 60}s</td>
-                        <td className="py-3 px-4 text-right font-mono text-slate-400 text-[11px]">
+                        <td className="py-3 px-4 text-right font-mono text-[#BABABA]">{Number(sub.grossWpm) || 0}</td>
+                        <td className="py-3 px-4 text-right font-mono text-[#F47025]">{Number(sub.accuracy) || 0}%</td>
+                        <td className="py-3 px-4 text-right font-mono text-[#BABABA]">{sub.errorCount ?? sub.errors ?? 0}</td>
+                        <td className="py-3 px-4 text-right font-mono text-[#BABABA]">{sub.timeSpentSeconds || sub.timeTaken || 60}s</td>
+                        <td className="py-3 px-4 text-right font-mono text-[#808080] text-xs">
                           {formatISTDateTime(sub.timestamp)}
                         </td>
                         <td className="py-3 px-4 text-center">
                           {sub.status === 'disqualified' ? (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/15 text-rose-400 border border-rose-500/40">
-                              <ShieldAlert className="w-3 h-3" /> DISQUALIFIED
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[#FF0003]/15 text-rose-400 border border-[#FF0003]/40">
+                              <ShieldAlert className="w-3 h-3" /> Disqualified
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                              <Check className="w-3 h-3" /> {sub.passed ? 'PASSED' : 'COMPLETED'}
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[#3EB75E]/10 text-[#3EB75E] border border-[#3EB75E]/30">
+                              <Check className="w-3 h-3" /> {sub.passed ? 'Passed' : 'Completed'}
                             </span>
                           )}
                         </td>
@@ -883,18 +868,18 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
       {/* TAB 3: MY CERTIFICATES */}
       {activeTab === 'certificates' && (
         <div className="space-y-4">
-          <div className="p-4 bg-amber-500/5 border border-amber-500/20 rounded-2xl text-xs text-slate-300 flex items-start gap-3">
-            <Award className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+          <div className="p-4 bg-[#F47025]/10 border border-[#F47025]/25 rounded-2xl text-xs text-[#BABABA] flex items-start gap-3">
+            <Award className="w-5 h-5 text-[#F47025] shrink-0 mt-0.5" />
             <div>
-              <strong>Official Credentials:</strong> Certificates are issued by the TYPETEST Certification Authority with cryptographic verification and official tamper-evident seals.
+              <strong className="text-[#F0F3F4]">Official Credentials:</strong> Certificates are issued by the TYPETEST Certification Authority with cryptographic verification and official tamper-evident seals.
             </div>
           </div>
 
           {studentCertificates.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center space-y-3">
-              <Award className="w-12 h-12 mx-auto text-slate-700" />
-              <h3 className="text-base font-bold text-slate-200">No Certificates Awarded Yet</h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
+            <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl p-12 text-center space-y-3">
+              <Award className="w-12 h-12 mx-auto text-[#282F3A]" />
+              <h3 className="text-base font-semibold text-[#F0F3F4]">No Certificates Awarded Yet</h3>
+              <p className="text-xs text-[#BABABA] max-w-sm mx-auto">
                 Push your speed above benchmarks or complete the 7 levels of Typing Academy to earn your institutional credentials!
               </p>
             </div>
@@ -903,42 +888,42 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
               {studentCertificates.map(cert => (
                 <div
                   key={cert.id}
-                  className="bg-slate-900 border border-amber-500/30 rounded-2xl p-6 space-y-4 shadow-xl relative overflow-hidden"
+                  className="bg-[#1C242F] border border-[#F47025]/40 rounded-2xl p-6 space-y-4 shadow-xl relative overflow-hidden"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                      Verified Credential
+                    <span className="text-xs font-mono font-medium text-[#F47025]">
+                      Credential
                     </span>
-                    <span className="text-xs font-mono text-slate-400">{formatISTDate(cert.issuedAt)}</span>
+                    <span className="text-xs font-mono text-[#BABABA]">{formatISTDate(cert.issuedAt)}</span>
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-bold text-slate-100">{cert.achievementTitle}</h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <h3 className="text-lg font-semibold text-[#F0F3F4]">{cert.achievementTitle}</h3>
+                    <p className="text-xs text-[#BABABA] mt-1">
                       TYPETEST Global Certification Authority
                     </p>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 py-2 text-xs font-mono">
-                    <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                      <div className="text-[10px] text-slate-500 uppercase font-bold">Speed Achieved</div>
-                      <div className="text-xl font-black text-emerald-400 mt-0.5">{cert.wpm} WPM</div>
+                    <div className="bg-[#111822] p-2.5 rounded-xl border border-[#282F3A]">
+                      <div className="text-xs font-medium text-[#808080]">Speed achieved</div>
+                      <div className="text-xl font-semibold text-[#39C0FA] mt-0.5">{cert.wpm} WPM</div>
                     </div>
 
-                    <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800">
-                      <div className="text-[10px] text-slate-500 uppercase font-bold">Accuracy</div>
-                      <div className="text-xl font-black text-amber-400 mt-0.5">{cert.accuracy}%</div>
+                    <div className="bg-[#111822] p-2.5 rounded-xl border border-[#282F3A]">
+                      <div className="text-xs font-medium text-[#808080]">Accuracy</div>
+                      <div className="text-xl font-semibold text-[#F47025] mt-0.5">{cert.accuracy}%</div>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-800 flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-slate-500">
+                  <div className="pt-2 border-t border-[#282F3A] flex items-center justify-between">
+                    <span className="text-xs font-mono text-[#808080]">
                       Code: {cert.verificationCode}
                     </span>
 
                     <button
                       onClick={() => setSelectedCertificate(cert)}
-                      className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#03519B] hover:bg-[#0464BC] text-white transition-colors flex items-center gap-1.5 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>View & Download</span>

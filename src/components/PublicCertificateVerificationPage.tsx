@@ -24,7 +24,6 @@ import {
   FileCheck,
   ArrowLeft,
   Printer,
-  Sparkles,
   Lock,
   RefreshCw,
   Database,
@@ -171,29 +170,30 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
   const isInstitutional = verifiedCert?.certificateType === 'dott_university' || Boolean(verifiedCert?.department);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-between">
+    <div className="min-h-screen bg-[#101214] text-[#F0F3F4] flex flex-col justify-between">
       {/* Top Banner / Navigation */}
-      <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur sticky top-0 z-30">
+      <header className="border-b border-[#282F3A] bg-[#101214] sticky top-0 z-30">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3">
             {onBackToApp && (
               <button
                 onClick={onBackToApp}
-                className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-slate-100 border border-slate-800 transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold mr-2"
+                className="p-2 rounded-xl bg-[#1C242F] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A] transition-colors cursor-pointer flex items-center gap-1.5 text-xs font-semibold mr-2"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span className="hidden sm:inline">Back to TYPETEST</span>
               </button>
             )}
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-sm">
+              <div className="w-8 h-8 rounded-xl bg-[#F47025]/15 border border-[#F47025]/35 flex items-center justify-center text-[#F47025]">
                 <ShieldCheck className="w-4 h-4" />
               </div>
               <div>
-                <span className="font-black text-base tracking-tight text-slate-100">
-                  TYPE<span className="text-emerald-400">TEST</span>
+                <span className="font-bold text-base tracking-tight">
+                  <span className="text-[#F0F3F4]">TYPE</span>
+                  <span className="text-[#39C0FA]">TEST</span>
                 </span>
-                <span className="text-[10px] font-mono text-emerald-400 ml-2 uppercase font-bold tracking-wider">
+                <span className="text-xs font-medium text-[#F47025] ml-2">
                   Verification Authority
                 </span>
               </div>
@@ -201,9 +201,9 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-[11px] font-mono text-slate-400">
-              <Database className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Direct Database Query</span>
+            <div className="hidden sm:flex items-center gap-1.5 text-xs text-[#BABABA]">
+              <Database className="w-3.5 h-3.5 text-[#39C0FA]" />
+              <span>Direct database query</span>
             </div>
           </div>
         </div>
@@ -213,35 +213,31 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
       <main className="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8 flex-1">
         {/* Hero Section */}
         <div className="text-center space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Database-Authoritative Credential Registry</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-black text-slate-100 tracking-tight">
+          <h1 className="text-2xl sm:text-4xl font-semibold text-[#F0F3F4] tracking-tight">
             Verify Certificate Authenticity
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-xl mx-auto">
-            Directly queries the persistent <code className="text-emerald-400 font-mono">certificate_records</code> database table to validate authentic examination attempts and issued credentials.
+          <p className="text-xs sm:text-sm text-[#BABABA] max-w-xl mx-auto">
+            Directly queries the persistent <code className="text-[#39C0FA] font-mono">certificate_records</code> database table to validate authentic examination attempts and issued credentials.
           </p>
         </div>
 
         {/* Verification Input Form */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl space-y-4">
+        <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-4 sm:p-6 space-y-4">
           <form onSubmit={handleSearch} className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 absolute left-4 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#808080] absolute left-4 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={inputCode}
                 onChange={e => setInputCode(e.target.value)}
                 placeholder="Enter Certificate ID (e.g. TT-2026-000184 or TT-2026-000001)"
-                className="w-full bg-slate-950 border border-slate-800 rounded-2xl pl-11 pr-4 py-3.5 text-xs sm:text-sm font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 uppercase tracking-wide"
+                className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl pl-11 pr-4 py-3.5 text-xs sm:text-sm font-mono text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA] uppercase tracking-wide"
               />
             </div>
             <button
               type="submit"
               disabled={isLoading || !inputCode.trim()}
-              className="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs sm:text-sm transition-all shadow-md shadow-emerald-500/20 flex items-center justify-center gap-2 cursor-pointer"
+              className="px-6 py-3.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] disabled:opacity-50 text-white font-bold text-xs sm:text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               {isLoading ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />
@@ -253,8 +249,8 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
           </form>
 
           {/* Quick Search Chips */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] text-slate-400 font-mono">
-            <span className="text-slate-500">Sample Registered IDs:</span>
+          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs text-[#BABABA] font-mono">
+            <span className="text-[#808080]">Sample registered IDs:</span>
             {['TT-2026-000184', 'AU-DOTT-2026-00042', 'TT-2026-000001', 'TT-2026-000002', 'TT-2026-REV-0099'].map(id => (
               <button
                 key={id}
@@ -266,8 +262,8 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
                 }}
                 className={`px-2.5 py-1 rounded-lg border transition-colors cursor-pointer ${
                   activeCode.toUpperCase() === id.toUpperCase()
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                    : 'bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#03519B] border-[#39C0FA]/50 text-white'
+                    : 'bg-[#111822] border-[#282F3A] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4]'
                 }`}
               >
                 {id}
@@ -284,23 +280,23 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
           />
         ) : verifiedCert && isValid ? (
           /* 1. VALID CERTIFICATE RESULT */
-          <div className="bg-slate-900 border border-emerald-500/40 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200">
+          <div className="bg-[#1C242F] border border-emerald-500/40 rounded-3xl p-6 sm:p-8 space-y-6 animate-in zoom-in-95 duration-200">
             {/* Authenticity Header Banner */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#282F3A]">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-500/10">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center border border-emerald-500/35">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-base sm:text-lg font-black text-emerald-400 uppercase tracking-wide">
-                      ✓ Certificate Verified
+                    <span className="text-base sm:text-lg font-semibold text-emerald-400">
+                      Certificate verified
                     </span>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                      STATUS: VALID
+                    <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                      Valid
                     </span>
                   </div>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-[#BABABA]">
                     This certificate is authentic, verified against database attempt records, and was issued by {verifiedCert.issuingAuthority || 'TYPETEST'}.
                   </p>
                 </div>
@@ -310,21 +306,21 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
               <div className="flex items-center gap-2">
                 <button
                   onClick={handleCopyLink}
-                  className="px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#F0F3F4] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedLink ? 'Link Copied!' : 'Copy Link'}</span>
                 </button>
                 <button
                   onClick={handleShare}
-                  className="px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#F0F3F4] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Share2 className="w-3.5 h-3.5 text-amber-400" />
+                  <Share2 className="w-3.5 h-3.5 text-[#F47025]" />
                   <span>Share</span>
                 </button>
                 <button
                   onClick={() => setSelectedCertForModal(verifiedCert)}
-                  className="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold flex items-center gap-1.5 transition-colors shadow-sm shadow-emerald-500/20 cursor-pointer"
+                  className="px-3.5 py-2 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Award className="w-3.5 h-3.5" />
                   <span>View Full Certificate</span>
@@ -337,71 +333,71 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
               {/* Left Column: Metadata & Scores */}
               <div className="md:col-span-2 space-y-4">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                  <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 space-y-1">
-                    <span className="text-[10px] font-mono uppercase text-slate-500 font-bold">Certificate ID</span>
-                    <div className="text-sm sm:text-base font-black font-mono text-emerald-400">
+                  <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-4 space-y-1">
+                    <span className="text-xs font-medium text-[#808080]">Certificate ID</span>
+                    <div className="text-sm sm:text-base font-semibold font-mono text-[#F47025]">
                       {verifiedCert.id || verifiedCert.certificateNumber}
                     </div>
                   </div>
 
-                  <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 space-y-1">
-                    <span className="text-[10px] font-mono uppercase text-slate-500 font-bold">Net Typing Speed</span>
-                    <div className="text-sm sm:text-base font-black font-mono text-emerald-400">
+                  <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-4 space-y-1">
+                    <span className="text-xs font-medium text-[#808080]">Net typing speed</span>
+                    <div className="text-sm sm:text-base font-semibold font-mono text-[#39C0FA]">
                       {verifiedCert.wpm} WPM
                     </div>
                   </div>
 
-                  <div className="bg-slate-950 border border-slate-800/80 rounded-2xl p-4 space-y-1 col-span-2 sm:col-span-1">
-                    <span className="text-[10px] font-mono uppercase text-slate-500 font-bold">Accuracy</span>
-                    <div className="text-sm sm:text-base font-black font-mono text-amber-400">
+                  <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-4 space-y-1 col-span-2 sm:col-span-1">
+                    <span className="text-xs font-medium text-[#808080]">Accuracy</span>
+                    <div className="text-sm sm:text-base font-semibold font-mono text-[#F47025]">
                       {verifiedCert.accuracy}%
                     </div>
                   </div>
                 </div>
 
                 {/* Candidate & Assessment Breakdown */}
-                <div className="bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3">
-                  <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-emerald-400" />
-                    Recipient & Achievement Information
+                <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-5 space-y-3">
+                  <h3 className="text-xs font-medium text-[#BABABA] flex items-center gap-2">
+                    <UserCheck className="w-4 h-4 text-[#39C0FA]" />
+                    Recipient and achievement information
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Recipient Name</span>
-                      <span className="text-slate-100 font-bold text-sm">{verifiedCert.studentName}</span>
+                      <span className="text-[#808080] block text-xs">Recipient name</span>
+                      <span className="text-[#F0F3F4] font-semibold text-sm">{verifiedCert.studentName}</span>
                     </div>
 
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Roll No / Student ID</span>
-                      <span className="text-slate-200 font-mono font-bold">{verifiedCert.rollNo}</span>
+                      <span className="text-[#808080] block text-xs">Roll no / Student ID</span>
+                      <span className="text-[#39C0FA] font-mono font-semibold">{verifiedCert.rollNo}</span>
                     </div>
 
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Achievement Citation</span>
-                      <span className="text-emerald-300 font-semibold">{verifiedCert.achievementTitle}</span>
+                      <span className="text-[#808080] block text-xs">Achievement citation</span>
+                      <span className="text-[#F47025] font-semibold">{verifiedCert.achievementTitle}</span>
                     </div>
 
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Assessment Title</span>
-                      <span className="text-slate-300">{verifiedCert.testTitle}</span>
+                      <span className="text-[#808080] block text-xs">Assessment title</span>
+                      <span className="text-[#F0F3F4]">{verifiedCert.testTitle}</span>
                     </div>
 
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Issue Date (IST)</span>
-                      <span className="text-slate-300 font-mono">{formatISTDate(verifiedCert.issuedAt)}</span>
+                      <span className="text-[#808080] block text-xs">Issue date (IST)</span>
+                      <span className="text-[#BABABA] font-mono">{formatISTDate(verifiedCert.issuedAt)}</span>
                     </div>
 
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Issuing Authority</span>
-                      <span className="text-slate-300">{verifiedCert.issuingAuthority}</span>
+                      <span className="text-[#808080] block text-xs">Issuing authority</span>
+                      <span className="text-[#BABABA]">{verifiedCert.issuingAuthority}</span>
                     </div>
 
                     {verifiedCert.organizationName && (
                       <div className="sm:col-span-2">
-                        <span className="text-slate-500 block text-[11px]">Organization</span>
-                        <span className="text-slate-300 flex items-center gap-1.5 mt-0.5">
-                          <Building className="w-3.5 h-3.5 text-slate-400" />
+                        <span className="text-[#808080] block text-xs">Organization</span>
+                        <span className="text-[#BABABA] flex items-center gap-1.5 mt-0.5">
+                          <Building className="w-3.5 h-3.5 text-[#39C0FA]" />
                           {verifiedCert.organizationName}
                         </span>
                       </div>
@@ -410,52 +406,52 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
                 </div>
 
                 {/* BACKED ATTEMPT AUDIT CARD */}
-                <div className="bg-slate-950/80 border border-emerald-500/20 rounded-2xl p-5 space-y-3">
+                <div className="bg-[#111822] border border-emerald-500/30 rounded-2xl p-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                    <h3 className="text-xs font-medium text-emerald-400 flex items-center gap-2">
                       <Activity className="w-4 h-4 text-emerald-400" />
-                      Linked Examination Attempt Record
+                      Linked examination attempt record
                     </h3>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                      INTEGRITY: PASSED
+                    <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                      Integrity: Passed
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs font-mono">
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[10px] text-slate-500 block">Attempt ID</span>
-                      <span className="text-emerald-400 font-bold truncate block">{verifiedCert.attemptId || 'att-verified-db'}</span>
+                    <div className="p-2.5 rounded-xl bg-[#1C242F] border border-[#282F3A]">
+                      <span className="text-xs text-[#808080] block font-sans">Attempt ID</span>
+                      <span className="text-[#39C0FA] font-semibold truncate block">{verifiedCert.attemptId || 'att-verified-db'}</span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[10px] text-slate-500 block">Gross Speed</span>
-                      <span className="text-slate-200 font-bold">{verifiedCert.grossWpm || verifiedCert.wpm} WPM</span>
+                    <div className="p-2.5 rounded-xl bg-[#1C242F] border border-[#282F3A]">
+                      <span className="text-xs text-[#808080] block font-sans">Gross speed</span>
+                      <span className="text-[#F0F3F4] font-semibold">{verifiedCert.grossWpm || verifiedCert.wpm} WPM</span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[10px] text-slate-500 block">Consistency</span>
-                      <span className="text-amber-400 font-bold">{verifiedCert.consistency || 96}%</span>
+                    <div className="p-2.5 rounded-xl bg-[#1C242F] border border-[#282F3A]">
+                      <span className="text-xs text-[#808080] block font-sans">Consistency</span>
+                      <span className="text-[#F47025] font-semibold">{verifiedCert.consistency || 96}%</span>
                     </div>
-                    <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800">
-                      <span className="text-[10px] text-slate-500 block">Proctor Flags</span>
-                      <span className="text-emerald-400 font-bold">{verifiedCert.proctorViolations || 0} violations</span>
+                    <div className="p-2.5 rounded-xl bg-[#1C242F] border border-[#282F3A]">
+                      <span className="text-xs text-[#808080] block font-sans">Proctor flags</span>
+                      <span className="text-emerald-400 font-semibold">{verifiedCert.proctorViolations || 0} violations</span>
                     </div>
                   </div>
 
                   {verifiedCert.testCompletedAt && (
-                    <div className="text-[11px] text-slate-400 font-mono flex items-center gap-1.5 pt-1">
-                      <Calendar className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Exam Completed at: <strong>{formatISTDateTime(verifiedCert.testCompletedAt)}</strong></span>
+                    <div className="text-xs text-[#BABABA] font-mono flex items-center gap-1.5 pt-1">
+                      <Calendar className="w-3.5 h-3.5 text-[#808080]" />
+                      <span>Exam completed at: <strong>{formatISTDateTime(verifiedCert.testCompletedAt)}</strong></span>
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Right Column: QR Code & Security Stamp */}
-              <div className="space-y-4 flex flex-col items-center justify-between bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center">
+              <div className="space-y-4 flex flex-col items-center justify-between bg-[#111822] border border-[#282F3A] rounded-2xl p-6 text-center">
                 <div className="space-y-2 w-full">
-                  <span className="text-[10px] font-mono uppercase text-slate-500 font-bold block">
-                    Cryptographic QR Verification
+                  <span className="text-xs font-medium text-[#BABABA] block">
+                    QR verification
                   </span>
-                  <div className="bg-white p-3 rounded-2xl inline-block shadow-lg">
+                  <div className="bg-white p-3 rounded-2xl inline-block">
                     <QRCodeSVG
                       value={getVerificationUrl(verifiedCert.id || verifiedCert.verificationCode)}
                       size={140}
@@ -463,17 +459,17 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
                       includeMargin={false}
                     />
                   </div>
-                  <p className="text-[10px] text-slate-500 font-mono">
+                  <p className="text-xs text-[#808080] font-mono">
                     Scan with any smartphone camera to open this official record.
                   </p>
                 </div>
 
-                <div className="w-full pt-4 border-t border-slate-800 space-y-2">
+                <div className="w-full pt-4 border-t border-[#282F3A] space-y-2">
                   <div className="flex items-center justify-center gap-1.5 text-xs text-emerald-400 font-semibold">
                     <ShieldCheck className="w-4 h-4" />
-                    <span>Database Authoritative</span>
+                    <span>Database authoritative</span>
                   </div>
-                  <div className="text-[10px] font-mono text-slate-500 break-all">
+                  <div className="text-xs font-mono text-[#808080] break-all">
                     Token: {verifiedCert.verificationToken || verifiedCert.verificationCode || verifiedCert.id}
                   </div>
                 </div>
@@ -482,54 +478,54 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
           </div>
         ) : verifiedCert && isRevoked ? (
           /* 2. REVOKED CERTIFICATE ALERT */
-          <div className="bg-rose-950/30 border border-rose-500/50 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in zoom-in-95 duration-200">
+          <div className="bg-rose-950/30 border border-rose-500/50 rounded-3xl p-6 sm:p-8 space-y-6 animate-in zoom-in-95 duration-200">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
                 <XCircle className="w-7 h-7" />
               </div>
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-black text-rose-400 uppercase tracking-wide">
-                    ⚠️ CERTIFICATE REVOKED / INVALID
+                  <h2 className="text-lg font-semibold text-rose-400">
+                    Certificate revoked / invalid
                   </h2>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                    STATUS: REVOKED
+                  <span className="px-2.5 py-0.5 rounded-md text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                    Revoked
                   </span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-xs text-[#BABABA]">
                   This certificate has been revoked by the issuing authority or administrator and is no longer valid.
                 </p>
               </div>
             </div>
 
-            <div className="bg-slate-950 border border-rose-500/30 rounded-2xl p-4 text-xs font-mono space-y-2">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-slate-300">
+            <div className="bg-[#111822] border border-rose-500/30 rounded-2xl p-4 text-xs font-mono space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[#BABABA]">
                 <div>Certificate ID: <strong className="text-rose-400">{verifiedCert.id || verifiedCert.certificateNumber}</strong></div>
-                <div>Recipient: <strong className="text-slate-200">{verifiedCert.studentName}</strong></div>
-                <div>Issue Date: <strong className="text-slate-200">{formatISTDate(verifiedCert.issuedAt)}</strong></div>
-                <div>Authority: <strong className="text-slate-200">{verifiedCert.issuingAuthority}</strong></div>
+                <div>Recipient: <strong className="text-[#F0F3F4]">{verifiedCert.studentName}</strong></div>
+                <div>Issue Date: <strong className="text-[#F0F3F4]">{formatISTDate(verifiedCert.issuedAt)}</strong></div>
+                <div>Authority: <strong className="text-[#F0F3F4]">{verifiedCert.issuingAuthority}</strong></div>
               </div>
             </div>
           </div>
         ) : (
           /* 3. CERTIFICATE NOT FOUND */
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 sm:p-12 text-center space-y-4 shadow-xl animate-in fade-in">
-            <div className="w-14 h-14 rounded-2xl bg-slate-800 text-slate-500 flex items-center justify-center mx-auto">
-              <AlertTriangle className="w-7 h-7 text-amber-400" />
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-8 sm:p-12 text-center space-y-4 animate-in fade-in">
+            <div className="w-14 h-14 rounded-2xl bg-[#111822] border border-[#282F3A] flex items-center justify-center mx-auto">
+              <AlertTriangle className="w-7 h-7 text-[#FF8F3C]" />
             </div>
             <div className="space-y-1">
-              <h2 className="text-lg font-bold text-slate-100">
+              <h2 className="text-lg font-bold text-[#F0F3F4]">
                 Certificate Record Not Found in Database
               </h2>
-              <p className="text-xs text-slate-400 max-w-md mx-auto">
+              <p className="text-xs text-[#BABABA] max-w-md mx-auto">
                 {errorMessage || `No official database record exists in the TYPETEST credential registry for ID "${activeCode}".`}
               </p>
             </div>
 
-            <div className="p-4 bg-slate-950 border border-slate-800 rounded-2xl max-w-md mx-auto text-left text-xs text-slate-400 space-y-2">
-              <strong className="text-slate-300 block font-mono">Verification Checklist:</strong>
-              <ul className="list-disc pl-4 space-y-1 text-[11px]">
-                <li>Ensure the Certificate ID format is exact (e.g. <code className="text-emerald-400">TT-2026-000184</code> or <code className="text-emerald-400">AU-DOTT-2026-00042</code>).</li>
+            <div className="p-4 bg-[#111822] border border-[#282F3A] rounded-2xl max-w-md mx-auto text-left text-xs text-[#BABABA] space-y-2">
+              <strong className="text-[#F0F3F4] block font-mono">Verification checklist:</strong>
+              <ul className="list-disc pl-4 space-y-1 text-xs">
+                <li>Ensure the Certificate ID format is exact (e.g. <code className="text-[#39C0FA]">TT-2026-000184</code> or <code className="text-[#39C0FA]">AU-DOTT-2026-00042</code>).</li>
                 <li>Check for typos or extra whitespace in the search bar.</li>
                 <li>Certificates are registered upon verified completion of speed benchmarks or touching academy graduations.</li>
               </ul>
@@ -539,32 +535,32 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
 
         {/* Database Trust & Security Guarantee */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 text-center sm:text-left">
-          <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center justify-center sm:justify-start gap-2 text-emerald-400 text-xs font-bold font-mono uppercase">
+          <div className="p-4 rounded-2xl bg-[#1C242F] border border-[#282F3A] space-y-1.5">
+            <div className="flex items-center justify-center sm:justify-start gap-2 text-[#39C0FA] text-xs font-semibold font-mono">
               <Database className="w-4 h-4" />
               <span>certificate_records</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              Every certificate maps directly to an immutable row in the PostgreSQL/Supabase certificate repository.
+            <p className="text-xs text-[#BABABA] leading-relaxed">
+              Every certificate maps directly to an immutable row in the database certificate repository.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center justify-center sm:justify-start gap-2 text-emerald-400 text-xs font-bold font-mono uppercase">
+          <div className="p-4 rounded-2xl bg-[#1C242F] border border-[#282F3A] space-y-1.5">
+            <div className="flex items-center justify-center sm:justify-start gap-2 text-[#F47025] text-xs font-semibold">
               <Activity className="w-4 h-4" />
-              <span>Verified Attempts</span>
+              <span>Verified attempts</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
-              Each certificate is linked back to an examination attempt, recording gross speed, net speed, accuracy, and proctoring telemetry.
+            <p className="text-xs text-[#BABABA] leading-relaxed">
+              Each certificate is linked back to an examination attempt, recording gross speed, net speed, accuracy, and proctoring logs.
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-900/60 border border-slate-800/80 space-y-1.5">
-            <div className="flex items-center justify-center sm:justify-start gap-2 text-emerald-400 text-xs font-bold font-mono uppercase">
+          <div className="p-4 rounded-2xl bg-[#1C242F] border border-[#282F3A] space-y-1.5">
+            <div className="flex items-center justify-center sm:justify-start gap-2 text-emerald-400 text-xs font-semibold">
               <ShieldCheck className="w-4 h-4" />
-              <span>Anti-Cheat Validated</span>
+              <span>Anti-cheat validated</span>
             </div>
-            <p className="text-[11px] text-slate-400 leading-relaxed">
+            <p className="text-xs text-[#BABABA] leading-relaxed">
               Real-time focus tracking and paste prevention ensure credentials represent authentic touch typing proficiency.
             </p>
           </div>
@@ -586,7 +582,7 @@ export const PublicCertificateVerificationPage: React.FC<PublicCertificateVerifi
       )}
 
       {/* Footer */}
-      <footer className="border-t border-slate-900 py-6 text-center text-xs text-slate-600 font-mono">
+      <footer className="border-t border-[#282F3A] py-6 text-center text-xs text-[#808080] font-mono">
         TYPETEST Global Credential Registry & Verification System • Authoritative Database Records
       </footer>
     </div>

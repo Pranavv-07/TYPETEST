@@ -20,12 +20,12 @@ export interface StudentAvatarProps {
 }
 
 const SIZE_CLASSES = {
-  xs: 'w-6 h-6 text-[10px]',
+  xs: 'w-6 h-6 text-xs',
   sm: 'w-8 h-8 text-xs',
   md: 'w-10 h-10 text-xs font-semibold',
-  lg: 'w-14 h-14 text-base font-bold',
-  xl: 'w-20 h-20 text-xl font-bold',
-  '2xl': 'w-28 h-28 text-3xl font-extrabold'
+  lg: 'w-14 h-14 text-base font-semibold',
+  xl: 'w-20 h-20 text-xl font-semibold',
+  '2xl': 'w-28 h-28 text-3xl font-semibold'
 };
 
 export const StudentAvatar: React.FC<StudentAvatarProps> = ({
@@ -36,7 +36,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   className = '',
   rounded = 'rounded-full',
   border = true,
-  borderColor = 'border-slate-800',
+  borderColor = 'border-[#282F3A]',
   showBadge = false,
   badgeContent = null
 }) => {
@@ -81,7 +81,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
           {/* Fallback visible while loading */}
           {!isLoaded && (
             <div
-              className={`absolute inset-0 bg-gradient-to-br ${gradient} ${rounded} ${borderClass} flex items-center justify-center font-mono select-none`}
+              className={`student-avatar-fallback absolute inset-0 bg-gradient-to-br ${gradient} ${rounded} ${borderClass} flex items-center justify-center font-mono select-none`}
             >
               <span>{initials}</span>
             </div>
@@ -101,7 +101,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
       ) : (
         /* Fallback Initials Card */
         <div
-          className={`w-full h-full bg-gradient-to-br ${gradient} ${rounded} ${borderClass} flex items-center justify-center font-mono select-none shadow-inner`}
+          className={`student-avatar-fallback w-full h-full bg-gradient-to-br ${gradient} ${rounded} ${borderClass} flex items-center justify-center font-mono select-none shadow-inner`}
           title={name ? `${name} (${rollNo || ''})` : (rollNo || 'Student')}
         >
           <span>{initials}</span>
@@ -111,7 +111,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
       {showBadge && (
         <div className="absolute -bottom-0.5 -right-0.5">
           {badgeContent || (
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-slate-900 block" />
+            <span className="w-2.5 h-2.5 rounded-full bg-[#3EB75E] ring-2 ring-[#1C242F] block" />
           )}
         </div>
       )}

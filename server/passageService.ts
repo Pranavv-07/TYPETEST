@@ -22,10 +22,29 @@ export interface PassageOptions {
 }
 
 const GEMINI_PRIMARY_MODEL = 'gemini-4-hydrogen';
-const GEMINI_FAST_MODEL = 'gemini-3.1-flash-lite';
-const DEFAULT_TIMEOUT_MS = 5500;
+const GEMINI_FAST_MODEL = 'gemini-3.5-flash-lite';
+const DEFAULT_TIMEOUT_MS = 8500;
+const BACKGROUND_TIMEOUT_MS = 20_000;
 const GLOBAL_HISTORY_LIMIT = 100;
 const POOL_TARGET_SIZE = 6;
+
+const aiClientCache = new Map<string, GoogleGenAI>();
+
+function getGeminiClient(apiKey: string): GoogleGenAI {
+  let client = aiClientCache.get(apiKey);
+  if (!client) {
+    client = new GoogleGenAI({
+      apiKey,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        },
+      },
+    });
+    aiClientCache.set(apiKey, client);
+  }
+  return client;
+}
 
 const TOPIC_SEEDS = [
   'mountain hiking at sunrise',
@@ -216,20 +235,10 @@ async function fetchFreshFromGemini(
     `Variation seed: ${variationToken}.`,
   ].join(' ');
 
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const ai = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
-      },
-    });
-
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Gemini passage request timed out')), timeoutMs);
-    });
+    const ai = getGeminiClient(apiKey);
 
     const thinkingLevel =
       modelName === GEMINI_FAST_MODEL ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW;
@@ -239,22 +248,37 @@ async function fetchFreshFromGemini(
         model: modelName,
         contents: prompt,
         config: {
+          abortSignal: controller.signal,
           thinkingConfig: {
             thinkingLevel,
           },
         },
       }),
-      timeoutPromise,
+      new Promise<never>((_, reject) => {
+        controller.signal.addEventListener(
+          'abort',
+          () => reject(new Error('Gemini passage request timed out')),
+          { once: true }
+        );
+      }),
     ]);
 
     const cleaned = cleanGeminiText(response.text || '');
     if (!isValidRacePassage(cleaned)) return null;
     return { passage: cleaned, hash: hashPassage(cleaned) };
   } catch (err) {
-    console.warn(`[passageService] ${modelName} error:`, err instanceof Error ? err.message : String(err));
+    const message = err instanceof Error ? err.message : String(err);
+    const isTimeoutOrAbort =
+      controller.signal.aborted ||
+      (err instanceof Error && err.name === 'AbortError') ||
+      /timed out|aborted/i.test(message);
+
+    if (!isTimeoutOrAbort) {
+      console.warn(`[passageService] ${modelName}:`, message);
+    }
     return null;
   } finally {
-    if (timer) clearTimeout(timer);
+    clearTimeout(timer);
   }
 }
 
@@ -267,19 +291,20 @@ export function warmPassagePool(difficulty: PassageDifficulty = 'medium'): void 
   void (async () => {
     try {
       const needed = Math.max(0, POOL_TARGET_SIZE - prewarmedPool[difficulty].length);
-      const batchSize = Math.min(3, needed);
+      const batchSize = Math.min(2, needed);
       if (batchSize <= 0) return;
 
-      const results = await Promise.all(
-        Array.from({ length: batchSize }, (_, idx) =>
-          fetchFreshFromGemini(
-            difficulty,
-            apiKey,
-            8000,
-            idx % 2 === 0 ? GEMINI_FAST_MODEL : GEMINI_PRIMARY_MODEL
-          )
-        )
-      );
+      const models = [GEMINI_FAST_MODEL, GEMINI_PRIMARY_MODEL];
+      const results: Array<{ passage: string; hash: string } | null> = [];
+      for (let idx = 0; idx < batchSize; idx++) {
+        const res = await fetchFreshFromGemini(
+          difficulty,
+          apiKey,
+          BACKGROUND_TIMEOUT_MS,
+          models[idx % models.length]
+        );
+        results.push(res);
+      }
 
       for (const res of results) {
         if (!res) continue;

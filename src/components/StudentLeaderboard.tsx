@@ -10,7 +10,6 @@ import {
   Clock,
   Search,
   CheckCircle2,
-  Sparkles,
   Layers,
   GraduationCap
 } from 'lucide-react';
@@ -124,18 +123,13 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
   return (
     <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
       {/* Header with Dual Leaderboard Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#1C242F] border border-[#282F3A] rounded-3xl p-5 shadow-xl">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              Rankings & Benchmarks
-            </span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-100 flex items-center gap-2 mt-1">
-            <Trophy className="w-6 h-6 text-amber-400" />
+          <h2 className="text-xl sm:text-2xl font-semibold text-[#F0F3F4] flex items-center gap-2">
+            <Trophy className="w-6 h-6 text-[#F8B81F]" />
             <span>Leaderboard</span>
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#BABABA] mt-1">
             {leaderboardMode === 'batch'
               ? `Displaying performance rankings for batch: ${selectedClassName}`
               : 'Displaying overall website-wide rankings across all students and batches'}
@@ -143,13 +137,13 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
         </div>
 
         {/* 2 Primary Mode Buttons */}
-        <div className="flex bg-slate-950 p-1.5 rounded-2xl border border-slate-800 self-start sm:self-auto font-mono text-xs">
+        <div className="flex bg-[#111822] p-1.5 rounded-2xl border border-[#282F3A] self-start sm:self-auto font-mono text-xs">
           <button
             onClick={() => setLeaderboardMode('batch')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all cursor-pointer ${
               leaderboardMode === 'batch'
-                ? 'bg-emerald-500 text-slate-950 font-black'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                ? 'bg-[#03519B] hover:bg-[#0464BC] text-white'
+                : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
             }`}
           >
             <Users className="w-4 h-4" />
@@ -157,10 +151,10 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
           </button>
           <button
             onClick={() => setLeaderboardMode('overall')}
-            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-bold transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold transition-all cursor-pointer ${
               leaderboardMode === 'overall'
-                ? 'bg-amber-500 text-slate-950 shadow-md font-black'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900'
+                ? 'bg-[#F47025] hover:bg-[#DC601C] text-[#101214]'
+                : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
             }`}
           >
             <Globe className="w-4 h-4" />
@@ -170,17 +164,17 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
       </div>
 
       {/* Filter and Selection Controls */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#1C242F] border border-[#282F3A] rounded-2xl p-4">
         {leaderboardMode === 'batch' ? (
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <label className="text-xs font-mono text-slate-400 flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-emerald-400" />
+            <label className="text-xs font-mono text-[#BABABA] flex items-center gap-1.5">
+              <Layers className="w-4 h-4 text-[#39C0FA]" />
               <span>Select Classroom / Batch:</span>
             </label>
             <select
               value={selectedClassId}
               onChange={e => setSelectedClassId(e.target.value)}
-              className="bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 font-mono focus:outline-none focus:border-emerald-500"
+              className="bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-1.5 text-xs text-[#F0F3F4] font-mono focus:outline-none focus:border-[#39C0FA]"
             >
               {classes.map(c => (
                 <option key={c.id} value={c.id}>
@@ -189,37 +183,37 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
               ))}
             </select>
             {isViewingMyBatch && (
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-mono font-bold">
-                My Enrolled Class
+              <span className="text-xs font-medium text-[#39C0FA]">
+                My enrolled class
               </span>
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
-            <Globe className="w-4 h-4 text-amber-400" />
+          <div className="flex items-center gap-2 text-xs font-mono text-[#BABABA]">
+            <Globe className="w-4 h-4 text-[#F47025]" />
             <span>All Enrolled Batches • {students.length} Total Students</span>
           </div>
         )}
 
         {/* Search Bar */}
         <div className="relative w-full sm:w-64">
-          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#808080]" />
           <input
             type="text"
             placeholder="Search student or roll no..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-600 focus:outline-none focus:border-emerald-500 font-mono"
+            className="w-full bg-[#111822] border border-[#282F3A] rounded-xl pl-9 pr-3 py-1.5 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA] font-mono"
           />
         </div>
       </div>
 
       {/* Leaderboard Table */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden shadow-xl">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl overflow-hidden shadow-xl">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-950/80 text-slate-400 text-xs font-mono border-b border-slate-800">
+              <tr className="bg-[#111822] text-[#BABABA] text-xs font-mono border-b border-[#282F3A]">
                 <th className="p-4 font-bold w-16 text-center">Rank</th>
                 <th className="p-4 font-bold">Student</th>
                 {leaderboardMode === 'overall' && (
@@ -232,7 +226,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                 <th className="p-4 font-bold text-right">Performance Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60 text-xs">
+            <tbody className="divide-y divide-[#282F3A] text-xs">
               {filteredLeaderboard.map((student, idx) => {
                 const isCurrent = currentUser?.id === student.studentId || (currentUser as any)?.rollNo === student.rollNo;
 
@@ -241,25 +235,25 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                     key={student.studentId}
                     className={`transition-colors ${
                       isCurrent
-                        ? 'bg-emerald-500/10 border-l-2 border-l-emerald-400 hover:bg-emerald-500/15'
-                        : 'hover:bg-slate-800/30'
+                        ? 'bg-[#03519B]/15 border-l-2 border-l-[#39C0FA] hover:bg-[#03519B]/20'
+                        : 'hover:bg-[#22272E]'
                     }`}
                   >
                     <td className="p-4 text-center font-mono font-bold">
                       {idx === 0 ? (
-                        <div className="w-8 h-8 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center mx-auto">
+                        <div className="w-8 h-8 rounded-xl bg-[#F8B81F]/15 border border-[#F8B81F]/40 text-[#F8B81F] flex items-center justify-center mx-auto">
                           <Trophy className="w-4 h-4" />
                         </div>
                       ) : idx === 1 ? (
-                        <div className="w-8 h-8 rounded-xl bg-slate-400/20 border border-slate-400/40 text-slate-300 flex items-center justify-center mx-auto">
+                        <div className="w-8 h-8 rounded-xl bg-[#BABABA]/15 border border-[#BABABA]/40 text-[#BABABA] flex items-center justify-center mx-auto">
                           <Medal className="w-4 h-4" />
                         </div>
                       ) : idx === 2 ? (
-                        <div className="w-8 h-8 rounded-xl bg-amber-700/20 border border-amber-700/40 text-amber-600 flex items-center justify-center mx-auto">
+                        <div className="w-8 h-8 rounded-xl bg-[#F47025]/15 border border-[#F47025]/40 text-[#F47025] flex items-center justify-center mx-auto">
                           <Medal className="w-4 h-4" />
                         </div>
                       ) : (
-                        <span className="text-slate-500 font-mono">#{idx + 1}</span>
+                        <span className="text-[#808080] font-mono">#{idx + 1}</span>
                       )}
                     </td>
                     <td className="p-4">
@@ -267,39 +261,39 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                         <StudentAvatar rollNo={student.rollNo} name={student.name} size="sm" rounded="rounded-xl" />
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-bold text-slate-100">{student.name}</span>
+                            <span className="font-semibold text-[#F0F3F4]">{student.name}</span>
                             {isCurrent && (
-                              <span className="px-1.5 py-0.2 rounded text-[9px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                YOU
+                              <span className="px-1.5 py-0.5 rounded-md text-xs font-medium bg-[#03519B] text-white">
+                                You
                               </span>
                             )}
                           </div>
-                          <span className="text-[11px] font-mono text-slate-500">{student.rollNo}</span>
+                          <span className="text-xs font-mono text-[#808080]">{student.rollNo}</span>
                         </div>
                       </div>
                     </td>
 
                     {leaderboardMode === 'overall' && (
                       <td className="p-4">
-                        <span className="px-2 py-1 rounded-lg bg-slate-950 border border-slate-800 text-slate-300 font-mono text-[11px]">
+                        <span className="px-2 py-1 rounded-lg bg-[#111822] border border-[#282F3A] text-[#BABABA] font-mono text-xs">
                           {student.className}
                         </span>
                       </td>
                     )}
 
-                    <td className="p-4 text-right font-mono font-black text-emerald-400 text-sm">
+                    <td className="p-4 text-right font-mono font-semibold text-[#39C0FA] text-sm">
                       {student.bestWpm > 0 ? `${student.bestWpm} WPM` : '—'}
                     </td>
-                    <td className="p-4 text-right font-mono font-semibold text-slate-300">
+                    <td className="p-4 text-right font-mono font-semibold text-[#F0F3F4]">
                       {student.avgWpm > 0 ? `${student.avgWpm} WPM` : '—'}
                     </td>
-                    <td className="p-4 text-right font-mono text-emerald-400 font-bold">
+                    <td className="p-4 text-right font-mono text-[#F47025] font-semibold">
                       {student.avgAccuracy > 0 ? `${student.avgAccuracy}%` : '—'}
                     </td>
-                    <td className="p-4 text-right font-mono text-slate-400">
+                    <td className="p-4 text-right font-mono text-[#BABABA]">
                       {student.testsTaken}
                     </td>
-                    <td className="p-4 text-right font-mono font-black text-amber-400 text-sm">
+                    <td className="p-4 text-right font-mono font-semibold text-[#F8B81F] text-sm">
                       {student.score.toLocaleString()}
                     </td>
                   </tr>
@@ -308,7 +302,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
 
               {filteredLeaderboard.length === 0 && (
                 <tr>
-                  <td colSpan={leaderboardMode === 'overall' ? 8 : 7} className="p-6 text-center text-slate-500">
+                  <td colSpan={leaderboardMode === 'overall' ? 8 : 7} className="p-6 text-center text-[#808080]">
                     {isLoading && students.length === 0 ? (
                       <TypeTestLoader
                         variant="panel"
@@ -317,7 +311,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                       />
                     ) : (
                       <div className="py-6">
-                        <Trophy className="w-10 h-10 text-slate-700 mx-auto mb-2" />
+                        <Trophy className="w-10 h-10 text-[#282F3A] mx-auto mb-2" />
                         <p className="font-mono text-xs">
                           No student test records found for this view.
                         </p>

@@ -138,22 +138,22 @@ export const TrainerClassRosterView: React.FC<TrainerClassRosterViewProps> = ({
 
         // Activity status
         let statusLabel = 'No activity recorded';
-        let statusColor = 'text-slate-500 bg-slate-800/50 border-slate-700';
+        let statusColor = 'text-[#808080] bg-[#111822] border-[#282F3A]';
         if (lastActiveTimestamp) {
           const diffDays = (Date.now() - new Date(lastActiveTimestamp).getTime()) / 86400000;
           if (diffDays <= 3) {
             statusLabel = 'Active recently';
-            statusColor = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
+            statusColor = 'text-[#3EB75E] bg-[#3EB75E]/10 border-[#3EB75E]/30';
           } else if (diffDays <= 14) {
             statusLabel = 'Active earlier';
-            statusColor = 'text-cyan-400 bg-cyan-500/10 border-cyan-500/30';
+            statusColor = 'text-[#BABABA] bg-[#111822] border-[#282F3A]';
           } else {
             statusLabel = 'Inactive (>2 weeks)';
-            statusColor = 'text-amber-400 bg-amber-500/10 border-amber-500/30';
+            statusColor = 'text-[#FF8F3C] bg-[#FF8F3C]/10 border-[#FF8F3C]/30';
           }
         } else if (attempted === 0) {
           statusLabel = 'No test attempts';
-          statusColor = 'text-amber-400 bg-amber-500/10 border-amber-500/30';
+          statusColor = 'text-[#FF8F3C] bg-[#FF8F3C]/10 border-[#FF8F3C]/30';
         }
 
         return {
@@ -186,42 +186,43 @@ export const TrainerClassRosterView: React.FC<TrainerClassRosterViewProps> = ({
   return (
     <div className="space-y-6">
       {/* Breadcrumb & Header */}
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-3xl space-y-5 shadow-xl">
+      <div className="bg-[#1C242F] border border-[#282F3A] p-6 rounded-3xl space-y-5 shadow-xl">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
             <button
               onClick={onBack}
-              className="inline-flex items-center gap-1.5 text-xs font-mono text-cyan-400 hover:text-cyan-300 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-mono text-[#39C0FA] hover:text-[#F0F3F4] transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back to My Classes</span>
             </button>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-[10px] font-mono font-bold uppercase tracking-wider">
-                {classRoom.code || 'COHORT'}
+              <span className="text-xs font-mono font-medium text-[#BABABA]">
+                {classRoom.code || 'Cohort'}
               </span>
-              <span className="text-xs font-mono text-slate-400">Class Roster & Analytics</span>
+              <span className="text-[#808080]">·</span>
+              <span className="text-xs font-mono text-[#808080]">Class Roster & Analytics</span>
             </div>
-            <h2 className="text-2xl font-bold text-slate-100 flex items-center gap-3">
-              <School className="w-6 h-6 text-cyan-400" />
+            <h2 className="text-2xl font-semibold text-[#F0F3F4] flex items-center gap-3">
+              <School className="w-6 h-6 text-[#39C0FA]" />
               <span>{classRoom.name}</span>
             </h2>
-            <p className="text-xs text-slate-400 max-w-2xl leading-relaxed">
+            <p className="text-xs text-[#BABABA] max-w-2xl leading-relaxed">
               {classRoom.description || 'Institutional class section displaying student progress, test attempts, speed averages, and activity history.'}
             </p>
           </div>
 
           {/* Date Range Selector */}
-          <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 p-1.5 rounded-2xl shrink-0">
-            <Calendar className="w-4 h-4 text-slate-400 ml-2" />
+          <div className="flex items-center gap-1.5 bg-[#111822] border border-[#282F3A] p-1.5 rounded-2xl shrink-0">
+            <Calendar className="w-4 h-4 text-[#808080] ml-2" />
             {(['7', '30', '90', 'all'] as const).map(range => (
               <button
                 key={range}
                 onClick={() => setDateRange(range)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-mono font-semibold transition-all cursor-pointer ${
                   dateRange === range
-                    ? 'bg-cyan-500 text-slate-950 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#03519B] text-white'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
               >
                 {range === 'all' ? 'All Time' : `${range} Days`}
@@ -232,47 +233,47 @@ export const TrainerClassRosterView: React.FC<TrainerClassRosterViewProps> = ({
 
         {/* Summary Metric Cards (8 KPIs) */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 pt-2">
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Enrolled</div>
-            <div className="text-xl font-black font-mono text-cyan-400 mt-1">{summaryMetrics.enrolled}</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Enrolled</div>
+            <div className="text-xl font-semibold font-mono text-[#39C0FA] mt-1">{summaryMetrics.enrolled}</div>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Tested</div>
-            <div className="text-xl font-black font-mono text-emerald-400 mt-1">{summaryMetrics.completedTestsStudents}</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Tested</div>
+            <div className="text-xl font-semibold font-mono text-[#3EB75E] mt-1">{summaryMetrics.completedTestsStudents}</div>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Attempts</div>
-            <div className="text-xl font-black font-mono text-slate-100 mt-1">{summaryMetrics.totalFormalAttempts}</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Attempts</div>
+            <div className="text-xl font-semibold font-mono text-[#F0F3F4] mt-1">{summaryMetrics.totalFormalAttempts}</div>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Practice</div>
-            <div className="text-xl font-black font-mono text-purple-400 mt-1">{summaryMetrics.totalPracticeSessions}</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Practice</div>
+            <div className="text-xl font-semibold font-mono text-[#F47025] mt-1">{summaryMetrics.totalPracticeSessions}</div>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Avg WPM</div>
-            <div className="text-xl font-black font-mono text-cyan-400 mt-1">{summaryMetrics.avgWpm}</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Avg WPM</div>
+            <div className="text-xl font-semibold font-mono text-[#39C0FA] mt-1">{summaryMetrics.avgWpm}</div>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Avg Acc</div>
-            <div className="text-xl font-black font-mono text-emerald-400 mt-1">{summaryMetrics.avgAccuracy}%</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Avg accuracy</div>
+            <div className="text-xl font-semibold font-mono text-[#F47025] mt-1">{summaryMetrics.avgAccuracy}%</div>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Untested</div>
-            <div className="text-xl font-black font-mono text-amber-400 mt-1">{summaryMetrics.noTestAttempts}</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Untested</div>
+            <div className="text-xl font-semibold font-mono text-[#FF8F3C] mt-1">{summaryMetrics.noTestAttempts}</div>
           </div>
-          <div className="bg-slate-950 border border-slate-800 p-3.5 rounded-2xl">
-            <div className="text-[10px] font-mono text-slate-400 uppercase">Active</div>
-            <div className="text-xl font-black font-mono text-emerald-400 mt-1">{summaryMetrics.activeCount}</div>
+          <div className="bg-[#111822] border border-[#282F3A] p-3.5 rounded-2xl">
+            <div className="text-xs font-medium text-[#BABABA]">Active</div>
+            <div className="text-xl font-semibold font-mono text-[#3EB75E] mt-1">{summaryMetrics.activeCount}</div>
           </div>
         </div>
       </div>
 
       {/* Roster Table Section */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 space-y-4 shadow-xl">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#282F3A] pb-4">
           <div className="flex items-center gap-2">
-            <Users className="w-5 h-5 text-cyan-400" />
-            <h3 className="text-base font-bold text-slate-100">
+            <Users className="w-5 h-5 text-[#39C0FA]" />
+            <h3 className="text-base font-semibold text-[#F0F3F4]">
               Student Roster ({rosterRows.length} Candidates)
             </h3>
           </div>
@@ -280,30 +281,30 @@ export const TrainerClassRosterView: React.FC<TrainerClassRosterViewProps> = ({
           {/* Search & Sort Table Bar */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative min-w-[220px]">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#808080] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search name or roll no..."
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                className="w-full bg-[#111822] border border-[#282F3A] rounded-xl pl-10 pr-4 py-2 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
               />
             </div>
 
-            <div className="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
-              <span className="font-mono text-slate-500">Sort:</span>
+            <div className="flex items-center gap-1.5 bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-1.5 text-xs text-[#BABABA]">
+              <Filter className="w-3.5 h-3.5 text-[#808080]" />
+              <span className="font-mono text-[#808080]">Sort:</span>
               <select
                 value={sortBy}
                 onChange={e => setSortBy(e.target.value as any)}
-                className="bg-transparent text-slate-200 focus:outline-none font-medium cursor-pointer"
+                className="bg-transparent text-[#F0F3F4] focus:outline-none font-medium cursor-pointer"
               >
-                <option value="roll" className="bg-slate-900">Roll Number</option>
-                <option value="name" className="bg-slate-900">Student Name</option>
-                <option value="wpm" className="bg-slate-900">Speed (WPM)</option>
-                <option value="accuracy" className="bg-slate-900">Accuracy</option>
-                <option value="tests" className="bg-slate-900">Tests Completed</option>
-                <option value="activity" className="bg-slate-900">Last Active</option>
+                <option value="roll" className="bg-[#1C242F]">Roll Number</option>
+                <option value="name" className="bg-[#1C242F]">Student Name</option>
+                <option value="wpm" className="bg-[#1C242F]">Speed (WPM)</option>
+                <option value="accuracy" className="bg-[#1C242F]">Accuracy</option>
+                <option value="tests" className="bg-[#1C242F]">Tests Completed</option>
+                <option value="activity" className="bg-[#1C242F]">Last Active</option>
               </select>
             </div>
           </div>
@@ -311,62 +312,62 @@ export const TrainerClassRosterView: React.FC<TrainerClassRosterViewProps> = ({
 
         {/* Table */}
         {rosterRows.length === 0 ? (
-          <div className="text-center py-12 text-slate-500 font-mono text-xs">
+          <div className="text-center py-12 text-[#808080] font-mono text-xs">
             No students found matching your search in this class roster.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-slate-950/80 text-slate-400 font-mono uppercase text-[10px] tracking-wider border-b border-slate-800">
+            <table className="w-full text-left text-xs text-[#BABABA]">
+              <thead className="bg-[#111822] text-[#BABABA] font-medium text-xs border-b border-[#282F3A]">
                 <tr>
-                  <th className="py-3 px-4">Roll Number</th>
-                  <th className="py-3 px-4">Student Name</th>
-                  <th className="py-3 px-4 text-center">Tests Attempted</th>
-                  <th className="py-3 px-4 text-center">Completed</th>
-                  <th className="py-3 px-4 text-center">Practice</th>
-                  <th className="py-3 px-4 text-right">Avg Net WPM</th>
-                  <th className="py-3 px-4 text-right">Avg Accuracy</th>
-                  <th className="py-3 px-4">Last Active</th>
-                  <th className="py-3 px-4">Activity Status</th>
-                  <th className="py-3 px-4 text-right">Profile</th>
+                  <th className="py-3 px-4 font-medium">Roll number</th>
+                  <th className="py-3 px-4 font-medium">Student name</th>
+                  <th className="py-3 px-4 text-center font-medium">Tests attempted</th>
+                  <th className="py-3 px-4 text-center font-medium">Completed</th>
+                  <th className="py-3 px-4 text-center font-medium">Practice</th>
+                  <th className="py-3 px-4 text-right font-medium">Avg net WPM</th>
+                  <th className="py-3 px-4 text-right font-medium">Avg accuracy</th>
+                  <th className="py-3 px-4 font-medium">Last active</th>
+                  <th className="py-3 px-4 font-medium">Activity status</th>
+                  <th className="py-3 px-4 text-right font-medium">Profile</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 font-sans">
+              <tbody className="divide-y divide-[#282F3A] font-sans">
                 {rosterRows.map(({ student, attempted, completed, practiceCount, avgWpm, avgAccuracy, lastActiveTimestamp, statusLabel, statusColor }) => (
                   <tr
                     key={student.id}
                     onClick={() => onSelectStudent(student)}
-                    className="hover:bg-slate-800/50 transition-colors cursor-pointer group"
+                    className="hover:bg-[#22272E] transition-colors cursor-pointer group"
                   >
-                    <td className="py-3 px-4 font-mono font-bold text-cyan-400">
+                    <td className="py-3 px-4 font-mono font-semibold text-[#39C0FA]">
                       {student.rollNo}
                     </td>
-                    <td className="py-3 px-4 font-semibold text-slate-200 group-hover:text-cyan-300 transition-colors">
+                    <td className="py-3 px-4 font-semibold text-[#F0F3F4] group-hover:text-[#39C0FA] transition-colors">
                       <div className="flex items-center gap-2.5">
                         <StudentAvatar rollNo={student.rollNo} name={student.name} avatarUrl={student.avatarUrl} size="sm" rounded="rounded-xl" />
                         <span>{student.name}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-center font-mono text-slate-300">
+                    <td className="py-3 px-4 text-center font-mono text-[#BABABA]">
                       {attempted}
                     </td>
-                    <td className="py-3 px-4 text-center font-mono font-bold text-emerald-400">
+                    <td className="py-3 px-4 text-center font-mono font-semibold text-[#3EB75E]">
                       {completed}
                     </td>
-                    <td className="py-3 px-4 text-center font-mono text-purple-400">
+                    <td className="py-3 px-4 text-center font-mono text-[#F47025]">
                       {practiceCount}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-cyan-400">
+                    <td className="py-3 px-4 text-right font-mono font-semibold text-[#39C0FA]">
                       {avgWpm > 0 ? `${avgWpm} WPM` : '—'}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-emerald-400">
+                    <td className="py-3 px-4 text-right font-mono font-semibold text-[#F47025]">
                       {avgAccuracy > 0 ? `${avgAccuracy}%` : '—'}
                     </td>
-                    <td className="py-3 px-4 font-mono text-slate-400 text-[11px]">
+                    <td className="py-3 px-4 font-mono text-[#808080] text-xs">
                       {lastActiveTimestamp ? formatISTDate(lastActiveTimestamp) : 'Never'}
                     </td>
                     <td className="py-3 px-4">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border inline-block ${statusColor}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border inline-block ${statusColor}`}>
                         {statusLabel}
                       </span>
                     </td>
@@ -376,7 +377,7 @@ export const TrainerClassRosterView: React.FC<TrainerClassRosterViewProps> = ({
                           e.stopPropagation();
                           onSelectStudent(student);
                         }}
-                        className="px-3 py-1.5 rounded-xl bg-slate-800 group-hover:bg-cyan-500/20 group-hover:text-cyan-300 text-slate-300 border border-slate-700 text-xs font-mono font-bold transition-all inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#111822] group-hover:bg-[#03519B] group-hover:text-white text-[#F0F3F4] border border-[#282F3A] text-xs font-mono font-semibold transition-all inline-flex items-center gap-1 cursor-pointer"
                       >
                         <span>View</span>
                         <ChevronRight className="w-3.5 h-3.5" />

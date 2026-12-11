@@ -21,9 +21,10 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { GraduationCap, ShieldAlert } from 'lucide-react';
 import { trackPageView } from './services/analyticsService';
 import { TypeTestLoader } from './components/TypeTestLoader';
+import { ThemeToggle } from './components/ThemeToggle';
 
 const MainLayout: React.FC = () => {
-  const { currentUser, tests, moduleControls, toggleModule, isModuleDisabled, isLoading } = useApp();
+  const { currentUser, tests, moduleControls, toggleModule, isModuleDisabled, isLoading, theme } = useApp();
 
   // Parse initial view from URL
   const getInitialView = (): { view: AppView; certId?: string } => {
@@ -172,7 +173,13 @@ const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+    <div
+      className={`min-h-screen flex flex-col transition-colors duration-200 ${
+        theme === 'light'
+          ? 'bg-[#F8FAFC] text-[#0F172A] selection:bg-[#03519B] selection:text-white'
+          : 'bg-[#101214] text-[#F0F3F4] selection:bg-[#03519B] selection:text-[#F0F3F4]'
+      }`}
+    >
       {/* Main Navbar */}
       <Navbar
         currentView={currentView}
@@ -278,24 +285,24 @@ const MainLayout: React.FC = () => {
               />
             </ErrorBoundary>
           ) : (
-            <div className="max-w-md mx-auto mt-12 bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <div className="max-w-md mx-auto mt-12 bg-[#1C242F] border border-[#282F3A] rounded-3xl p-8 text-center space-y-4">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#F47025]/15 border border-[#F47025]/30 flex items-center justify-center text-[#FF8F3C]">
                 <ShieldAlert className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-slate-100">Trainer Privileges Required</h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h2 className="text-xl font-semibold text-[#F0F3F4]">Trainer Privileges Required</h2>
+              <p className="text-xs text-[#BABABA] leading-relaxed">
                 You must be logged in as an authorized faculty trainer to access institutional cohort controls, create assignments, and view classroom analytics.
               </p>
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
                   onClick={() => setCurrentView('login')}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition-all cursor-pointer shadow-md shadow-amber-500/20"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#F47025] hover:bg-[#DC601C] text-[#101214] font-semibold text-xs transition-all cursor-pointer"
                 >
                   Log In as Trainer
                 </button>
                 <button
                   onClick={() => setCurrentView('arena')}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#22272E] hover:bg-[#282F3A] text-[#F0F3F4] font-semibold text-xs border border-[#282F3A] transition-colors cursor-pointer"
                 >
                   Return to Arena
                 </button>
@@ -306,24 +313,24 @@ const MainLayout: React.FC = () => {
 
         {currentView === 'student' && (
           !currentUser ? (
-            <div className="max-w-md mx-auto mt-12 bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <div className="max-w-md mx-auto mt-12 bg-[#1C242F] border border-[#282F3A] rounded-3xl p-8 text-center space-y-4">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#03519B]/20 border border-[#39C0FA]/30 flex items-center justify-center text-[#39C0FA]">
                 <GraduationCap className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-slate-100">Student Portal Access</h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h2 className="text-xl font-semibold text-[#F0F3F4]">Student Portal Access</h2>
+              <p className="text-xs text-[#BABABA] leading-relaxed">
                 Log in with your institutional student credentials or roll number to access your assigned tests, milestone certificates, and verified history.
               </p>
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
                   onClick={() => setCurrentView('login')}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-md shadow-emerald-500/20 cursor-pointer"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all cursor-pointer"
                 >
                   Log In to Student Account
                 </button>
                 <button
                   onClick={() => setCurrentView('arena')}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#22272E] hover:bg-[#282F3A] text-[#F0F3F4] font-semibold text-xs border border-[#282F3A] transition-colors cursor-pointer"
                 >
                   Practice Arena
                 </button>
@@ -410,24 +417,24 @@ const MainLayout: React.FC = () => {
               <AdminPortal onOpenVerification={handleOpenVerification} />
             </ErrorBoundary>
           ) : (
-            <div className="max-w-md mx-auto mt-12 bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-4 shadow-2xl">
+            <div className="max-w-md mx-auto mt-12 bg-[#1C242F] border border-[#282F3A] rounded-3xl p-8 text-center space-y-4">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
                 <ShieldAlert className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold text-slate-100">Administrator Credentials Required</h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h2 className="text-xl font-semibold text-[#F0F3F4]">Administrator Credentials Required</h2>
+              <p className="text-xs text-[#BABABA] leading-relaxed">
                 Super administrator authentication is required to access system configuration, audit logs, and institutional controls.
               </p>
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
                   onClick={() => setCurrentView('login')}
-                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-xs transition-all cursor-pointer shadow-md shadow-rose-500/20"
+                  className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white font-semibold text-xs transition-all cursor-pointer"
                 >
                   Log In as Administrator
                 </button>
                 <button
                   onClick={() => setCurrentView('arena')}
-                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 transition-colors cursor-pointer"
+                  className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#22272E] hover:bg-[#282F3A] text-[#F0F3F4] font-semibold text-xs border border-[#282F3A] transition-colors cursor-pointer"
                 >
                   Return to Arena
                 </button>
@@ -459,6 +466,8 @@ const MainLayout: React.FC = () => {
           onOpenFullPage={handleOpenVerification}
         />
       )}
+      {/* Floating Light/Dark Theme Toggle & Scroll-to-Top */}
+      <ThemeToggle />
     </div>
   );
 };

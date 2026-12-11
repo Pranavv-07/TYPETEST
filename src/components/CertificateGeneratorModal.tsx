@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { X, Download, Award, ShieldCheck, Printer, CheckCircle2, UserCheck, Sparkles, Building, Hash } from 'lucide-react';
+import { X, Download, Award, ShieldCheck, Printer, CheckCircle2, UserCheck, Building, Hash } from 'lucide-react';
 import { Student, StudentCertificate } from '../types';
 import { formatISTDateOnly } from '../utils/dateUtils';
 import { generateUniqueCertificateId } from '../services/supabaseService';
@@ -111,26 +111,26 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101214]/85 animate-in fade-in duration-200">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
-        <div className="flex justify-between items-center px-6 py-4 border-b border-slate-800 bg-slate-950">
+        <div className="flex justify-between items-center px-6 py-4 border-b border-[#282F3A] bg-[#111822]">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
+            <div className="p-2 rounded-xl bg-[#F47025]/15 border border-[#F47025]/30 text-[#F47025]">
               <Award className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-lg font-black text-slate-100 flex items-center gap-2">
+              <h2 className="text-lg font-semibold text-[#F0F3F4] flex items-center gap-2">
                 Custom Certificate Designer & Issuer
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[#BABABA]">
                 Design and issue official verified typing credentials for learners, teams, or classes.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+            className="p-2 text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E] rounded-xl transition-colors cursor-pointer"
           >
             <X size={18} />
           </button>
@@ -142,8 +142,8 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
             <div className="space-y-6">
               {/* Step 1: Candidate Selection */}
               <div className="space-y-3">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                  1. Recipient Selection
+                <label className="text-xs font-medium text-[#BABABA] block">
+                  1. Recipient selection
                 </label>
                 <div className="flex gap-3">
                   <button
@@ -151,8 +151,8 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
                     onClick={() => setCandidateMode('enrolled')}
                     className={`flex-1 p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                       candidateMode === 'enrolled'
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#03519B] border-[#39C0FA]/50 text-white'
+                        : 'bg-[#111822] border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                     }`}
                   >
                     <UserCheck className="w-4 h-4" />
@@ -163,22 +163,22 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
                     onClick={() => setCandidateMode('custom')}
                     className={`flex-1 p-3 rounded-2xl border text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2 ${
                       candidateMode === 'custom'
-                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#03519B] border-[#39C0FA]/50 text-white'
+                        : 'bg-[#111822] border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                     }`}
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Hash className="w-4 h-4" />
                     <span>Custom Name & Identifier</span>
                   </button>
                 </div>
 
                 {candidateMode === 'enrolled' ? (
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Select Candidate from Roster</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Select Candidate from Roster</label>
                     <select
                       value={selectedStudentId}
                       onChange={e => setSelectedStudentId(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60 font-mono"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-3 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA] font-mono"
                     >
                       <option value="">-- Choose Learner --</option>
                       {students.map(s => (
@@ -191,23 +191,23 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
                 ) : (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="text-xs text-slate-400 block mb-1">Full Name</label>
+                      <label className="text-xs text-[#BABABA] block mb-1">Full Name</label>
                       <input
                         type="text"
                         value={customName}
                         onChange={e => setCustomName(e.target.value)}
                         placeholder="e.g. John Doe"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+                        className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-3 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
                       />
                     </div>
                     <div>
-                      <label className="text-xs text-slate-400 block mb-1">Roll / Member ID (Optional)</label>
+                      <label className="text-xs text-[#BABABA] block mb-1">Roll / Member ID (Optional)</label>
                       <input
                         type="text"
                         value={customRollNo}
                         onChange={e => setCustomRollNo(e.target.value)}
                         placeholder="e.g. EMP-1049 or Member #42"
-                        className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60 font-mono"
+                        className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-3 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA] font-mono"
                       />
                     </div>
                   </div>
@@ -215,29 +215,29 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
               </div>
 
               {/* Step 2: Organization & Template */}
-              <div className="space-y-3 pt-4 border-t border-slate-800">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                  2. Organization & Visual Theme
+              <div className="space-y-3 pt-4 border-t border-[#282F3A]">
+                <label className="text-xs font-medium text-[#BABABA] block">
+                  2. Organization & visual theme
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Issuing Organization Name</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Issuing Organization Name</label>
                     <input
                       type="text"
                       value={customOrg}
                       onChange={e => setCustomOrg(e.target.value)}
                       placeholder="e.g. Acme Corp, Apex High School, TYPETEST"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-3 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Certificate Title</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Certificate Title</label>
                     <input
                       type="text"
                       value={certTitle}
                       onChange={e => setCertTitle(e.target.value)}
                       placeholder="e.g. Certificate of Achievement, Typing Honors"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-3 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
                     />
                   </div>
                 </div>
@@ -250,8 +250,8 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
                       onClick={() => setTemplate(t)}
                       className={`p-2.5 rounded-xl border text-xs capitalize font-bold transition-all cursor-pointer ${
                         template === t
-                          ? 'bg-emerald-500/20 border-emerald-500 text-emerald-300'
-                          : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200'
+                          ? 'bg-[#03519B] border-[#39C0FA]/50 text-white'
+                          : 'bg-[#111822] border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                       }`}
                     >
                       {t} Template
@@ -261,59 +261,59 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
               </div>
 
               {/* Step 3: Performance & Signatures */}
-              <div className="space-y-3 pt-4 border-t border-slate-800">
-                <label className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 block">
-                  3. Performance Benchmarks & Signatures
+              <div className="space-y-3 pt-4 border-t border-[#282F3A]">
+                <label className="text-xs font-medium text-[#BABABA] block">
+                  3. Performance benchmarks & signatures
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Net Speed (WPM)</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Net Speed (WPM)</label>
                     <input
                       type="number"
                       value={wpm}
                       onChange={e => setWpm(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2.5 text-xs text-emerald-400 font-mono font-bold focus:outline-none focus:border-emerald-500/60"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-2.5 text-xs text-[#39C0FA] font-mono font-bold focus:outline-none focus:border-[#39C0FA]"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Accuracy (%)</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Accuracy (%)</label>
                     <input
                       type="number"
                       value={accuracy}
                       onChange={e => setAccuracy(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2.5 text-xs text-amber-400 font-mono font-bold focus:outline-none focus:border-emerald-500/60"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-2.5 text-xs text-[#F47025] font-mono font-bold focus:outline-none focus:border-[#39C0FA]"
                     />
                   </div>
                   <div className="col-span-2">
-                    <label className="text-xs text-slate-400 block mb-1">Achievement Citation</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Achievement Citation</label>
                     <input
                       type="text"
                       value={achievementTitle}
                       onChange={e => setAchievementTitle(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2.5 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                     />
                   </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Primary Signer Name</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Primary Signer Name</label>
                     <input
                       type="text"
                       value={issuingAuthority}
                       onChange={e => setIssuingAuthority(e.target.value)}
                       placeholder="e.g. Alex Mercer"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-2 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
                     />
                   </div>
                   <div>
-                    <label className="text-xs text-slate-400 block mb-1">Primary Signer Title</label>
+                    <label className="text-xs text-[#BABABA] block mb-1">Primary Signer Title</label>
                     <input
                       type="text"
                       value={issuerTitle}
                       onChange={e => setIssuerTitle(e.target.value)}
                       placeholder="e.g. Head of Training & Assessments"
-                      className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500/60"
+                      className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-2 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
                     />
                   </div>
                 </div>
@@ -324,7 +324,7 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
                   type="button"
                   disabled={!canProceed}
                   onClick={() => setPreviewMode(true)}
-                  className="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-bold text-xs transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
+                  className="px-6 py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] disabled:opacity-40 text-white font-bold text-xs transition-all cursor-pointer"
                 >
                   Preview Certificate Design
                 </button>
@@ -336,77 +336,77 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
               <div className="w-full overflow-x-auto flex justify-center py-2">
                 <div
                   ref={certRef}
-                  className={`w-full max-w-2xl bg-slate-950 border-[6px] rounded-2xl p-8 sm:p-10 text-center relative overflow-hidden shadow-2xl ${
+                  className={`w-full max-w-2xl bg-[#101214] border-[6px] rounded-2xl p-8 sm:p-10 text-center relative overflow-hidden ${
                     template === 'classic'
-                      ? 'border-amber-600/70 text-amber-100'
+                      ? 'border-[#F8B81F]/70 text-[#F0F3F4]'
                       : template === 'minimal'
-                      ? 'border-slate-700 text-slate-100'
-                      : 'border-emerald-500/50 text-slate-100'
+                      ? 'border-[#282F3A] text-[#F0F3F4]'
+                      : 'border-[#F47025]/60 text-[#F0F3F4]'
                   }`}
                   style={{
-                    backgroundImage: 'radial-gradient(ellipse at 50% 10%, rgba(16, 185, 129, 0.08) 0%, rgba(2, 6, 23, 0) 70%)'
+                    backgroundImage: 'radial-gradient(ellipse at 50% 10%, rgba(244, 112, 37, 0.08) 0%, rgba(16, 18, 20, 0) 70%)'
                   }}
                 >
-                  <div className="absolute inset-2 border border-emerald-500/25 rounded-xl pointer-events-none" />
+                  <div className="absolute inset-2 border border-[#F8B81F]/25 rounded-xl pointer-events-none" />
 
                   {/* Header */}
                   <div className="space-y-1">
-                    <span className="text-xs font-mono font-extrabold uppercase tracking-widest text-emerald-400">
+                    <span className="text-xs font-mono font-semibold text-[#39C0FA]">
                       {customOrg}
                     </span>
-                    <h3 className="text-2xl sm:text-3xl font-black font-serif uppercase tracking-wide text-transparent bg-clip-text bg-gradient-to-r from-amber-200 via-amber-400 to-amber-200">
+                    <h3 className="text-2xl sm:text-3xl font-semibold font-serif text-[#F8B81F]">
                       {certTitle}
                     </h3>
-                    <p className="text-[11px] text-slate-400 italic">This certifies that</p>
+                    <p className="text-xs text-[#BABABA] italic">This certifies that</p>
                   </div>
 
                   {/* Recipient */}
-                  <div className="my-4 inline-block px-8 py-2 border-b-2 border-emerald-500/40">
-                    <h2 className="text-3xl font-black font-serif text-emerald-300">
+                  <div className="my-4 inline-block px-8 py-2 border-b-2 border-[#F47025]/50">
+                    <h2 className="text-3xl font-semibold font-serif text-[#F47025]">
                       {effectiveName}
                     </h2>
-                    <span className="text-[11px] font-mono text-slate-400 block mt-0.5">
+                    <span className="text-xs font-mono text-[#39C0FA] block mt-0.5">
                       ID: {effectiveRollNo}
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-300 max-w-md mx-auto leading-relaxed my-2">
-                    has achieved verified competency in technical touch-typing velocity, ergonomic pacing, and precision keystroke accuracy in <strong>{testTitle}</strong>.
+                  <p className="text-xs text-[#BABABA] max-w-md mx-auto leading-relaxed my-2">
+                    has achieved verified competency in technical touch-typing velocity, ergonomic pacing, and precision keystroke accuracy in <strong className="text-[#F0F3F4]">{testTitle}</strong>.
                   </p>
 
-                  <div className="inline-block px-4 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 font-bold text-xs my-2">
+                  <div className="inline-block px-4 py-1 rounded-xl bg-[#F47025]/10 border border-[#F47025]/30 text-[#F47025] font-semibold text-xs my-2">
                     {achievementTitle}
                   </div>
 
                   {/* Scores */}
-                  <div className="grid grid-cols-2 max-w-xs mx-auto gap-4 my-4 bg-slate-900/80 p-3 rounded-xl border border-slate-800 text-xs font-mono">
+                  <div className="grid grid-cols-2 max-w-xs mx-auto gap-4 my-4 bg-[#1C242F] p-3 rounded-xl border border-[#282F3A] text-xs font-mono">
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Speed</span>
-                      <span className="text-2xl font-black text-emerald-400">{wpm} WPM</span>
+                      <span className="text-xs text-[#BABABA] font-medium font-sans block">Speed</span>
+                      <span className="text-2xl font-semibold text-[#39C0FA]">{wpm} WPM</span>
                     </div>
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase font-bold block">Accuracy</span>
-                      <span className="text-2xl font-black text-amber-400">{accuracy}%</span>
+                      <span className="text-xs text-[#BABABA] font-medium font-sans block">Accuracy</span>
+                      <span className="text-2xl font-semibold text-[#F47025]">{accuracy}%</span>
                     </div>
                   </div>
 
                   {/* Signatures */}
-                  <div className="pt-4 mt-2 border-t border-slate-800/80 grid grid-cols-3 items-end text-[11px] font-mono text-slate-400">
+                  <div className="pt-4 mt-2 border-t border-[#282F3A] grid grid-cols-3 items-end text-xs font-mono text-[#BABABA]">
                     <div className="text-left space-y-0.5">
-                      <div className="font-serif italic font-bold text-slate-200 text-xs">{issuingAuthority}</div>
-                      <div className="h-[1px] w-20 bg-slate-700" />
-                      <div className="text-[10px] text-slate-300">{issuerTitle}</div>
+                      <div className="font-serif italic font-semibold text-[#F0F3F4] text-xs">{issuingAuthority}</div>
+                      <div className="h-[1px] w-20 bg-[#282F3A]" />
+                      <div className="text-xs text-[#808080]">{issuerTitle}</div>
                     </div>
 
                     <div className="flex flex-col items-center justify-center">
                       <ShieldCheck className="w-5 h-5 text-emerald-400 mb-0.5" />
-                      <span className="text-[8px] font-bold text-emerald-400 tracking-wider">TYPETEST VERIFIED</span>
+                      <span className="text-xs font-medium text-emerald-400">Verified</span>
                     </div>
 
                     <div className="text-right space-y-0.5">
-                      <div className="font-serif italic font-bold text-amber-300 text-xs">{secondarySigner}</div>
-                      <div className="h-[1px] w-20 bg-slate-700 ml-auto" />
-                      <div className="text-[10px] text-slate-300">{secondaryTitle}</div>
+                      <div className="font-serif italic font-semibold text-[#F8B81F] text-xs">{secondarySigner}</div>
+                      <div className="h-[1px] w-20 bg-[#282F3A] ml-auto" />
+                      <div className="text-xs text-[#808080]">{secondaryTitle}</div>
                     </div>
                   </div>
                 </div>
@@ -417,7 +417,7 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
                 <button
                   type="button"
                   onClick={() => setPreviewMode(false)}
-                  className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+                  className="px-4 py-2.5 bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] text-xs font-semibold rounded-xl transition-colors cursor-pointer"
                 >
                   Back to Editor
                 </button>
@@ -425,7 +425,7 @@ export const CertificateGeneratorModal: React.FC<CertificateGeneratorModalProps>
                   type="button"
                   onClick={handleGenerate}
                   disabled={isGenerating}
-                  className="px-6 py-2.5 bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-2 transition-colors cursor-pointer"
+                  className="px-6 py-2.5 bg-[#03519B] hover:bg-[#0464BC] disabled:opacity-50 text-white font-bold text-xs rounded-xl flex items-center gap-2 transition-colors cursor-pointer"
                 >
                   {isGenerating ? (
                     <span>Generating PDF...</span>

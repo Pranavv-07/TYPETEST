@@ -16,7 +16,6 @@ import {
   AlertTriangle,
   Zap,
   Target,
-  Sparkles,
   RotateCcw,
   PlaySquare,
   Info,
@@ -25,6 +24,7 @@ import {
   Layers,
   ArrowRight
 } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 
 interface D3FingerHeatmapProps {
   studentId?: string;
@@ -39,6 +39,8 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
   onStartTargetedDrill,
   className = ''
 }) => {
+  const { theme } = useApp();
+  const isLight = theme === 'light';
   const [metric, setMetric] = useState<HeatmapMetric>('errorRate');
   const [selectedFinger, setSelectedFinger] = useState<FingerId | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
@@ -58,23 +60,30 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
   // Color scales using D3
   const colorScales = useMemo(() => {
-    // Error rate scale: 0% (Lime) -> Gold -> Coral
+    // Error rate scale: 0% (Success Green) -> Warning Orange -> Semantic Red
     const errorScale = d3.scaleSequential<string>()
       .domain([0, 20])
-      .interpolator(t => d3.interpolateRgbBasis(['#b9f36b', '#f2b84b', '#ff7a59'])(t));
+      .interpolator(t => d3.interpolateRgbBasis(['#3EB75E', '#F8B81F', '#FF0003'])(t));
 
-    // Latency scale: 120ms (Lime fast) -> Gold -> Coral slow
+    // Latency scale: 120ms (Bright Blue fast) -> Warning Orange -> Semantic Red slow
     const latencyScale = d3.scaleSequential<string>()
       .domain([120, 320])
-      .interpolator(t => d3.interpolateRgbBasis(['#b9f36b', '#f2b84b', '#ff7a59'])(t));
+      .interpolator(t => d3.interpolateRgbBasis(['#39C0FA', '#FF8F3C', '#FF0003'])(t));
 
-    // Load share scale: 0% (Graphite) -> Lime -> Gold
+    // Load share scale: 0% (Border Gray) -> Deep Blue -> Bright Blue -> Achievement
     const loadScale = d3.scaleSequential<string>()
       .domain([0, 25])
-      .interpolator(t => d3.interpolateRgbBasis(['#353d42', '#9ad84c', '#b9f36b', '#f2b84b'])(t));
+      .interpolator(t =>
+        d3.interpolateRgbBasis([
+          isLight ? '#CBD5E1' : '#282F3A',
+          '#03519B',
+          '#39C0FA',
+          '#F8B81F'
+        ])(t)
+      );
 
     return { errorScale, latencyScale, loadScale };
-  }, []);
+  }, [isLight]);
 
   const getMetricValueForFinger = (f: FingerStats): { value: number; formatted: string; color: string } => {
     if (metric === 'errorRate') {
@@ -200,14 +209,14 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
     // Palm drawings
     leftGroup.append('path')
       .attr('d', 'M 20 150 C 20 210, 60 230, 140 230 C 190 230, 210 200, 210 160 L 170 150 L 130 150 L 90 150 L 50 150 Z')
-      .attr('fill', '#191d20')
-      .attr('stroke', '#353d42')
+      .attr('fill', isLight ? '#FFFFFF' : '#1C242F')
+      .attr('stroke', isLight ? '#DCE6F2' : '#282F3A')
       .attr('stroke-width', 2);
 
     rightGroup.append('path')
       .attr('d', 'M 50 160 C 50 200, 70 230, 120 230 C 200 230, 240 210, 240 150 L 210 150 L 170 150 L 130 150 L 90 150 Z')
-      .attr('fill', '#191d20')
-      .attr('stroke', '#353d42')
+      .attr('fill', isLight ? '#FFFFFF' : '#1C242F')
+      .attr('stroke', isLight ? '#DCE6F2' : '#282F3A')
       .attr('stroke-width', 2);
 
     // Hand Labels
@@ -215,7 +224,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       .attr('x', 115)
       .attr('y', 200)
       .attr('text-anchor', 'middle')
-      .attr('fill', '#78838a')
+      .attr('fill', isLight ? '#64748B' : '#808080')
       .attr('font-size', '11px')
       .attr('font-family', 'monospace')
       .attr('font-weight', 'bold')
@@ -225,7 +234,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       .attr('x', 145)
       .attr('y', 200)
       .attr('text-anchor', 'middle')
-      .attr('fill', '#78838a')
+      .attr('fill', isLight ? '#64748B' : '#808080')
       .attr('font-size', '11px')
       .attr('font-family', 'monospace')
       .attr('font-weight', 'bold')
@@ -266,16 +275,16 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
               tooltipRef.current.style.left = `${rect.left + rect.width / 2}px`;
               tooltipRef.current.style.top = `${rect.top - 12}px`;
               tooltipRef.current.innerHTML = `
-                <div class="font-bold text-slate-100 flex items-center justify-between gap-3">
+                <div class="font-semibold text-[#F0F3F4] flex items-center justify-between gap-3">
                   <span>${stats.name}</span>
-                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400">Home: ${fLayout.home}</span>
+                  <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-[#22272E] text-[#39C0FA]">Home: ${fLayout.home}</span>
                 </div>
-                <div class="text-[11px] text-slate-300 mt-1 space-y-0.5 font-mono">
-                  <div>Accuracy: <strong class="${stats.accuracy >= 95 ? 'text-emerald-400' : 'text-amber-400'}">${stats.accuracy}%</strong></div>
-                  <div>Error Rate: <strong class="${stats.errorRate > 8 ? 'text-rose-400' : 'text-slate-300'}">${stats.errorRate}%</strong> (${stats.errorCount} misses)</div>
+                <div class="text-xs text-[#BABABA] mt-1 space-y-0.5 font-mono">
+                  <div>Accuracy: <strong class="${stats.accuracy >= 95 ? 'text-[#3EB75E]' : 'text-[#F47025]'}">${stats.accuracy}%</strong></div>
+                  <div>Error Rate: <strong class="${stats.errorRate > 8 ? 'text-[#FF3B3D]' : 'text-[#BABABA]'}">${stats.errorRate}%</strong> (${stats.errorCount} misses)</div>
                   <div>Hesitation: <strong>${stats.avgLatencyMs}ms</strong></div>
                   <div>Workload Share: <strong>${stats.loadSharePercent}%</strong> (${stats.totalHits} strokes)</div>
-                  ${stats.strugglingKeys.length > 0 ? `<div class="text-rose-300 pt-1 border-t border-slate-800">Weak Keys: <strong class="text-rose-400">${stats.strugglingKeys.join(', ')}</strong></div>` : ''}
+                  ${stats.strugglingKeys.length > 0 ? `<div class="text-[#FF8081] pt-1 border-t border-[#282F3A]">Weak Keys: <strong class="text-[#FF3B3D]">${stats.strugglingKeys.join(', ')}</strong></div>` : ''}
                 </div>
               `;
             }
@@ -291,8 +300,19 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('width', fLayout.w)
           .attr('height', fLayout.h)
           .attr('rx', fLayout.w / 2)
-          .attr('fill', '#22272b')
-          .attr('stroke', isSelected ? '#b9f36b' : isStruggling ? '#ff7a59' : '#353d42')
+          .attr('fill', isLight ? '#F3F7FC' : '#22272E')
+          .attr(
+            'stroke',
+            isSelected
+              ? isLight
+                ? '#03519B'
+                : '#39C0FA'
+              : isStruggling
+              ? '#FF0003'
+              : isLight
+              ? '#CBD5E1'
+              : '#282F3A'
+          )
           .attr('stroke-width', isSelected ? 3 : isStruggling ? 2 : 1.5);
 
         // Finger Pad Heatmap circle
@@ -320,7 +340,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('x', fLayout.x + fLayout.w / 2)
           .attr('y', fLayout.y + fLayout.h - 15)
           .attr('text-anchor', 'middle')
-          .attr('fill', '#bac2c7')
+          .attr('fill', isLight ? '#475569' : '#BABABA')
           .attr('font-size', '9px')
           .attr('font-family', 'monospace')
           .attr('font-weight', 'bold')
@@ -332,8 +352,8 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
             .attr('cx', fLayout.x + fLayout.w / 2)
             .attr('cy', fLayout.y - 6)
             .attr('r', 3.5)
-            .attr('fill', '#ff7a59')
-            .attr('stroke', '#101214')
+            .attr('fill', '#FF0003')
+            .attr('stroke', isLight ? '#FFFFFF' : '#101214')
             .attr('stroke-width', 1);
         }
       });
@@ -341,7 +361,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
     renderHandFingers(leftGroup, leftFingersLayout);
     renderHandFingers(rightGroup, rightFingersLayout);
-  }, [snapshot, metric, selectedFinger, colorScales]);
+  }, [snapshot, metric, selectedFinger, colorScales, isLight]);
 
   // Render D3 Full Interactive Keyboard Heatmap
   useEffect(() => {
@@ -473,16 +493,16 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
               const topSub = Object.entries(keyStats.substitutions).sort((a, b) => Number(b[1]) - Number(a[1]))[0];
 
               tooltipRef.current.innerHTML = `
-                <div class="font-bold text-slate-100 flex items-center justify-between gap-3">
+                <div class="font-semibold text-[#F0F3F4] flex items-center justify-between gap-3">
                   <span>Key: <strong>[ ${keyDef.label} ]</strong></span>
-                  <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400">${FINGER_DEFINITIONS[keyDef.finger as FingerId]?.name || keyDef.finger}</span>
+                  <span class="font-mono text-xs px-1.5 py-0.5 rounded bg-[#22272E] text-[#39C0FA]">${FINGER_DEFINITIONS[keyDef.finger as FingerId]?.name || keyDef.finger}</span>
                 </div>
-                <div class="text-[11px] text-slate-300 mt-1 space-y-0.5 font-mono">
-                  <div>Accuracy: <strong class="${keyStats.accuracy >= 95 ? 'text-emerald-400' : 'text-amber-400'}">${keyStats.accuracy}%</strong></div>
-                  <div>Error Rate: <strong class="${keyStats.errorRate >= 10 ? 'text-rose-400' : 'text-slate-300'}">${keyStats.errorRate}%</strong> (${keyStats.errorCount} misses)</div>
+                <div class="text-xs text-[#BABABA] mt-1 space-y-0.5 font-mono">
+                  <div>Accuracy: <strong class="${keyStats.accuracy >= 95 ? 'text-[#3EB75E]' : 'text-[#F47025]'}">${keyStats.accuracy}%</strong></div>
+                  <div>Error Rate: <strong class="${keyStats.errorRate >= 10 ? 'text-[#FF3B3D]' : 'text-[#BABABA]'}">${keyStats.errorRate}%</strong> (${keyStats.errorCount} misses)</div>
                   <div>Hesitation: <strong>${keyStats.avgLatencyMs}ms</strong></div>
                   <div>Total Keystrokes: <strong>${keyStats.totalHits}</strong></div>
-                  ${topSub ? `<div class="text-amber-300 pt-1 border-t border-slate-800">Most frequent typo: Typed '<strong>${topSub[0]}</strong>' (${topSub[1]}x)</div>` : ''}
+                  ${topSub ? `<div class="text-[#FF8F3C] pt-1 border-t border-[#282F3A]">Most frequent typo: Typed '<strong>${topSub[0]}</strong>' (${topSub[1]}x)</div>` : ''}
                 </div>
               `;
             }
@@ -498,8 +518,30 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('width', keyDef.w)
           .attr('height', keyH)
           .attr('rx', 6)
-          .attr('fill', isKeySelected ? '#b9f36b' : isFingerSelected ? '#22272b' : '#191d20')
-          .attr('stroke', isKeySelected ? '#d2f89b' : isFingerSelected ? '#b9f36b' : isStruggling ? '#ff7a59' : '#353d42')
+          .attr(
+            'fill',
+            isKeySelected
+              ? '#03519B'
+              : isFingerSelected
+              ? isLight
+                ? '#EAF1FA'
+                : '#22272E'
+              : isLight
+              ? '#FFFFFF'
+              : '#1C242F'
+          )
+          .attr(
+            'stroke',
+            isKeySelected || isFingerSelected
+              ? isLight
+                ? '#03519B'
+                : '#39C0FA'
+              : isStruggling
+              ? '#FF0003'
+              : isLight
+              ? '#DCE6F2'
+              : '#282F3A'
+          )
           .attr('stroke-width', isKeySelected || isFingerSelected ? 2 : 1);
 
         // Heatmap color indicator bar inside keycap
@@ -516,7 +558,18 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           .attr('x', currentX + keyDef.w / 2)
           .attr('y', currentY + keyH / 2 + (keyDef.label.length > 2 ? 3 : 2))
           .attr('text-anchor', 'middle')
-          .attr('fill', isKeySelected ? '#101214' : isFingerSelected ? '#d2f89b' : '#dfe4e6')
+          .attr(
+            'fill',
+            isKeySelected
+              ? '#FFFFFF'
+              : isFingerSelected
+              ? isLight
+                ? '#03519B'
+                : '#39C0FA'
+              : isLight
+              ? '#0F172A'
+              : '#F0F3F4'
+          )
           .attr('font-size', keyDef.label.length > 3 ? '9px' : '11px')
           .attr('font-family', 'monospace')
           .attr('font-weight', 'bold')
@@ -527,7 +580,7 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
       currentY += keyH + gap;
     });
-  }, [snapshot, metric, selectedFinger, selectedKey, colorScales]);
+  }, [snapshot, metric, selectedFinger, selectedKey, colorScales, isLight]);
 
   // Handle Targeted Drill Trigger
   const handleTriggerDrill = () => {
@@ -542,41 +595,36 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
   }, [studentId, snapshot]);
 
   return (
-    <div className={`bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-6 ${className}`}>
+    <div className={`bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 space-y-6 ${className}`}>
       {/* Dynamic Floating Tooltip */}
       <div
         ref={tooltipRef}
-        className="fixed z-50 pointer-events-none px-3.5 py-2.5 rounded-xl bg-slate-950/95 border border-slate-700 shadow-2xl backdrop-blur-md text-xs -translate-x-1/2 -translate-y-full transition-opacity duration-150 opacity-0 min-w-[210px]"
+        className="fixed z-50 pointer-events-none px-3.5 py-2.5 rounded-xl bg-[#111822] border border-[#282F3A] text-xs -translate-x-1/2 -translate-y-full transition-opacity duration-150 opacity-0 min-w-[210px]"
       />
 
       {/* Header & Controls */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-5">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-[#282F3A] pb-5">
         <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              D3.js Anatomical Biometrics
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-slate-800 text-slate-400 border border-slate-700">
-              {snapshot.totalKeystrokes.toLocaleString()} Keystrokes Analyzed
-            </span>
+          <div className="flex items-center gap-2 text-xs font-mono text-[#BABABA]">
+            <span>{snapshot.totalKeystrokes.toLocaleString()} keystrokes analyzed</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-black text-slate-100 flex items-center gap-2 mt-1">
-            <Hand className="w-6 h-6 text-emerald-400" />
+          <h2 className="text-xl sm:text-2xl font-semibold text-[#F0F3F4] flex items-center gap-2 mt-1">
+            <Hand className="w-6 h-6 text-[#39C0FA]" />
             Finger-Position & Keyboard Struggle Heatmap
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#BABABA]">
             Real-time biometric analytics identifying finger fatigue, high error-rate anchor keys, and bilateral hand balance.
           </p>
         </div>
 
         {/* Metric Selector Buttons */}
-        <div className="flex flex-wrap items-center gap-2 bg-slate-950 p-1.5 rounded-2xl border border-slate-800">
+        <div className="flex flex-wrap items-center gap-2 bg-[#111822] p-1.5 rounded-2xl border border-[#282F3A]">
           <button
             onClick={() => setMetric('errorRate')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               metric === 'errorRate'
-                ? 'bg-rose-500 text-slate-950 font-black shadow-lg shadow-rose-500/20'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-rose-500 text-white'
+                : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
@@ -585,10 +633,10 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
           <button
             onClick={() => setMetric('latency')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               metric === 'latency'
-                ? 'bg-amber-500 text-slate-950 font-black'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#F47025] text-[#101214]'
+                : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
             }`}
           >
             <Zap className="w-3.5 h-3.5" />
@@ -597,10 +645,10 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
           <button
             onClick={() => setMetric('load')}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
               metric === 'load'
-                ? 'bg-emerald-500 text-slate-950 font-black'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-[#03519B] text-white'
+                : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
             }`}
           >
             <BarChart3 className="w-3.5 h-3.5" />
@@ -612,15 +660,15 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       {/* Top Section: Anatomical Hands Model */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
         {/* Left: Interactive D3 Hands */}
-        <div className="lg:col-span-8 bg-slate-950/80 border border-slate-800 rounded-3xl p-4 flex flex-col items-center relative">
+        <div className="lg:col-span-8 bg-[#111822] border border-[#282F3A] rounded-3xl p-4 flex flex-col items-center relative">
           <div className="w-full flex justify-between items-center px-3 mb-1">
-            <span className="text-[10px] font-mono uppercase text-slate-400 font-bold flex items-center gap-1.5">
-              <Hand className="w-3.5 h-3.5 text-emerald-400" />
-              10-Finger Tactile Placement Model
+            <span className="text-xs font-medium text-[#BABABA] flex items-center gap-1.5">
+              <Hand className="w-3.5 h-3.5 text-[#39C0FA]" />
+              10-finger tactile placement model
             </span>
-            <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500">
+            <div className="flex items-center gap-2 text-xs font-mono text-[#808080]">
               <span>Optimal</span>
-              <div className="w-16 h-2 rounded-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500" />
+              <div className="w-16 h-2 rounded-full bg-gradient-to-r from-[#3EB75E] via-[#F8B81F] to-[#FF0003]" />
               <span>Struggle</span>
             </div>
           </div>
@@ -628,11 +676,11 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
           <svg ref={handsSvgRef} className="w-full max-w-[620px]" />
 
           {selectedFinger && (
-            <div className="mt-2 text-xs font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-xl flex items-center gap-2">
+            <div className="mt-2 text-xs font-mono text-[#39C0FA] bg-[#39C0FA]/10 border border-[#39C0FA]/30 px-3 py-1 rounded-xl flex items-center gap-2">
               <span>Selected: <strong>{FINGER_DEFINITIONS[selectedFinger]?.name}</strong></span>
               <button
                 onClick={() => setSelectedFinger(null)}
-                className="text-slate-400 hover:text-slate-200 text-[10px] underline ml-2"
+                className="text-[#BABABA] hover:text-[#F0F3F4] text-xs underline ml-2 cursor-pointer"
               >
                 Clear selection
               </button>
@@ -642,54 +690,54 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
 
         {/* Right: Workload & Hand Balance Biometrics Card */}
         <div className="lg:col-span-4 space-y-4">
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-3">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
-              Bilateral Hand Load Balance
+          <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-4 space-y-3">
+            <span className="text-xs font-medium text-[#BABABA] block">
+              Bilateral hand load balance
             </span>
 
             <div className="space-y-1.5">
               <div className="flex justify-between text-xs font-mono">
-                <span className="text-slate-300 font-bold">Left Hand: {snapshot.leftHandLoadPercent}%</span>
-                <span className="text-slate-300 font-bold">Right Hand: {snapshot.rightHandLoadPercent}%</span>
+                <span className="text-[#F0F3F4] font-semibold">Left Hand: {snapshot.leftHandLoadPercent}%</span>
+                <span className="text-[#F0F3F4] font-semibold">Right Hand: {snapshot.rightHandLoadPercent}%</span>
               </div>
-              <div className="h-3 w-full bg-slate-900 rounded-full overflow-hidden flex border border-slate-800">
+              <div className="h-3 w-full bg-[#1C242F] rounded-full overflow-hidden flex border border-[#282F3A]">
                 <div
-                  className="bg-amber-400 h-full transition-all duration-500"
+                  className="bg-[#F47025] h-full transition-all duration-500"
                   style={{ width: `${snapshot.leftHandLoadPercent}%` }}
                 />
                 <div
-                  className="bg-emerald-500 h-full transition-all duration-500"
+                  className="bg-[#39C0FA] h-full transition-all duration-500"
                   style={{ width: `${snapshot.rightHandLoadPercent}%` }}
                 />
               </div>
-              <div className="text-[10px] text-slate-500 font-mono text-center">
-                Target equilibrium: 48% - 52% (Current balance: {Math.abs(snapshot.leftHandLoadPercent - 50) <= 5 ? 'Optimal ✅' : 'Asymmetric ⚠️'})
+              <div className="text-xs text-[#808080] font-mono text-center">
+                Target equilibrium: 48% - 52% ({Math.abs(snapshot.leftHandLoadPercent - 50) <= 5 ? 'Optimal' : 'Asymmetric'})
               </div>
             </div>
           </div>
 
           {/* Quick Metrics */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-center">
-              <span className="text-[10px] font-mono uppercase text-slate-400 block">Overall Accuracy</span>
-              <span className="text-xl font-black font-mono text-emerald-400">{snapshot.overallAccuracy}%</span>
+            <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-3.5 text-center">
+              <span className="text-xs font-medium text-[#BABABA] block">Overall accuracy</span>
+              <span className="text-xl font-semibold font-mono text-[#F47025]">{snapshot.overallAccuracy}%</span>
             </div>
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 text-center">
-              <span className="text-[10px] font-mono uppercase text-slate-400 block">Identified Flaws</span>
-              <span className="text-xl font-black font-mono text-rose-400">{snapshot.totalErrors} Typos</span>
+            <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-3.5 text-center">
+              <span className="text-xs font-medium text-[#BABABA] block">Identified flaws</span>
+              <span className="text-xl font-semibold font-mono text-rose-400">{snapshot.totalErrors} typos</span>
             </div>
           </div>
 
           {/* Top Weakest Finger Alert */}
           {snapshot.topStrugglingFingers[0] && (
             <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 text-xs space-y-1">
-              <div className="font-bold text-rose-300 flex items-center gap-1.5">
+              <div className="font-semibold text-rose-300 flex items-center gap-1.5">
                 <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
                 <span>Primary Bottleneck: {snapshot.topStrugglingFingers[0].name}</span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-xs text-[#BABABA]">
                 Error rate of <strong className="text-rose-400 font-mono">{snapshot.topStrugglingFingers[0].errorRate}%</strong> on keys:{' '}
-                <span className="font-mono font-bold text-slate-200">{snapshot.topStrugglingFingers[0].strugglingKeys.slice(0, 4).join(', ') || 'N/A'}</span>.
+                <span className="font-mono font-semibold text-[#F0F3F4]">{snapshot.topStrugglingFingers[0].strugglingKeys.slice(0, 4).join(', ') || 'N/A'}</span>.
               </p>
             </div>
           )}
@@ -699,16 +747,16 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       {/* Middle Section: D3 Full Keyboard Heatmap */}
       <div className="space-y-2">
         <div className="flex justify-between items-center">
-          <span className="text-xs font-mono uppercase text-slate-400 font-bold flex items-center gap-1.5">
-            <Layers className="w-4 h-4 text-emerald-400" />
-            60% Keyboard Keycap Precision Grid
+          <span className="text-xs font-medium text-[#BABABA] flex items-center gap-1.5">
+            <Layers className="w-4 h-4 text-[#39C0FA]" />
+            60% keyboard keycap precision grid
           </span>
-          <span className="text-[10px] font-mono text-slate-500">
+          <span className="text-xs font-mono text-[#808080]">
             Hover any key for error rate, substitutions, & hesitation
           </span>
         </div>
 
-        <div className="bg-slate-950 border border-slate-800 rounded-3xl p-4 overflow-x-auto shadow-inner flex justify-center">
+        <div className="bg-[#111822] border border-[#282F3A] rounded-3xl p-4 overflow-x-auto flex justify-center">
           <svg ref={keyboardSvgRef} className="w-full max-w-[620px]" />
         </div>
       </div>
@@ -716,17 +764,17 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
       {/* Bottom Section: Top 5 Struggling Keys & 1-Click Targeted Practice Generator */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
         {/* Struggling Keys Leaderboard */}
-        <div className="lg:col-span-7 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-4">
+        <div className="lg:col-span-7 bg-[#111822] border border-[#282F3A] rounded-2xl p-5 space-y-4">
           <div className="flex justify-between items-center">
-            <h3 className="text-xs font-mono uppercase text-slate-300 font-bold flex items-center gap-2">
+            <h3 className="text-xs font-medium text-[#F0F3F4] flex items-center gap-2">
               <Flame className="w-4 h-4 text-rose-400" />
-              Highest Error Rate Key Rankings
+              Highest error rate key rankings
             </h3>
-            <span className="text-[10px] font-mono text-slate-500">Ranked by Mis-hits</span>
+            <span className="text-xs font-mono text-[#808080]">Ranked by mis-hits</span>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            {snapshot.topStrugglingKeys.slice(0, 8).map((ks, idx) => (
+            {snapshot.topStrugglingKeys.slice(0, 8).map((ks) => (
               <div
                 key={ks.key}
                 onClick={() => {
@@ -735,22 +783,22 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
                 }}
                 className={`p-2.5 rounded-xl border text-left cursor-pointer transition-all ${
                   selectedKey === ks.key
-                    ? 'bg-rose-500/20 border-rose-500/60 shadow-lg shadow-rose-500/20'
-                    : 'bg-slate-900 border-slate-800 hover:border-slate-700'
+                    ? 'bg-rose-500/20 border-rose-500/60'
+                    : 'bg-[#1C242F] border-[#282F3A] hover:bg-[#22272E]'
                 }`}
               >
                 <div className="flex justify-between items-center mb-1">
-                  <span className="w-6 h-6 rounded-lg bg-slate-800 border border-slate-700 font-mono font-black text-xs text-slate-100 flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-lg bg-[#111822] border border-[#282F3A] font-mono font-semibold text-xs text-[#F0F3F4] flex items-center justify-center">
                     {ks.key}
                   </span>
-                  <span className="text-[10px] font-mono font-bold text-rose-400">
+                  <span className="text-xs font-mono font-semibold text-rose-400">
                     {ks.errorRate}%
                   </span>
                 </div>
-                <div className="text-[9px] text-slate-400 font-mono truncate">
+                <div className="text-xs text-[#BABABA] font-mono truncate">
                   {FINGER_DEFINITIONS[ks.finger]?.name || ks.finger}
                 </div>
-                <div className="text-[9px] text-slate-500 font-mono mt-0.5">
+                <div className="text-xs text-[#808080] font-mono mt-0.5">
                   {ks.errorCount} misses / {ks.totalHits} hits
                 </div>
               </div>
@@ -759,29 +807,29 @@ export const D3FingerHeatmap: React.FC<D3FingerHeatmapProps> = ({
         </div>
 
         {/* 1-Click Targeted Practice Generator */}
-        <div className="lg:col-span-5 bg-gradient-to-br from-emerald-950/40 via-slate-950 to-slate-950 border border-emerald-500/30 rounded-2xl p-5 flex flex-col justify-between space-y-4">
+        <div className="lg:col-span-5 bg-[#111822] border border-[#39C0FA]/30 rounded-2xl p-5 flex flex-col justify-between space-y-4">
           <div>
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
-              <Sparkles className="w-4 h-4" />
+            <div className="flex items-center gap-2 text-[#39C0FA] font-semibold text-xs">
+              <Target className="w-4 h-4" />
               <span>Targeted Weak-Key Remediation Drill</span>
             </div>
-            <h4 className="text-sm font-black text-slate-100 mt-1">
+            <h4 className="text-sm font-semibold text-[#F0F3F4] mt-1">
               {currentWeakDrill.title}
             </h4>
-            <p className="text-xs text-slate-300 mt-1.5 leading-relaxed bg-slate-900/90 p-3 rounded-xl border border-slate-800/80 font-mono text-[11px] line-clamp-3">
+            <p className="text-xs text-[#BABABA] mt-1.5 leading-relaxed bg-[#1C242F] p-3 rounded-xl border border-[#282F3A] font-mono line-clamp-3">
               "{currentWeakDrill.passage}"
             </p>
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-400">
-              <span>Focus Keys: <strong className="text-emerald-400">{currentWeakDrill.focusKeys.join(', ')}</strong></span>
+            <div className="flex items-center justify-between text-xs font-mono text-[#BABABA]">
+              <span>Focus Keys: <strong className="text-[#F47025]">{currentWeakDrill.focusKeys.join(', ')}</strong></span>
               <span>Duration: <strong>60s</strong></span>
             </div>
 
             <button
               onClick={handleTriggerDrill}
-              className="w-full py-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs rounded-xl transition-all flex items-center justify-center gap-2"
+              className="w-full py-3 bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <PlaySquare className="w-4 h-4" />
               <span>Start Weak-Key Recovery Drill</span>

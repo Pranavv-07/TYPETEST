@@ -27,7 +27,6 @@ import {
   Lock,
   Trophy,
   RotateCcw,
-  Sparkles,
   BookOpen,
   Keyboard,
   Target,
@@ -399,27 +398,27 @@ export const LessonView: React.FC<LessonViewProps> = ({
     <div className="max-w-5xl mx-auto px-4 py-6 space-y-6 animate-in fade-in duration-300">
       
       {/* Top Header & Breadcrumb Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#1C242F] border border-[#282F3A] rounded-3xl p-5">
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="p-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700 transition-colors shadow-sm"
+            className="p-2.5 rounded-2xl bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A] transition-colors cursor-pointer"
             title="Return to Curriculum Roadmap"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                Level {level.id} • Lesson {lesson.order}
+              <span className="text-xs font-medium text-[#F47025]">
+                Level {level.id} · Lesson {lesson.order}
               </span>
               {isMastered && (
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
-                  <CheckCircle2 className="w-3 h-3" /> Mastered (95%+ Acc)
+                <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                  <CheckCircle2 className="w-3 h-3" /> Mastered
                 </span>
               )}
             </div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-100 flex items-center gap-2 mt-0.5">
+            <h1 className="text-xl sm:text-2xl font-semibold text-[#F0F3F4] flex items-center gap-2 mt-0.5">
               {lesson.title}
             </h1>
           </div>
@@ -427,20 +426,20 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
         {/* Strict Criteria & Sound Toggle */}
         <div className="flex items-center gap-3 self-end sm:self-auto font-mono text-xs">
-          <div className="px-3 py-1.5 rounded-xl bg-slate-950 border border-emerald-500/30 text-slate-400 flex items-center gap-1.5">
-            <Target className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Strict Min Acc: <strong className="text-emerald-300">{Math.max(95, lesson.minAccuracy || 95)}%</strong></span>
+          <div className="px-3 py-1.5 rounded-xl bg-[#111822] border border-[#F47025]/30 text-[#BABABA] flex items-center gap-1.5">
+            <Target className="w-3.5 h-3.5 text-[#F47025]" />
+            <span>Min acc: <strong className="text-[#F47025]">{Math.max(95, lesson.minAccuracy || 95)}%</strong></span>
           </div>
-          <div className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 flex items-center gap-1.5">
-            <Zap className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Min Speed: <strong className="text-cyan-300">{lesson.minWpm} WPM</strong></span>
+          <div className="px-3 py-1.5 rounded-xl bg-[#111822] border border-[#39C0FA]/30 text-[#BABABA] flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-[#39C0FA]" />
+            <span>Min speed: <strong className="text-[#39C0FA]">{lesson.minWpm} WPM</strong></span>
           </div>
           <button
             onClick={() => setSoundOn(!soundOn)}
-            className={`p-2 rounded-xl border transition-colors ${
+            className={`p-2 rounded-xl border transition-colors cursor-pointer ${
               soundOn
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                : 'bg-slate-950 border-slate-800 text-slate-500'
+                ? 'bg-[#F47025]/15 border-[#F47025]/35 text-[#F47025]'
+                : 'bg-[#111822] border-[#282F3A] text-[#808080]'
             }`}
             title="Toggle typing acoustics"
           >
@@ -450,7 +449,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
       </div>
 
       {/* SEQUENTIAL 3-STEP WIZARD STEPPER */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950/70 p-2.5 rounded-2xl border border-slate-800">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#111822] p-2.5 rounded-2xl border border-[#282F3A]">
         
         {/* Step 1: Learn Concept */}
         <button
@@ -458,18 +457,18 @@ export const LessonView: React.FC<LessonViewProps> = ({
             setLockedNotice(null);
             setActiveTab('learn');
           }}
-          className={`py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-between transition-all ${
+          className={`py-3 px-4 rounded-xl font-semibold text-xs flex items-center justify-between transition-all cursor-pointer ${
             activeTab === 'learn'
-              ? 'bg-amber-500 text-slate-950 shadow-md font-black ring-2 ring-amber-400/50'
-              : 'text-slate-300 hover:text-slate-100 hover:bg-slate-900 bg-slate-900/60'
+              ? 'bg-[#F47025] text-[#101214]'
+              : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E] bg-[#1C242F]'
           }`}
         >
           <div className="flex items-center gap-2">
             <BookOpen className="w-4 h-4" />
             <span>Step 1: Learn Concept</span>
           </div>
-          <span className="text-[10px] font-mono opacity-90">
-            {lessonProgress?.conceptRead || allDrillsCompleted ? '✓ Done' : 'Start'}
+          <span className="text-xs font-mono opacity-90">
+            {lessonProgress?.conceptRead || allDrillsCompleted ? 'Done' : 'Start'}
           </span>
         </button>
 
@@ -479,25 +478,25 @@ export const LessonView: React.FC<LessonViewProps> = ({
             setLockedNotice(null);
             setActiveTab('drills');
           }}
-          className={`py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-between transition-all ${
+          className={`py-3 px-4 rounded-xl font-semibold text-xs flex items-center justify-between transition-all cursor-pointer ${
             activeTab === 'drills'
-              ? 'bg-amber-500 text-slate-950 shadow-md font-black ring-2 ring-amber-400/50'
+              ? 'bg-[#F47025] text-[#101214]'
               : allDrillsCompleted
-              ? 'text-emerald-400 hover:text-emerald-300 hover:bg-slate-900 bg-slate-900/60'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900 bg-slate-900/40'
+              ? 'text-emerald-400 hover:text-emerald-300 hover:bg-[#22272E] bg-[#1C242F]'
+              : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E] bg-[#1C242F]'
           }`}
         >
           <div className="flex items-center gap-2">
             <Keyboard className="w-4 h-4" />
             <span>Step 2: Guided Drills</span>
           </div>
-          <div className="flex items-center gap-1 font-mono text-[10px]">
+          <div className="flex items-center gap-1 font-mono text-xs">
             {allDrillsCompleted ? (
-              <span className="text-emerald-400 font-bold flex items-center gap-1">
+              <span className={`font-semibold flex items-center gap-1 ${activeTab === 'drills' ? 'text-[#101214]' : 'text-emerald-400'}`}>
                 <CheckCircle2 className="w-3.5 h-3.5" /> 3/3 Done
               </span>
             ) : (
-              <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-bold">
+              <span className={`px-2 py-0.5 rounded font-semibold ${activeTab === 'drills' ? 'bg-[#101214]/15 text-[#101214]' : 'bg-[#111822] text-[#BABABA]'}`}>
                 {Object.values(completedDrillsMap).filter(Boolean).length}/3 Drills
               </span>
             )}
@@ -509,39 +508,39 @@ export const LessonView: React.FC<LessonViewProps> = ({
           onClick={() => {
             if (!allDrillsCompleted) {
               setLockedNotice(
-                'Final Assessment is strictly locked! You must complete all 3 Guided Drills (Key Isolates, Rhythmic Words, & Contextual Phrasing) to unlock this assessment.'
+                'Final Assessment is locked! Complete all 3 Guided Drills to unlock this assessment.'
               );
             } else {
               setLockedNotice(null);
               setActiveTab('assessment');
             }
           }}
-          className={`py-3 px-4 rounded-xl font-bold text-xs flex items-center justify-between transition-all ${
+          className={`py-3 px-4 rounded-xl font-semibold text-xs flex items-center justify-between transition-all ${
             !allDrillsCompleted
-              ? 'bg-slate-900/30 text-slate-500 border border-slate-800/80 cursor-not-allowed'
+              ? 'bg-[#1C242F]/50 text-[#808080] border border-[#282F3A] cursor-not-allowed'
               : activeTab === 'assessment'
-              ? 'bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 shadow-md font-black ring-2 ring-amber-400/50'
+              ? 'bg-[#F47025] text-[#101214] cursor-pointer'
               : isMastered
-              ? 'text-emerald-400 hover:text-emerald-300 hover:bg-slate-900 bg-slate-900/60'
-              : 'text-cyan-400 hover:text-cyan-300 hover:bg-slate-900 bg-slate-900/60 font-bold'
+              ? 'text-emerald-400 hover:text-emerald-300 hover:bg-[#22272E] bg-[#1C242F] cursor-pointer'
+              : 'text-[#39C0FA] hover:bg-[#22272E] bg-[#1C242F] cursor-pointer'
           }`}
           title={!allDrillsCompleted ? 'Complete all 3 drills first to unlock' : 'Open Final Assessment'}
         >
           <div className="flex items-center gap-2">
             {!allDrillsCompleted ? (
-              <Lock className="w-4 h-4 text-amber-500/80" />
+              <Lock className="w-4 h-4 text-[#FF8F3C]" />
             ) : (
               <Trophy className="w-4 h-4" />
             )}
             <span>Step 3: Final Assessment</span>
           </div>
-          <div className="font-mono text-[10px]">
+          <div className="font-mono text-xs">
             {!allDrillsCompleted ? (
-              <span className="bg-slate-800 text-amber-400/90 px-2 py-0.5 rounded font-bold">🔒 Locked</span>
+              <span className="bg-[#111822] text-[#FF8F3C] px-2 py-0.5 rounded font-medium">Locked</span>
             ) : isMastered ? (
-              <span className="text-emerald-400 font-bold">Mastered</span>
+              <span className={activeTab === 'assessment' ? 'text-[#101214] font-semibold' : 'text-emerald-400 font-semibold'}>Mastered</span>
             ) : (
-              <span className="text-amber-300 font-bold">Strict 95% Acc</span>
+              <span className={activeTab === 'assessment' ? 'text-[#101214] font-semibold' : 'text-[#F47025] font-semibold'}>95% Acc</span>
             )}
           </div>
         </button>
@@ -549,10 +548,10 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
       {/* Locked Notice Alert */}
       {lockedNotice && (
-        <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
+        <div className="bg-[#FF8F3C]/10 border border-[#FF8F3C]/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in duration-200">
           <div className="flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 text-amber-400 shrink-0" />
-            <p className="text-xs text-amber-200 font-medium leading-relaxed">
+            <AlertCircle className="w-5 h-5 text-[#FF8F3C] shrink-0" />
+            <p className="text-xs text-[#FF8F3C] font-medium leading-relaxed">
               {lockedNotice}
             </p>
           </div>
@@ -561,7 +560,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
               setLockedNotice(null);
               setActiveTab('drills');
             }}
-            className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-xl transition-colors whitespace-nowrap self-end sm:self-auto flex items-center gap-1.5 shadow-md"
+            className="px-4 py-2 bg-[#F47025] hover:bg-[#DC601C] text-[#101214] font-semibold text-xs rounded-xl transition-colors whitespace-nowrap self-end sm:self-auto flex items-center gap-1.5 cursor-pointer"
           >
             <span>Start Guided Drills Now</span>
             <ChevronRight className="w-3.5 h-3.5" />
@@ -572,30 +571,30 @@ export const LessonView: React.FC<LessonViewProps> = ({
       {/* STEP 1: LEARN CONCEPT & FINGER POSITIONS */}
       {activeTab === 'learn' && (
         <div className="space-y-6 animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 space-y-6">
             <div className="space-y-2">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">
-                Step 1: Learning Objective & Posture
+              <span className="text-xs font-medium text-[#F47025]">
+                Step 1: Learning objective & posture
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-100">
+              <h2 className="text-xl sm:text-2xl font-semibold text-[#F0F3F4]">
                 {lesson.objective}
               </h2>
-              <p className="text-slate-400 leading-relaxed text-sm pt-2">
+              <p className="text-[#BABABA] leading-relaxed text-sm pt-2">
                 {lesson.concept}
               </p>
             </div>
 
             {/* Target Keys Introduced */}
             {lesson.keysIntroduced.length > 0 && (
-              <div className="space-y-3 pt-4 border-t border-slate-800">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-                  Target Keys Introduced
+              <div className="space-y-3 pt-4 border-t border-[#282F3A]">
+                <span className="text-xs font-medium text-[#BABABA]">
+                  Target keys introduced
                 </span>
                 <div className="flex flex-wrap gap-2.5">
                   {lesson.keysIntroduced.map(key => (
                     <div
                       key={key}
-                      className="px-4 py-2 rounded-xl bg-slate-950 border border-amber-500/40 text-amber-300 font-mono font-black text-lg shadow-md flex items-center gap-2"
+                      className="px-4 py-2 rounded-xl bg-[#111822] border border-[#F47025]/40 text-[#F47025] font-mono font-semibold text-lg flex items-center gap-2"
                     >
                       <span>{key === ' ' ? 'Spacebar' : key.toUpperCase()}</span>
                     </div>
@@ -606,24 +605,24 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
             {/* Anatomical Finger Assignment Table */}
             {lesson.targetFingers.length > 0 && (
-              <div className="space-y-3 pt-4 border-t border-slate-800">
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-                  Tactile Finger Assignments & Motion Directives
+              <div className="space-y-3 pt-4 border-t border-[#282F3A]">
+                <span className="text-xs font-medium text-[#BABABA]">
+                  Finger assignments & reach guide
                 </span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {lesson.targetFingers.map(tf => {
                     const palette = FINGER_PALETTE[tf.finger] || {
                       name: tf.finger,
-                      color: '#f59e0b',
+                      color: '#F47025',
                     };
                     return (
                       <div
                         key={tf.key}
-                        className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between"
+                        className="p-3.5 rounded-2xl bg-[#111822] border border-[#282F3A] flex items-center justify-between"
                       >
                         <div className="flex items-center gap-3">
                           <span
-                            className="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-black text-base shadow"
+                            className="w-10 h-10 rounded-xl flex items-center justify-center font-mono font-semibold text-base"
                             style={{
                               backgroundColor: `${palette.color}25`,
                               borderColor: `${palette.color}60`,
@@ -634,10 +633,10 @@ export const LessonView: React.FC<LessonViewProps> = ({
                             {tf.key === ' ' ? '␣' : tf.key.toUpperCase()}
                           </span>
                           <div>
-                            <span className="text-xs font-bold text-slate-200 block">
+                            <span className="text-xs font-semibold text-[#F0F3F4] block">
                               {tf.key === ' ' ? 'Space' : `Key "${tf.key.toUpperCase()}"`}
                             </span>
-                            <span className="text-[11px] text-slate-400 font-mono">
+                            <span className="text-xs text-[#BABABA] font-mono">
                               {tf.label || palette.name}
                             </span>
                           </div>
@@ -654,13 +653,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
             )}
 
             {/* Clear Primary Action Button to Proceed to Step 2: Guided Drills */}
-            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-800">
-              <span className="text-xs text-slate-400">
-                Concept reviewed • 3 Progressive Drills will unlock Step 3: Final Assessment
+            <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#282F3A]">
+              <span className="text-xs text-[#BABABA]">
+                3 progressive drills unlock Step 3: Final Assessment
               </span>
               <button
                 onClick={handleStartDrills}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
+                className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Begin Step 2: Guided Drills (1/3)</span>
                 <ChevronRight className="w-4 h-4" />
@@ -675,16 +674,16 @@ export const LessonView: React.FC<LessonViewProps> = ({
         <div className="space-y-5 animate-in fade-in duration-200">
           
           {/* Sub-drill sequence bar (Drill 1 -> Drill 2 -> Drill 3) */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-lg">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl p-4 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#282F3A] pb-3">
               <div className="flex items-center gap-2">
-                <Layers className="w-4 h-4 text-amber-400" />
-                <span className="text-xs font-bold text-slate-100 uppercase tracking-wider font-mono">
+                <Layers className="w-4 h-4 text-[#F47025]" />
+                <span className="text-xs font-semibold text-[#F0F3F4]">
                   Step 2: Guided Drills Sequence (Complete 1, 2, and 3 to unlock Assessment)
                 </span>
               </div>
-              <span className="text-[11px] font-mono text-slate-400">
-                Active Drill: <strong className="text-amber-400">{activeDrillIndex + 1} of 3</strong>
+              <span className="text-xs font-mono text-[#BABABA]">
+                Active Drill: <strong className="text-[#F47025]">{activeDrillIndex + 1} of 3</strong>
               </span>
             </div>
 
@@ -706,38 +705,38 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     }}
                     className={`p-3 rounded-xl border text-left transition-all flex items-center justify-between ${
                       isActive
-                        ? 'bg-amber-500/15 border-amber-500/50 text-amber-300 ring-1 ring-amber-500/40 shadow-md'
+                        ? 'bg-[#F47025]/15 border-[#F47025]/50 text-[#F47025] cursor-pointer'
                         : isDone
-                        ? 'bg-slate-950 border-emerald-500/30 text-slate-300 hover:border-slate-700'
+                        ? 'bg-[#111822] border-emerald-500/35 text-[#F0F3F4] hover:bg-[#22272E] cursor-pointer'
                         : isLocked
-                        ? 'bg-slate-950/40 border-slate-900 text-slate-600 cursor-not-allowed opacity-60'
-                        : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                        ? 'bg-[#111822]/50 border-[#282F3A] text-[#808080] cursor-not-allowed opacity-60'
+                        : 'bg-[#111822] border-[#282F3A] text-[#BABABA] hover:bg-[#22272E] cursor-pointer'
                     }`}
                   >
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">
+                        <span className="text-xs font-medium text-[#808080]">
                           Drill {idx + 1}
                         </span>
                         {isDone && (
                           <Check className="w-3.5 h-3.5 text-emerald-400 inline" />
                         )}
                         {isLocked && (
-                          <Lock className="w-3 h-3 text-slate-600 inline" />
+                          <Lock className="w-3 h-3 text-[#808080] inline" />
                         )}
                       </div>
-                      <h4 className="font-bold text-xs mt-0.5 line-clamp-1">{d.title}</h4>
+                      <h4 className="font-semibold text-xs mt-0.5 line-clamp-1">{d.title}</h4>
                     </div>
 
                     <span
-                      className={`text-[9px] font-mono px-2 py-0.5 rounded-full font-bold uppercase shrink-0 ${
+                      className={`text-xs font-mono px-2 py-0.5 rounded-full font-medium shrink-0 ${
                         isActive
-                          ? 'bg-amber-500 text-slate-950'
+                          ? 'bg-[#F47025] text-[#101214]'
                           : isDone
                           ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
                           : isLocked
-                          ? 'bg-slate-900 text-slate-600'
-                          : 'bg-slate-800 text-slate-400'
+                          ? 'bg-[#1C242F] text-[#808080]'
+                          : 'bg-[#1C242F] text-[#BABABA]'
                       }`}
                     >
                       {isActive ? 'Active' : isDone ? 'Done' : isLocked ? 'Locked' : 'Ready'}
@@ -750,27 +749,27 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
           {/* Real-time Anatomical Finger Indicator */}
           {currentFingerGuide && (
-            <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+            <div className="bg-[#1C242F] border border-[#F47025]/30 rounded-2xl p-4 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center font-mono font-black text-2xl border shadow-inner"
+                  className="w-12 h-12 rounded-2xl flex items-center justify-center font-mono font-semibold text-2xl border"
                   style={{
-                    backgroundColor: `${FINGER_PALETTE[currentFingerGuide.finger]?.color || '#f59e0b'}25`,
-                    borderColor: `${FINGER_PALETTE[currentFingerGuide.finger]?.color || '#f59e0b'}60`,
-                    color: FINGER_PALETTE[currentFingerGuide.finger]?.color || '#f59e0b',
+                    backgroundColor: `${FINGER_PALETTE[currentFingerGuide.finger]?.color || '#F47025'}25`,
+                    borderColor: `${FINGER_PALETTE[currentFingerGuide.finger]?.color || '#F47025'}60`,
+                    color: FINGER_PALETTE[currentFingerGuide.finger]?.color || '#F47025',
                   }}
                 >
                   {currentTargetChar === ' ' ? '␣' : currentTargetChar.toUpperCase()}
                 </div>
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
-                    Drill {activeDrillIndex + 1} • {drills[activeDrillIndex]?.title}
+                  <span className="text-xs font-medium text-[#BABABA] block">
+                    Drill {activeDrillIndex + 1} · {drills[activeDrillIndex]?.title}
                   </span>
-                  <span className="text-sm font-bold text-slate-100">
+                  <span className="text-sm font-semibold text-[#F0F3F4]">
                     Strike with{' '}
                     <strong
                       style={{
-                        color: FINGER_PALETTE[currentFingerGuide.finger]?.color || '#f59e0b',
+                        color: FINGER_PALETTE[currentFingerGuide.finger]?.color || '#F47025',
                       }}
                     >
                       {currentFingerGuide.label}
@@ -779,9 +778,9 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 </div>
               </div>
 
-              <div className="text-right font-mono text-xs text-slate-400">
+              <div className="text-right font-mono text-xs text-[#BABABA]">
                 <span>Progress: </span>
-                <strong className="text-amber-400">
+                <strong className="text-[#39C0FA]">
                   {Math.round((inputText.length / activeTargetText.length) * 100)}%
                 </strong>
               </div>
@@ -791,8 +790,14 @@ export const LessonView: React.FC<LessonViewProps> = ({
           {/* Interactive Typing Arena */}
           <div
             onClick={() => inputRef.current?.focus()}
-            className="relative bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-3xl p-6 sm:p-8 cursor-text select-none shadow-2xl min-h-[200px] flex flex-col justify-center transition-all"
+            className="relative bg-[var(--typing-bg)] border border-[#282F3A] hover:border-[#39C0FA]/40 rounded-3xl p-6 sm:p-8 cursor-text select-none min-h-[200px] flex flex-col justify-center transition-all overflow-hidden"
           >
+            <div className="absolute top-0 inset-x-0 h-1 bg-[#1C242F]">
+              <div
+                className="h-full bg-[var(--typing-progress)] transition-[width] duration-150 ease-linear"
+                style={{ width: `${Math.min(100, Math.round((inputText.length / Math.max(1, activeTargetText.length)) * 100))}%` }}
+              />
+            </div>
             <input
               ref={inputRef}
               type="text"
@@ -818,16 +823,16 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     key={idx}
                     className={`relative transition-colors ${
                       isCorrect
-                        ? 'text-slate-100 font-medium'
+                        ? 'text-[var(--typing-correct)] font-medium'
                         : isWrong
-                        ? 'text-rose-400 bg-rose-500/20 rounded px-0.5 underline'
+                        ? 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs'
                         : isCurrent
-                        ? 'text-amber-400 font-bold bg-amber-500/10 rounded px-0.5'
-                        : 'text-slate-600'
+                        ? 'text-[var(--typing-caret)] font-bold bg-[#F47025]/15 rounded px-0.5'
+                        : 'text-[var(--typing-untyped)]'
                     }`}
                   >
                     {isCurrent && (
-                      <span className="absolute -top-1 left-0 bottom-0 w-0.5 bg-amber-400 animate-pulse" />
+                      <span className="absolute -top-1 left-0 bottom-0 w-0.5 bg-[var(--typing-caret)] animate-pulse" />
                     )}
                     {char === ' ' && isWrong ? '␣' : char}
                   </span>
@@ -837,13 +842,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
           </div>
 
           {/* Status & Restart */}
-          <div className="flex items-center justify-between font-mono text-xs text-slate-400 px-2">
+          <div className="flex items-center justify-between font-mono text-xs text-[#BABABA] px-2">
             <div className="flex items-center gap-4">
               <span>
-                Typed: <strong className="text-slate-200">{inputText.length}</strong> / {activeTargetText.length}
+                Typed: <strong className="text-[#F0F3F4]">{inputText.length}</strong> / {activeTargetText.length}
               </span>
               <span>
-                Errors: <strong className="text-rose-400">{currentKeystrokeErrors.length}</strong>
+                Errors: <strong className="text-[#FF5B5C]">{currentKeystrokeErrors.length}</strong>
               </span>
             </div>
 
@@ -854,7 +859,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                 setCurrentKeystrokeErrors([]);
                 setTimeout(() => inputRef.current?.focus(), 50);
               }}
-              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors flex items-center gap-1.5"
+              className="px-3 py-1.5 rounded-xl bg-[#1C242F] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] transition-colors flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Restart Drill</span>
@@ -868,19 +873,19 @@ export const LessonView: React.FC<LessonViewProps> = ({
         <div className="space-y-5 animate-in fade-in duration-200">
           {!allDrillsCompleted ? (
             /* Locked Screen if accessed before completing Drills */
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-8 text-center space-y-4">
-              <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 mx-auto flex items-center justify-center">
+            <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-8 text-center space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-[#FF8F3C]/15 border border-[#FF8F3C]/30 text-[#FF8F3C] mx-auto flex items-center justify-center">
                 <Lock className="w-8 h-8" />
               </div>
-              <h3 className="text-xl font-black text-slate-100">
+              <h3 className="text-xl font-semibold text-[#F0F3F4]">
                 Final Assessment is Locked
               </h3>
-              <p className="text-sm text-slate-400 max-w-md mx-auto">
-                You must complete all 3 Guided Drills (Key Isolates, Rhythmic Words, & Contextual Phrasing) to unlock the Step 3 Final Assessment.
+              <p className="text-sm text-[#BABABA] max-w-md mx-auto">
+                Complete all 3 Guided Drills to unlock the Step 3 Final Assessment.
               </p>
               <button
                 onClick={() => setActiveTab('drills')}
-                className="px-6 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs rounded-2xl transition-all shadow-md inline-flex items-center gap-2"
+                className="px-6 py-3 bg-[#F47025] hover:bg-[#DC601C] text-[#101214] font-semibold text-xs rounded-2xl transition-all inline-flex items-center gap-2 cursor-pointer"
               >
                 <span>Go to Step 2: Guided Drills</span>
                 <ChevronRight className="w-4 h-4" />
@@ -889,22 +894,22 @@ export const LessonView: React.FC<LessonViewProps> = ({
           ) : (
             <>
               {/* Unlocked Assessment Banner */}
-              <div className="bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-slate-900 border border-amber-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xl">
+              <div className="bg-[#1C242F] border border-[#F47025]/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+                  <div className="w-10 h-10 rounded-2xl bg-[#F8B81F]/15 border border-[#F8B81F]/40 flex items-center justify-center text-[#F8B81F] shrink-0">
                     <Trophy className="w-5 h-5" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-amber-300">
+                    <h3 className="text-sm font-bold text-[#F0F3F4]">
                       Step 3: Final Mastery Benchmark Assessment
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Institutional touch typing requires a <strong>strict minimum 95% accuracy</strong> and <strong>{lesson.minWpm} WPM</strong>.
+                    <p className="text-xs text-[#BABABA]">
+                      Institutional touch typing requires a <strong className="text-[#F47025]">strict minimum 95% accuracy</strong> and <strong className="text-[#39C0FA]">{lesson.minWpm} WPM</strong>.
                     </p>
                   </div>
                 </div>
 
-                <span className="px-3 py-1 rounded-xl bg-amber-500/10 text-amber-300 border border-amber-500/30 text-xs font-mono font-bold self-start sm:self-auto">
+                <span className="px-3 py-1 rounded-xl bg-[#F47025]/15 text-[#F47025] border border-[#F47025]/30 text-xs font-mono font-bold self-start sm:self-auto">
                   Strict Benchmark: ≥95% Acc
                 </span>
               </div>
@@ -912,8 +917,14 @@ export const LessonView: React.FC<LessonViewProps> = ({
               {/* Typing Arena */}
               <div
                 onClick={() => inputRef.current?.focus()}
-                className="relative bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-3xl p-6 sm:p-8 cursor-text select-none shadow-2xl min-h-[220px] flex flex-col justify-center transition-all"
+                className="relative bg-[var(--typing-bg)] border border-[#282F3A] hover:border-[#39C0FA]/40 rounded-3xl p-6 sm:p-8 cursor-text select-none min-h-[220px] flex flex-col justify-center transition-all overflow-hidden"
               >
+                <div className="absolute top-0 inset-x-0 h-1 bg-[#1C242F]">
+                  <div
+                    className="h-full bg-[var(--typing-progress)] transition-[width] duration-150 ease-linear"
+                    style={{ width: `${Math.min(100, Math.round((inputText.length / Math.max(1, activeTargetText.length)) * 100))}%` }}
+                  />
+                </div>
                 <input
                   ref={inputRef}
                   type="text"
@@ -939,16 +950,16 @@ export const LessonView: React.FC<LessonViewProps> = ({
                         key={idx}
                         className={`relative transition-colors ${
                           isCorrect
-                            ? 'text-slate-100 font-medium'
+                            ? 'text-[var(--typing-correct)] font-medium'
                             : isWrong
-                            ? 'text-rose-400 bg-rose-500/20 rounded px-0.5 underline'
+                            ? 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs'
                             : isCurrent
-                            ? 'text-amber-400 font-bold bg-amber-500/10 rounded px-0.5'
-                            : 'text-slate-600'
+                            ? 'text-[var(--typing-caret)] font-bold bg-[#F47025]/15 rounded px-0.5'
+                            : 'text-[var(--typing-untyped)]'
                         }`}
                       >
                         {isCurrent && (
-                          <span className="absolute -top-1 left-0 bottom-0 w-0.5 bg-amber-400 animate-pulse" />
+                          <span className="absolute -top-1 left-0 bottom-0 w-0.5 bg-[var(--typing-caret)] animate-pulse" />
                         )}
                         {char === ' ' && isWrong ? '␣' : char}
                       </span>
@@ -958,13 +969,13 @@ export const LessonView: React.FC<LessonViewProps> = ({
               </div>
 
               {/* Status & Restart */}
-              <div className="flex items-center justify-between font-mono text-xs text-slate-400 px-2">
+              <div className="flex items-center justify-between font-mono text-xs text-[#BABABA] px-2">
                 <div className="flex items-center gap-4">
                   <span>
-                    Typed: <strong className="text-slate-200">{inputText.length}</strong> / {activeTargetText.length}
+                    Typed: <strong className="text-[#F0F3F4]">{inputText.length}</strong> / {activeTargetText.length}
                   </span>
                   <span>
-                    Errors: <strong className="text-rose-400">{currentKeystrokeErrors.length}</strong>
+                    Errors: <strong className="text-[#FF5B5C]">{currentKeystrokeErrors.length}</strong>
                   </span>
                 </div>
 
@@ -975,7 +986,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     setCurrentKeystrokeErrors([]);
                     setTimeout(() => inputRef.current?.focus(), 50);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800 transition-colors flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-[#1C242F] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Restart Assessment</span>
@@ -988,16 +999,16 @@ export const LessonView: React.FC<LessonViewProps> = ({
 
       {/* RESULTS & TRANSITION MODAL */}
       {showResultsModal && lastAttempt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-6 text-center animate-in zoom-in duration-300">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101214]/85 animate-in fade-in duration-200">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-6 text-center animate-in zoom-in duration-300">
             {/* Header Icon */}
             <div
-              className={`w-20 h-20 rounded-3xl mx-auto flex items-center justify-center border shadow-xl ${
+              className={`w-20 h-20 rounded-3xl mx-auto flex items-center justify-center border ${
                 isNewlyMastered || (isMastered && activeTab === 'assessment')
-                  ? 'bg-amber-500/20 border-amber-500/40 text-amber-400 shadow-amber-500/20'
+                  ? 'bg-[#F8B81F]/15 border-[#F8B81F]/40 text-[#F8B81F]'
                   : activeTab === 'drills'
-                  ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400 shadow-emerald-500/20'
-                  : 'bg-rose-500/20 border-rose-500/40 text-rose-400 shadow-rose-500/20'
+                  ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                  : 'bg-rose-500/15 border-rose-500/40 text-rose-400'
               }`}
             >
               {isNewlyMastered || (isMastered && activeTab === 'assessment') ? (
@@ -1010,58 +1021,58 @@ export const LessonView: React.FC<LessonViewProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-amber-400 font-bold">
+              <span className="text-xs font-medium text-[#F47025]">
                 {activeTab === 'assessment'
-                  ? 'Step 3: Final Assessment Results'
-                  : `Step 2: Guided Drill ${activeDrillIndex + 1} of 3 Complete`}
+                  ? 'Step 3: Final assessment results'
+                  : `Step 2: Guided drill ${activeDrillIndex + 1} of 3 complete`}
               </span>
-              <h2 className="text-2xl font-black text-slate-100">
+              <h2 className="text-2xl font-semibold text-[#F0F3F4]">
                 {activeTab === 'assessment'
                   ? isNewlyMastered || (lastAttempt.accuracy >= 95 && lastAttempt.wpm >= lesson.minWpm)
-                    ? '🎉 Lesson Mastered!'
+                    ? 'Lesson Mastered'
                     : 'Benchmark Not Met'
-                  : `Drill ${activeDrillIndex + 1} Complete!`}
+                  : `Drill ${activeDrillIndex + 1} Complete`}
               </h2>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto leading-relaxed">
+              <p className="text-xs text-[#BABABA] max-w-sm mx-auto leading-relaxed">
                 {activeTab === 'assessment' ? (
                   lastAttempt.accuracy >= 95 && lastAttempt.wpm >= lesson.minWpm ? (
-                    'Incredible work! You satisfied the strict 95% accuracy benchmark. The next lesson is now unlocked!'
+                    'You met the 95% accuracy benchmark. The next lesson is now unlocked.'
                   ) : (
-                    `Mastery mandates a strict minimum 95% accuracy (You scored ${lastAttempt.accuracy}%). Focus on eliminating errors and retry.`
+                    `Mastery requires at least 95% accuracy (You scored ${lastAttempt.accuracy}%). Focus on eliminating errors and retry.`
                   )
                 ) : activeDrillIndex < 2 ? (
-                  `Great progress! Proceed to Drill ${activeDrillIndex + 2} of 3 to continue training your muscle memory.`
+                  `Proceed to Drill ${activeDrillIndex + 2} of 3 to continue training.`
                 ) : (
-                  'All 3 Guided Drills completed successfully! Step 3: Final Assessment is now officially unlocked.'
+                  'All 3 Guided Drills completed! Step 3: Final Assessment is now unlocked.'
                 )}
               </p>
             </div>
 
             {/* Performance Stats Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
-                <span className="text-[10px] text-slate-500 uppercase block">Speed</span>
-                <span className="text-xl font-bold text-cyan-400">{lastAttempt.wpm} <span className="text-xs text-slate-500">WPM</span></span>
+              <div className="p-3 bg-[#111822] border border-[#282F3A] rounded-2xl">
+                <span className="text-xs text-[#808080] font-medium block">Speed</span>
+                <span className="text-xl font-semibold text-[#39C0FA]">{lastAttempt.wpm} <span className="text-xs text-[#BABABA]">WPM</span></span>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
-                <span className="text-[10px] text-slate-500 uppercase block">Accuracy</span>
+              <div className="p-3 bg-[#111822] border border-[#282F3A] rounded-2xl">
+                <span className="text-xs text-[#808080] font-medium block">Accuracy</span>
                 <span
-                  className={`text-xl font-bold ${
+                  className={`text-xl font-semibold ${
                     lastAttempt.accuracy >= 95
                       ? 'text-emerald-400'
-                      : 'text-amber-400'
+                      : 'text-[#F47025]'
                   }`}
                 >
                   {lastAttempt.accuracy}%
                 </span>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
-                <span className="text-[10px] text-slate-500 uppercase block">Duration</span>
-                <span className="text-xl font-bold text-slate-200">{lastAttempt.timeTakenSeconds}s</span>
+              <div className="p-3 bg-[#111822] border border-[#282F3A] rounded-2xl">
+                <span className="text-xs text-[#808080] font-medium block">Duration</span>
+                <span className="text-xl font-semibold text-[#F0F3F4]">{lastAttempt.timeTakenSeconds}s</span>
               </div>
-              <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
-                <span className="text-[10px] text-slate-500 uppercase block">Errors</span>
-                <span className="text-xl font-bold text-rose-400">{lastAttempt.errors}</span>
+              <div className="p-3 bg-[#111822] border border-[#282F3A] rounded-2xl">
+                <span className="text-xs text-[#808080] font-medium block">Errors</span>
+                <span className="text-xl font-semibold text-rose-400">{lastAttempt.errors}</span>
               </div>
             </div>
 
@@ -1075,7 +1086,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   setCurrentKeystrokeErrors([]);
                   setTimeout(() => inputRef.current?.focus(), 100);
                 }}
-                className="w-full sm:w-1/2 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-colors flex items-center justify-center gap-2"
+                className="w-full sm:w-1/2 py-3 rounded-2xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#F0F3F4] font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Retry Exercise</span>
@@ -1084,7 +1095,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
               {activeTab === 'drills' ? (
                 <button
                   onClick={handleNextDrillOrAssessment}
-                  className="w-full sm:w-1/2 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
+                  className="w-full sm:w-1/2 py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>
                     {activeDrillIndex === 0
@@ -1101,7 +1112,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
                     setShowResultsModal(false);
                     onNextLesson(nextLessonInfo.lesson.id);
                   }}
-                  className="w-full sm:w-1/2 py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-400 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2"
+                  className="w-full sm:w-1/2 py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Next Lesson: Learn Concept</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1109,7 +1120,7 @@ export const LessonView: React.FC<LessonViewProps> = ({
               ) : (
                 <button
                   onClick={() => setShowResultsModal(false)}
-                  className="w-full sm:w-1/2 py-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-cyan-500/20"
+                  className="w-full sm:w-1/2 py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all cursor-pointer"
                 >
                   Continue
                 </button>

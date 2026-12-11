@@ -6,7 +6,6 @@ import {
 } from '../../services/academyService';
 import { soundController } from '../../utils/audio';
 import {
-  Sparkles,
   X,
   Gauge,
   Target,
@@ -125,26 +124,26 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl space-y-6 relative animate-in zoom-in duration-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101214]/85 animate-in fade-in duration-200">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-2xl w-full space-y-6 relative animate-in zoom-in duration-300">
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
+          className="absolute top-5 right-5 p-2 rounded-xl bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A] transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
 
         {/* Modal Header */}
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400">
-            <Sparkles className="w-6 h-6" />
+          <div className="w-12 h-12 rounded-2xl bg-[#F47025]/15 border border-[#F47025]/30 flex items-center justify-center text-[#F47025]">
+            <Gauge className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100">
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#F0F3F4]">
               Diagnostic Typing Assessment
             </h2>
-            <p className="text-xs text-slate-400">
-              Evaluate your current baseline speed and accuracy to find your ideal curriculum starting point.
+            <p className="text-xs text-[#BABABA]">
+              Evaluate your current baseline speed and accuracy to find your starting point.
             </p>
           </div>
         </div>
@@ -152,11 +151,11 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
         {!result ? (
           /* Active Test Screen */
           <div className="space-y-4">
-            <div className="p-4 rounded-2xl bg-slate-950/70 border border-slate-800 space-y-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold block">
-                Diagnostic Passage
+            <div className="p-4 rounded-2xl bg-[#111822] border border-[#282F3A] space-y-2">
+              <span className="text-xs font-medium text-[#F47025] block">
+                Diagnostic passage
               </span>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <p className="text-xs text-[#BABABA] leading-relaxed">
                 Type the passage below naturally at your usual pace. Do not rush; natural accuracy is the primary placement metric.
               </p>
             </div>
@@ -164,8 +163,14 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
             {/* Interactive typing area */}
             <div
               onClick={() => inputRef.current?.focus()}
-              className="relative bg-slate-950 border border-slate-800 rounded-2xl p-6 cursor-text min-h-[160px] flex flex-col justify-center"
+              className="relative bg-[var(--typing-bg)] border border-[#282F3A] hover:border-[#39C0FA]/40 rounded-2xl p-6 cursor-text min-h-[160px] flex flex-col justify-center overflow-hidden"
             >
+              <div className="absolute top-0 inset-x-0 h-1 bg-[#1C242F]">
+                <div
+                  className="h-full bg-[var(--typing-progress)] transition-[width] duration-150 ease-linear"
+                  style={{ width: `${Math.min(100, Math.round((inputText.length / DIAGNOSTIC_PASSAGE.length) * 100))}%` }}
+                />
+              </div>
               <input
                 ref={inputRef}
                 type="text"
@@ -189,16 +194,19 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
                   return (
                     <span
                       key={idx}
-                      className={
+                      className={`relative ${
                         isCorrect
-                          ? 'text-slate-100'
+                          ? 'text-[var(--typing-correct)]'
                           : isWrong
-                          ? 'text-rose-400 bg-rose-500/20 rounded px-0.5 underline'
+                          ? 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs'
                           : isCurrent
-                          ? 'text-amber-400 font-bold bg-amber-500/10 rounded px-0.5'
-                          : 'text-slate-600'
-                      }
+                          ? 'text-[var(--typing-caret)] font-bold bg-[#F47025]/15 rounded px-0.5'
+                          : 'text-[var(--typing-untyped)]'
+                      }`}
                     >
+                      {isCurrent && (
+                        <span className="absolute -top-0.5 left-0 bottom-0 w-0.5 bg-[var(--typing-caret)] animate-pulse" />
+                      )}
                       {char}
                     </span>
                   );
@@ -206,9 +214,9 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between font-mono text-xs text-slate-400">
-              <span>Progress: {Math.round((inputText.length / DIAGNOSTIC_PASSAGE.length) * 100)}%</span>
-              <span>Errors: <strong className="text-rose-400">{errorsList.length}</strong></span>
+            <div className="flex items-center justify-between font-mono text-xs text-[#BABABA]">
+              <span>Progress: <strong className="text-[#39C0FA]">{Math.round((inputText.length / DIAGNOSTIC_PASSAGE.length) * 100)}%</strong></span>
+              <span>Errors: <strong className="text-[#FF5B5C]">{errorsList.length}</strong></span>
             </div>
           </div>
         ) : (
@@ -216,36 +224,36 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
           <div className="space-y-6 animate-in fade-in duration-300">
             {/* Metric Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
-              <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl text-center">
-                <span className="text-[10px] text-slate-500 uppercase block">Speed</span>
-                <span className="text-2xl font-bold text-cyan-400">{result.wpm} <span className="text-xs text-slate-500">WPM</span></span>
+              <div className="p-3.5 bg-[#111822] border border-[#282F3A] rounded-2xl text-center">
+                <span className="text-xs text-[#808080] font-medium block">Speed</span>
+                <span className="text-2xl font-semibold text-[#39C0FA]">{result.wpm} <span className="text-xs text-[#BABABA]">WPM</span></span>
               </div>
-              <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl text-center">
-                <span className="text-[10px] text-slate-500 uppercase block">Accuracy</span>
-                <span className="text-2xl font-bold text-emerald-400">{result.accuracy}%</span>
+              <div className="p-3.5 bg-[#111822] border border-[#282F3A] rounded-2xl text-center">
+                <span className="text-xs text-[#808080] font-medium block">Accuracy</span>
+                <span className="text-2xl font-semibold text-[#F47025]">{result.accuracy}%</span>
               </div>
-              <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl text-center">
-                <span className="text-[10px] text-slate-500 uppercase block">Consistency</span>
-                <span className="text-2xl font-bold text-amber-400">{result.consistency}%</span>
+              <div className="p-3.5 bg-[#111822] border border-[#282F3A] rounded-2xl text-center">
+                <span className="text-xs text-[#808080] font-medium block">Consistency</span>
+                <span className="text-2xl font-semibold text-[#39C0FA]">{result.consistency}%</span>
               </div>
-              <div className="p-3.5 bg-slate-950 border border-slate-800 rounded-2xl text-center">
-                <span className="text-[10px] text-slate-500 uppercase block">Mistakes</span>
-                <span className="text-2xl font-bold text-rose-400">{result.errors}</span>
+              <div className="p-3.5 bg-[#111822] border border-[#282F3A] rounded-2xl text-center">
+                <span className="text-xs text-[#808080] font-medium block">Mistakes</span>
+                <span className="text-2xl font-semibold text-rose-400">{result.errors}</span>
               </div>
             </div>
 
             {/* Placement Recommendation Box */}
-            <div className="p-5 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+            <div className="p-5 rounded-2xl bg-[#F47025]/10 border border-[#F47025]/30 space-y-2">
               <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-amber-400" />
-                <span className="text-xs font-mono font-bold uppercase tracking-wider text-amber-300">
-                  Curriculum Placement Recommendation
+                <Trophy className="w-5 h-5 text-[#F8B81F]" />
+                <span className="text-xs font-medium text-[#F47025]">
+                  Curriculum placement recommendation
                 </span>
               </div>
-              <h3 className="text-lg font-black text-slate-100">
+              <h3 className="text-lg font-semibold text-[#F0F3F4]">
                 {result.recommendedLevelTitle}
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-[#BABABA] leading-relaxed">
                 {result.placementMessage}
               </p>
             </div>
@@ -255,7 +263,7 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
               {result.recommendedLevelId > 1 && (
                 <button
                   onClick={() => handleApplyPlacement(true)}
-                  className="w-full sm:w-1/2 py-3.5 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-amber-500/20 flex items-center justify-center gap-2"
+                  className="w-full sm:w-1/2 py-3.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <span>Start at Level {result.recommendedLevelId} (Unlock Preceding)</span>
                   <ArrowRight className="w-4 h-4" />
@@ -266,7 +274,7 @@ export const DiagnosticModal: React.FC<DiagnosticModalProps> = ({
                 onClick={() => handleApplyPlacement(false)}
                 className={`w-full ${
                   result.recommendedLevelId > 1 ? 'sm:w-1/2' : 'w-full'
-                } py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-colors flex items-center justify-center gap-2`}
+                } py-3.5 rounded-2xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#F0F3F4] font-semibold text-xs transition-colors flex items-center justify-center gap-2 cursor-pointer`}
               >
                 <span>Start from Level 1 (Fundamentals)</span>
               </button>

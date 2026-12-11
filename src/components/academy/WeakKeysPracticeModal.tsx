@@ -12,7 +12,6 @@ import {
   RotateCcw,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
   Zap,
   Target
 } from 'lucide-react';
@@ -121,11 +120,11 @@ export const WeakKeysPracticeModal: React.FC<WeakKeysPracticeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl space-y-6 relative animate-in zoom-in duration-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101214]/85 animate-in fade-in duration-200">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-2xl w-full space-y-6 relative animate-in zoom-in duration-300">
         <button
           onClick={onClose}
-          className="absolute top-5 right-5 p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition-colors"
+          className="absolute top-5 right-5 p-2 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
@@ -136,37 +135,32 @@ export const WeakKeysPracticeModal: React.FC<WeakKeysPracticeModalProps> = ({
             <Crosshair className="w-6 h-6" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                Precision Calibration
-              </span>
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-100">
+            <h2 className="text-xl sm:text-2xl font-semibold text-[#F0F3F4]">
               Weak Keys Targeted Practice
             </h2>
           </div>
         </div>
 
         {/* Weak Keys Identified Pill Badges */}
-        <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold block">
-            Your Most Frequently Missed Keys
+        <div className="p-4 rounded-2xl bg-[#111822] border border-[#282F3A] space-y-2">
+          <span className="text-xs font-medium text-[#BABABA] block">
+            Your most frequently missed keys
           </span>
           <div className="flex flex-wrap gap-2">
             {weakKeysList.length > 0 ? (
               weakKeysList.map(item => (
                 <div
                   key={item.key}
-                  className="px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 font-mono text-xs flex items-center gap-2"
+                  className="px-3 py-1.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 font-mono text-xs flex items-center gap-2"
                 >
-                  <strong className="text-sm font-black text-rose-200">
+                  <strong className="text-sm font-semibold text-rose-300">
                     '{item.key.toUpperCase()}'
                   </strong>
-                  <span className="text-[10px] text-rose-400/80">({item.count} errors)</span>
+                  <span className="text-xs text-rose-400/80">({item.count} errors)</span>
                 </div>
               ))
             ) : (
-              <span className="text-xs text-slate-500 italic">
+              <span className="text-xs text-[#808080] italic">
                 No persistent weak keys detected yet! Great precision.
               </span>
             )}
@@ -178,8 +172,14 @@ export const WeakKeysPracticeModal: React.FC<WeakKeysPracticeModalProps> = ({
           <div className="space-y-4">
             <div
               onClick={() => inputRef.current?.focus()}
-              className="relative bg-slate-950 border border-slate-800 rounded-2xl p-6 cursor-text min-h-[160px] flex flex-col justify-center"
+              className="relative bg-[var(--typing-bg)] border border-[#282F3A] hover:border-[#39C0FA]/40 rounded-2xl p-6 cursor-text min-h-[160px] flex flex-col justify-center overflow-hidden"
             >
+              <div className="absolute top-0 inset-x-0 h-1 bg-[#1C242F]">
+                <div
+                  className="h-full bg-[var(--typing-progress)] transition-[width] duration-150 ease-linear"
+                  style={{ width: `${Math.min(100, Math.round((inputText.length / Math.max(1, drill.practiceText.length)) * 100))}%` }}
+                />
+              </div>
               <input
                 ref={inputRef}
                 type="text"
@@ -203,16 +203,19 @@ export const WeakKeysPracticeModal: React.FC<WeakKeysPracticeModalProps> = ({
                   return (
                     <span
                       key={idx}
-                      className={
+                      className={`relative ${
                         isCorrect
-                          ? 'text-slate-100'
+                          ? 'text-[var(--typing-correct)]'
                           : isWrong
-                          ? 'text-rose-400 bg-rose-500/20 rounded px-0.5 underline'
+                          ? 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs'
                           : isCurrent
-                          ? 'text-amber-400 font-bold bg-amber-500/10 rounded px-0.5'
-                          : 'text-slate-600'
-                      }
+                          ? 'text-[var(--typing-caret)] font-bold bg-[#F47025]/15 rounded px-0.5'
+                          : 'text-[var(--typing-untyped)]'
+                      }`}
                     >
+                      {isCurrent && (
+                        <span className="absolute -top-0.5 left-0 bottom-0 w-0.5 bg-[var(--typing-caret)] animate-pulse" />
+                      )}
                       {char}
                     </span>
                   );
@@ -220,11 +223,11 @@ export const WeakKeysPracticeModal: React.FC<WeakKeysPracticeModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center justify-between font-mono text-xs text-slate-400">
+            <div className="flex items-center justify-between font-mono text-xs text-[#BABABA]">
               <span>Progress: {Math.round((inputText.length / drill.practiceText.length) * 100)}%</span>
               <button
                 onClick={handleReset}
-                className="flex items-center gap-1.5 text-slate-400 hover:text-slate-200"
+                className="flex items-center gap-1.5 text-[#BABABA] hover:text-[#F0F3F4] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -234,28 +237,28 @@ export const WeakKeysPracticeModal: React.FC<WeakKeysPracticeModalProps> = ({
         ) : (
           /* Completion Stats */
           <div className="space-y-6 text-center animate-in fade-in duration-300">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 mx-auto flex items-center justify-center">
+            <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-400 mx-auto flex items-center justify-center">
               <CheckCircle2 className="w-8 h-8" />
             </div>
 
             <div className="space-y-1">
-              <h3 className="text-xl font-black text-slate-100">
-                Precision Drill Completed!
+              <h3 className="text-xl font-semibold text-[#F0F3F4]">
+                Precision Drill Completed
               </h3>
-              <p className="text-xs text-slate-400">
-                Targeted repetition strengthens neural motor memory on your weak keys.
+              <p className="text-xs text-[#BABABA]">
+                Targeted repetition strengthens motor memory on your weak keys.
               </p>
             </div>
 
             {stats && (
               <div className="grid grid-cols-2 gap-3 max-w-xs mx-auto font-mono">
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
-                  <span className="text-[10px] text-slate-500 uppercase block">Speed</span>
-                  <span className="text-2xl font-bold text-cyan-400">{stats.wpm} WPM</span>
+                <div className="p-3 bg-[#111822] border border-[#282F3A] rounded-2xl">
+                  <span className="text-xs text-[#808080] font-medium block">Speed</span>
+                  <span className="text-2xl font-semibold text-[#39C0FA]">{stats.wpm} WPM</span>
                 </div>
-                <div className="p-3 bg-slate-950 border border-slate-800 rounded-2xl">
-                  <span className="text-[10px] text-slate-500 uppercase block">Accuracy</span>
-                  <span className="text-2xl font-bold text-emerald-400">{stats.accuracy}%</span>
+                <div className="p-3 bg-[#111822] border border-[#282F3A] rounded-2xl">
+                  <span className="text-xs text-[#808080] font-medium block">Accuracy</span>
+                  <span className="text-2xl font-semibold text-[#F47025]">{stats.accuracy}%</span>
                 </div>
               </div>
             )}
@@ -263,14 +266,14 @@ export const WeakKeysPracticeModal: React.FC<WeakKeysPracticeModalProps> = ({
             <div className="flex items-center justify-center gap-3 pt-2">
               <button
                 onClick={handleReset}
-                className="px-6 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition-colors flex items-center gap-2"
+                className="px-6 py-3 rounded-2xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#F0F3F4] font-semibold text-xs transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Practice Another Drill</span>
               </button>
               <button
                 onClick={onClose}
-                className="px-6 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-amber-500/20"
+                className="px-6 py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all cursor-pointer"
               >
                 Return to Curriculum
               </button>

@@ -38,7 +38,6 @@ import {
   Delete,
   Hand,
   Share2,
-  Sparkles,
   Zap,
   Gauge,
   Check,
@@ -70,21 +69,15 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
       )}
       <span
         ref={isActive ? activeWordRef : null}
-        className={`inline-block py-1 px-1.5 mr-1 rounded transition-colors ${
-          isActive ? 'bg-slate-800/80 ring-1 ring-emerald-400/40' : ''
-        }`}
+        className="inline-block mr-[0.6ch]"
       >
         {word.split('').map((char: string, cIdx: number) => {
-          let charColor = 'text-slate-500';
-          let bg = '';
+          let charColor = 'text-[var(--typing-untyped)]';
 
           if (cIdx < currentInput.length) {
-            if (currentInput[cIdx] === char) {
-              charColor = 'text-emerald-400';
-            } else {
-              charColor = 'text-rose-400';
-              bg = 'bg-rose-500/25';
-            }
+            charColor = currentInput[cIdx] === char
+              ? 'text-[var(--typing-correct)]'
+              : 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs';
           }
 
           const isCaretHere = isActive && cIdx === currentInput.length;
@@ -92,9 +85,9 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
           return (
             <span key={cIdx} className="relative inline-block">
               {isCaretHere && (
-                <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full" />
+                <span className="absolute -left-px top-[0.15em] bottom-[0.15em] w-0.5 bg-[var(--typing-caret)] animate-[typetest-cursor-blink_1s_step-end_infinite]" />
               )}
-              <span className={`${charColor} ${bg} font-medium rounded-sm`}>{char}</span>
+              <span className={charColor}>{char}</span>
             </span>
           );
         })}
@@ -102,14 +95,14 @@ const WordRenderer = React.memo(({ rawWord, wIdx, isActive, currentInput, active
           currentInput.substring(word.length).split('').map((char: string, idx: number) => (
             <span key={`extra-${idx}`} className="relative inline-block">
               {isActive && idx === currentInput.length - word.length - 1 && (
-                <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full" />
+                <span className="absolute -left-px top-[0.15em] bottom-[0.15em] w-0.5 bg-[var(--typing-caret)] animate-[typetest-cursor-blink_1s_step-end_infinite]" />
               )}
-              <span className="text-rose-400 bg-rose-500/30 rounded-sm px-[0.5px] line-through">{char}</span>
+              <span className="text-[var(--typing-extra-character)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 line-through rounded-xs">{char}</span>
             </span>
           ))}
         {isActive && currentInput.length >= word.length && (
           <span className="relative inline-block">
-            <span className="absolute -left-[1px] top-1 bottom-1 h-full w-[2.5px] bg-emerald-400 animate-pulse rounded-full" />
+            <span className="absolute -left-px top-[0.15em] bottom-[0.15em] w-0.5 bg-[var(--typing-caret)] animate-[typetest-cursor-blink_1s_step-end_infinite]" />
           </span>
         )}
       </span>
@@ -880,15 +873,15 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
     <div className="max-w-5xl mx-auto px-4 py-8 space-y-6">
       {/* Attempt Blocked Notice */}
       {attemptBlockedError && (
-        <div className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between gap-4 animate-in fade-in">
+        <div className="p-4 rounded-2xl bg-[#FF0003]/12 border border-[#FF0003]/45 text-[#FF5B5C] text-xs flex items-center justify-between gap-4 animate-in fade-in">
           <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0" />
-            <span className="font-semibold">{attemptBlockedError}</span>
+            <AlertTriangle className="w-5 h-5 text-[#FF0003] shrink-0" />
+            <span className="font-semibold text-[#F0F3F4]">{attemptBlockedError}</span>
           </div>
           {onExitProctored && (
             <button
               onClick={onExitProctored}
-              className="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 font-bold transition-colors cursor-pointer shrink-0"
+              className="px-3 py-1.5 rounded-xl bg-[#FF0003] hover:bg-[#CC0002] text-white font-semibold transition-colors cursor-pointer shrink-0"
             >
               Return
             </button>
@@ -898,7 +891,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
       {/* Mode Controls Bar (for Public Practice) */}
       {!isAssessment && (
-        <div className="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-3 rounded-2xl shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-4 bg-[#1C242F] border border-[#282F3A] p-3 rounded-2xl shadow-sm">
           {/* Typing Mode Options */}
           <div className="flex items-center gap-1.5 text-xs font-mono">
             <button
@@ -906,10 +899,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 setActiveMode('time');
                 resetTest();
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                 activeMode === 'time'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#03519B] text-white border border-[#39C0FA]/40 shadow-sm'
+                  : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
@@ -921,10 +914,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 setActiveMode('words');
                 resetTest();
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                 activeMode === 'words'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#03519B] text-white border border-[#39C0FA]/40 shadow-sm'
+                  : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
               }`}
             >
               <Type className="w-3.5 h-3.5" />
@@ -936,10 +929,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 setActiveMode('story');
                 resetTest();
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                 activeMode === 'story'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#03519B] text-white border border-[#39C0FA]/40 shadow-sm'
+                  : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -951,10 +944,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 setActiveMode('code');
                 resetTest();
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                 activeMode === 'code'
-                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-[#03519B] text-white border border-[#39C0FA]/40 shadow-sm'
+                  : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
               }`}
             >
               <Code2 className="w-3.5 h-3.5" />
@@ -965,7 +958,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
           {/* Time & Words Options Pills */}
           <div className="flex items-center gap-2 text-xs font-mono">
             {activeMode === 'time' && (
-              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <div className="flex items-center gap-1 bg-[#111822] p-1 rounded-xl border border-[#282F3A]">
                 {[15, 30, 60, 120, 300].map(sec => (
                   <button
                     key={sec}
@@ -973,10 +966,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                       setTimeOption(sec);
                       resetTest();
                     }}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
                       timeOption === sec
-                        ? 'text-emerald-400 bg-emerald-500/15'
-                        : 'text-slate-500 hover:text-slate-300'
+                        ? 'bg-[#03519B] text-white'
+                        : 'text-[#808080] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                     }`}
                   >
                     {sec}s
@@ -986,7 +979,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             )}
 
             {activeMode === 'words' && (
-              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+              <div className="flex items-center gap-1 bg-[#111822] p-1 rounded-xl border border-[#282F3A]">
                 {[25, 50, 100, 200].map(cnt => (
                   <button
                     key={cnt}
@@ -994,10 +987,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                       setWordOption(cnt);
                       resetTest();
                     }}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition-all cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg font-semibold transition-all cursor-pointer ${
                       wordOption === cnt
-                        ? 'text-emerald-400 bg-emerald-500/15'
-                        : 'text-slate-500 hover:text-slate-300'
+                        ? 'bg-[#03519B] text-white'
+                        : 'text-[#808080] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                     }`}
                   >
                     {cnt} words
@@ -1011,41 +1004,41 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
       {/* Floating Real-time HUD (tabular-nums & fixed widths prevent live stat jiggling) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-3.5 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-              Net Speed
+            <div className="text-xs font-medium text-[#BABABA]">
+              Net speed
             </div>
-            <div className="text-2xl font-black font-mono tabular-nums text-emerald-400">
+            <div className="text-2xl font-semibold font-mono tabular-nums text-[#39C0FA]">
               <span className="inline-block min-w-[2.4ch]">{metrics.netWpm}</span>{' '}
-              <span className="text-xs text-slate-500 font-normal">WPM</span>
+              <span className="text-xs text-[#808080] font-normal">wpm</span>
             </div>
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-slate-500 text-right shrink-0">
-            gross <span className="text-slate-300 font-bold inline-block min-w-[2.5ch] text-right">{metrics.grossWpm}</span>
+          <div className="text-xs font-mono tabular-nums text-[#808080] text-right shrink-0">
+            gross <span className="text-[#F0F3F4] font-medium inline-block min-w-[2.5ch] text-right">{metrics.grossWpm}</span>
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-3.5 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
+            <div className="text-xs font-medium text-[#BABABA]">
               Accuracy
             </div>
-            <div className="text-2xl font-black font-mono tabular-nums text-amber-400">
+            <div className="text-2xl font-semibold font-mono tabular-nums text-[#F47025]">
               <span className="inline-block min-w-[4ch]">{metrics.accuracy}%</span>
             </div>
           </div>
-          <div className="text-[11px] font-mono tabular-nums text-slate-500 text-right shrink-0">
-            err <span className="text-rose-400 font-bold inline-block min-w-[2ch] text-right">{metrics.errors}</span>
+          <div className="text-xs font-mono tabular-nums text-[#808080] text-right shrink-0">
+            err <span className="text-[#FF5B5C] font-medium inline-block min-w-[2ch] text-right">{metrics.errors}</span>
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-3.5 rounded-2xl flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-              {activeMode === 'time' || isAssessment ? 'Time Left' : 'Elapsed'}
+            <div className="text-xs font-medium text-[#BABABA]">
+              {activeMode === 'time' || isAssessment ? 'Time left' : 'Elapsed'}
             </div>
-            <div className="text-2xl font-black font-mono tabular-nums text-slate-100">
+            <div className="text-2xl font-semibold font-mono tabular-nums text-[var(--typing-timer)]">
               <span className="inline-block min-w-[3.2ch]">
                 {activeMode === 'time' || isAssessment
                   ? `${timeLeft}s`
@@ -1053,39 +1046,39 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
               </span>
             </div>
           </div>
-          <Clock className="w-5 h-5 text-slate-500 shrink-0" />
+          <Clock className="w-5 h-5 text-[var(--typing-timer)]/80 shrink-0" />
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-3.5 rounded-2xl flex items-center justify-between">
+        <div className="bg-[#1C242F] border border-[#282F3A] p-3.5 rounded-2xl flex items-center justify-between">
           {isAssessment ? (
             <>
               <div>
-                <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
-                  Proctor Status
+                <div className="text-xs font-medium text-[#BABABA]">
+                  Proctor status
                 </div>
                 <div
-                  className={`text-sm font-black font-mono tabular-nums mt-1 ${
-                    proctorBlurFlags > 0 ? 'text-rose-400 animate-pulse' : 'text-emerald-400'
+                  className={`text-sm font-semibold font-mono tabular-nums mt-1 ${
+                    proctorBlurFlags > 0 ? 'text-[#FF0003]' : 'text-[#3EB75E]'
                   }`}
                 >
                   {proctorBlurFlags > 0 ? `Flagged (${proctorBlurFlags})` : 'Secured'}
                 </div>
               </div>
               <ShieldAlert
-                className={`w-5 h-5 shrink-0 ${proctorBlurFlags > 0 ? 'text-rose-500' : 'text-emerald-500/40'}`}
+                className={`w-5 h-5 shrink-0 ${proctorBlurFlags > 0 ? 'text-[#FF0003]' : 'text-[#3EB75E]/80'}`}
               />
             </>
           ) : (
             <>
               <div>
-                <div className="text-[11px] font-mono text-slate-400 uppercase tracking-wider">
+                <div className="text-xs font-medium text-[#BABABA]">
                   Consistency
                 </div>
-                <div className="text-2xl font-black font-mono tabular-nums text-emerald-300">
+                <div className="text-2xl font-semibold font-mono tabular-nums text-[#39C0FA]">
                   <span className="inline-block min-w-[4ch]">{metrics.consistency}%</span>
                 </div>
               </div>
-              <Gauge className="w-5 h-5 text-emerald-300/50 shrink-0" />
+              <Gauge className="w-5 h-5 text-[#39C0FA]/70 shrink-0" />
             </>
           )}
         </div>
@@ -1099,20 +1092,32 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             onCopy={e => e.preventDefault()}
             onCut={e => e.preventDefault()}
             onContextMenu={e => e.preventDefault()}
-            className={`relative bg-slate-900 border rounded-3xl p-6 sm:p-8 cursor-text select-none shadow-xl h-[280px] flex flex-col justify-between transition-colors ${
-              capsLockOn ? 'border-amber-500/50' : 'border-slate-800'
+            className={`relative bg-[var(--typing-bg)] border rounded-3xl p-6 sm:p-8 cursor-text select-none h-[280px] flex flex-col justify-between transition-colors overflow-hidden ${
+              capsLockOn ? 'border-[#FF8F3C]/70' : 'border-[#282F3A]'
             }`}
           >
+            <div className="absolute top-0 inset-x-0 h-1 bg-[#1C242F]">
+              <div
+                className="h-full bg-[var(--typing-progress)] transition-[width] duration-200 ease-linear"
+                style={{
+                  width: `${
+                    activeMode === 'time' || isAssessment
+                      ? Math.min(100, Math.round(((timeOption - timeLeft) / Math.max(1, timeOption)) * 100))
+                      : Math.min(100, Math.round((currentWordIndex / Math.max(1, words.length)) * 100))
+                  }%`,
+                }}
+              />
+            </div>
             {capsLockOn && (
               <div
                 role="alert"
-                className="absolute top-3 right-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs shadow-lg pointer-events-none"
+                className="absolute top-3 right-4 z-20 flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FF8F3C]/15 border border-[#FF8F3C]/40 text-[#FF8F3C] text-xs pointer-events-none"
               >
-                <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 animate-pulse" />
-                <span className="font-mono uppercase tracking-wider text-amber-300 font-bold text-[11px]">
-                  Caps Lock ON
+                <AlertTriangle className="w-3.5 h-3.5 text-[#FF8F3C] shrink-0" />
+                <span className="font-medium text-[#FF8F3C] text-xs">
+                  Caps Lock on
                 </span>
-                <span className="hidden sm:inline text-amber-200/90 text-[11px]">
+                <span className="hidden sm:inline text-[#FF8F3C]/90 text-xs">
                   Turn off Caps Lock to continue cleanly
                 </span>
               </div>
@@ -1153,14 +1158,14 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             </div>
 
             {/* Hint & Restart Helper Footer */}
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 font-mono pt-4 border-t border-slate-800/80">
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-2 text-xs text-[#BABABA] font-mono pt-4 border-t border-[#282F3A]">
               <div>
                 {!testStarted ? (
-                  <span className="text-emerald-400 font-semibold animate-pulse">
+                  <span className="text-[#39C0FA] font-semibold animate-pulse">
                     Start typing to begin test...
                   </span>
                 ) : isPaused ? (
-                  <span className="text-amber-400 font-semibold flex items-center gap-1.5">
+                  <span className="text-[#FF8F3C] font-semibold flex items-center gap-1.5">
                     <Pause className="w-3.5 h-3.5" /> Session paused — click Resume or press Space to continue
                   </span>
                 ) : (
@@ -1171,22 +1176,22 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                 {testStarted && !testFinished && (
                   <button
                     onClick={togglePause}
-                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                       isPaused
-                        ? 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-md shadow-emerald-500/20'
-                        : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30'
+                        ? 'bg-[#03519B] hover:bg-[#0464BC] text-white'
+                        : 'bg-[#FF8F3C]/15 hover:bg-[#FF8F3C]/25 text-[#FF8F3C] border border-[#FF8F3C]/35'
                     }`}
                   >
                     {isPaused ? <Play className="w-3.5 h-3.5 fill-current" /> : <Pause className="w-3.5 h-3.5" />}
                     <span>{isPaused ? 'Resume' : 'Pause (Esc)'}</span>
                   </button>
                 )}
-                <span className="text-[11px] text-slate-500 hidden sm:inline">
-                  <kbd className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-400 text-[10px]">tab</kbd> + <kbd className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-400 text-[10px]">enter</kbd> to restart
+                <span className="text-xs text-[#808080] hidden sm:inline">
+                  <kbd className="px-1.5 py-0.5 rounded bg-[#111822] border border-[#282F3A] text-[#BABABA] text-xs">tab</kbd> + <kbd className="px-1.5 py-0.5 rounded bg-[#111822] border border-[#282F3A] text-[#BABABA] text-xs">enter</kbd> to restart
                 </span>
                 <button
                   onClick={resetTest}
-                  className="flex items-center gap-1.5 text-slate-400 hover:text-emerald-400 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 text-[#BABABA] hover:text-[#39C0FA] transition-colors cursor-pointer"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>restart test</span>
@@ -1196,25 +1201,25 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
             {/* In-Session Pause Modal Overlay */}
             {isPaused && (
-              <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-md rounded-3xl flex flex-col items-center justify-center z-30 p-6 animate-in fade-in">
-                <div className="w-16 h-16 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-xl">
-                  <Pause className="w-8 h-8" />
+              <div className="absolute inset-0 bg-[#101214]/92 rounded-3xl flex flex-col items-center justify-center z-30 p-6 animate-in fade-in">
+                <div className="w-14 h-14 rounded-2xl bg-[#FF8F3C]/15 border border-[#FF8F3C]/35 flex items-center justify-center text-[#FF8F3C] mb-4">
+                  <Pause className="w-7 h-7" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-100">Practice Session Paused</h3>
-                <p className="text-xs text-slate-400 mt-1 mb-6 text-center max-w-sm">
-                  The session timer is frozen. Click Resume or press <kbd className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 font-mono text-[11px]">Esc</kbd> / <kbd className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 font-mono text-[11px]">Space</kbd> to continue typing.
+                <h3 className="text-xl font-semibold text-[#F0F3F4]">Practice Session Paused</h3>
+                <p className="text-xs text-[#BABABA] mt-1 mb-6 text-center max-w-sm">
+                  The session timer is frozen. Click Resume or press <kbd className="px-2 py-0.5 rounded bg-[#111822] border border-[#282F3A] text-[#F0F3F4] font-mono text-xs">Esc</kbd> / <kbd className="px-2 py-0.5 rounded bg-[#111822] border border-[#282F3A] text-[#F0F3F4] font-mono text-xs">Space</kbd> to continue typing.
                 </p>
                 <div className="flex items-center gap-3">
                   <button
                     onClick={togglePause}
-                    className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-2 transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
+                    className="px-6 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs flex items-center gap-2 transition-all cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-current" />
                     <span>Resume Practice</span>
                   </button>
                   <button
                     onClick={resetTest}
-                    className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-xs border border-slate-700 flex items-center gap-2 transition-colors cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] font-semibold text-xs border border-[#282F3A] flex items-center gap-2 transition-colors cursor-pointer"
                   >
                     <RotateCcw className="w-4 h-4" />
                     <span>Restart Test</span>
@@ -1230,43 +1235,43 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
         </>
       ) : disqualificationReason ? (
         /* Disqualified Malpractice Screen (no score/result awarded) */
-        <div className="bg-rose-950/25 border-2 border-rose-500/50 rounded-3xl p-8 sm:p-10 shadow-2xl text-center space-y-6 animate-in fade-in duration-200">
-          <div className="w-20 h-20 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-xl">
+        <div className="bg-[#FF0003]/10 border-2 border-[#FF0003]/60 rounded-3xl p-8 sm:p-10 text-center space-y-6 animate-in fade-in duration-200">
+          <div className="w-20 h-20 mx-auto rounded-2xl bg-[#FF0003]/15 border border-[#FF0003]/45 flex items-center justify-center text-[#FF0003]">
             <ShieldAlert className="w-10 h-10" />
           </div>
 
           <div className="space-y-2.5 max-w-xl mx-auto">
-            <span className="inline-block px-3 py-1 rounded-full text-[11px] font-mono font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40">
-              Disqualified · Zero Result Awarded
+            <span className="inline-block px-3 py-1 rounded-full text-xs font-mono font-semibold bg-[#FF0003]/15 text-[#FF5B5C] border border-[#FF0003]/45">
+              Disqualified
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-rose-200">
+            <h2 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4]">
               Malpractice Used &amp; Reported to Admin
             </h2>
-            <p className="text-xs sm:text-sm text-rose-200/80 font-mono leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#BABABA] font-mono leading-relaxed">
               {disqualificationReason}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-3 text-xs font-mono">
-            <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+            <div className="px-4 py-2 rounded-xl bg-[#111822] border border-[#FF0003]/40 text-[#FF5B5C]">
               Status: <strong>Disqualified</strong>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+            <div className="px-4 py-2 rounded-xl bg-[#111822] border border-[#FF0003]/40 text-[#FF5B5C]">
               Incident Log: <strong>Reported to Admin</strong>
             </div>
-            <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+            <div className="px-4 py-2 rounded-xl bg-[#111822] border border-[#FF0003]/40 text-[#FF5B5C]">
               Certificate: <strong>Blocked</strong>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
             {!isAssessment && (
               <button
                 onClick={() => {
                   generateNewTestText();
                   resetTest();
                 }}
-                className="px-5 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl font-semibold text-xs bg-[#1C242F] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Start New Clean Test</span>
@@ -1275,7 +1280,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             {onExitProctored && (
               <button
                 onClick={onExitProctored}
-                className="px-5 py-2.5 rounded-xl font-bold text-xs bg-rose-500 hover:bg-rose-400 text-slate-950 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl font-semibold text-xs bg-[#FF0003] hover:bg-[#CC0002] text-white transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Return to Portal</span>
                 <ArrowRight className="w-4 h-4" />
@@ -1285,18 +1290,10 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
         </div>
       ) : (
         /* Test Complete Results Page */
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in fade-in duration-200">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+        <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 space-y-6 animate-in fade-in duration-200">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#282F3A]">
             <div>
-              <div className="flex items-center gap-2">
-                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                  Test Complete
-                </span>
-                <span className="text-xs font-mono text-slate-400">
-                  TYPETEST Verified Scorecard
-                </span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-black text-slate-100 mt-2">
+              <h2 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4]">
                 {initialTest ? initialTest.title : 'Speed & Accuracy Performance Summary'}
               </h2>
             </div>
@@ -1305,7 +1302,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={resetTest}
-                className="px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl font-semibold text-xs bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#F0F3F4] transition-colors flex items-center gap-2 cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Try Again</span>
@@ -1316,25 +1313,24 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                   generateNewTestText();
                   resetTest();
                 }}
-                className="px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl font-semibold text-xs bg-[#03519B] hover:bg-[#0464BC] text-white transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Sparkles className="w-4 h-4 text-emerald-400" />
                 <span>New Test</span>
               </button>
 
               <button
                 onClick={() => setShowBiometrics(true)}
-                className="px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl font-semibold text-xs bg-[#F47025] hover:bg-[#DC601C] text-[#101214] transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Hand className="w-4 h-4 text-emerald-400" />
+                <Hand className="w-4 h-4" />
                 <span>Practice Weak Keys</span>
               </button>
 
               <button
                 onClick={handleShareResult}
-                className="px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl font-semibold text-xs bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#F0F3F4] transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                {shareCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
+                {shareCopied ? <Check className="w-4 h-4 text-[#3EB75E]" /> : <Share2 className="w-4 h-4 text-[#39C0FA]" />}
                 <span>{shareCopied ? 'Copied!' : 'Share Result'}</span>
               </button>
 
@@ -1344,13 +1340,13 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
                     const headerSignInBtn = document.querySelector('header button');
                     (headerSignInBtn as HTMLElement)?.click();
                   }}
-                  className="px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 transition-colors flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl font-semibold text-xs bg-[#39C0FA]/15 hover:bg-[#39C0FA]/25 text-[#39C0FA] border border-[#39C0FA]/35 transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                  <CheckCircle2 className="w-4 h-4 text-[#39C0FA]" />
                   <span>Sign In to Save</span>
                 </button>
               ) : (
-                <div className="px-3 py-2 rounded-xl text-xs font-mono font-semibold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-1.5">
+                <div className="px-3 py-2 rounded-xl text-xs font-mono font-semibold text-[#3EB75E] bg-[#3EB75E]/12 border border-[#3EB75E]/30 flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Saved</span>
                 </div>
@@ -1359,7 +1355,7 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
               {onExitProctored && (
                 <button
                   onClick={onExitProctored}
-                  className="px-4 py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors flex items-center gap-1.5 shadow-sm shadow-emerald-500/20 cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl font-semibold text-xs bg-[#03519B] hover:bg-[#0464BC] text-white transition-colors flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Return to Portal</span>
                   <ArrowRight className="w-4 h-4" />
@@ -1370,55 +1366,54 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
           {/* Prominent Results Hero Metrics Display */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-slate-950/80 border border-slate-800 p-5 rounded-2xl text-center">
-              <div className="text-xs font-mono text-slate-400 uppercase font-bold">NET SPEED</div>
-              <div className="text-5xl font-black font-mono text-emerald-400 mt-2">{metrics.netWpm}</div>
-              <div className="text-xs text-slate-400 mt-1 font-mono">Net WPM</div>
+            <div className="bg-[#111822] border border-[#282F3A] p-5 rounded-2xl text-center">
+              <div className="text-xs font-medium text-[#BABABA]">Net speed</div>
+              <div className="text-5xl font-semibold font-mono text-[#39C0FA] mt-2">{metrics.netWpm}</div>
+              <div className="text-xs text-[#808080] mt-1 font-mono">Net WPM</div>
             </div>
 
-            <div className="bg-slate-950/80 border border-slate-800 p-5 rounded-2xl text-center">
-              <div className="text-xs font-mono text-slate-400 uppercase font-bold">ACCURACY</div>
-              <div className="text-5xl font-black font-mono text-amber-400 mt-2">{metrics.accuracy}%</div>
-              <div className="text-xs text-slate-400 mt-1 font-mono">{metrics.errors} errors</div>
+            <div className="bg-[#111822] border border-[#282F3A] p-5 rounded-2xl text-center">
+              <div className="text-xs font-medium text-[#BABABA]">Accuracy</div>
+              <div className="text-5xl font-semibold font-mono text-[#F47025] mt-2">{metrics.accuracy}%</div>
+              <div className="text-xs text-[#808080] mt-1 font-mono">{metrics.errors} errors</div>
             </div>
 
-            <div className="bg-slate-950/80 border border-slate-800 p-5 rounded-2xl text-center">
-              <div className="text-xs font-mono text-slate-400 uppercase font-bold">GROSS SPEED</div>
-              <div className="text-5xl font-black font-mono text-slate-100 mt-2">{metrics.grossWpm}</div>
-              <div className="text-xs text-slate-400 mt-1 font-mono">Raw Gross WPM</div>
+            <div className="bg-[#111822] border border-[#282F3A] p-5 rounded-2xl text-center">
+              <div className="text-xs font-medium text-[#BABABA]">Gross speed</div>
+              <div className="text-5xl font-semibold font-mono text-[#F0F3F4] mt-2">{metrics.grossWpm}</div>
+              <div className="text-xs text-[#808080] mt-1 font-mono">Raw Gross WPM</div>
             </div>
 
-            <div className="bg-slate-950/80 border border-slate-800 p-5 rounded-2xl text-center">
-              <div className="text-xs font-mono text-slate-400 uppercase font-bold">CONSISTENCY</div>
-              <div className="text-5xl font-black font-mono text-emerald-300 mt-2">{metrics.consistency}%</div>
-              <div className="text-xs text-slate-400 mt-1 font-mono">Cadence Stability</div>
+            <div className="bg-[#111822] border border-[#282F3A] p-5 rounded-2xl text-center">
+              <div className="text-xs font-medium text-[#BABABA]">Consistency</div>
+              <div className="text-5xl font-semibold font-mono text-[#39C0FA] mt-2">{metrics.consistency}%</div>
+              <div className="text-xs text-[#808080] mt-1 font-mono">Cadence Stability</div>
             </div>
           </div>
 
           {/* Secondary Details Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-950/50 p-3.5 rounded-2xl border border-slate-800/80 text-xs font-mono text-slate-400">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-[#111822] p-3.5 rounded-2xl border border-[#282F3A] text-xs font-mono text-[#BABABA]">
             <div>
-              Correct Characters: <strong className="text-emerald-400">{metrics.correctChars}</strong>
+              Correct Characters: <strong className="text-[#3EB75E]">{metrics.correctChars}</strong>
             </div>
             <div>
-              Incorrect Characters: <strong className="text-rose-400">{metrics.incorrectChars}</strong>
+              Incorrect Characters: <strong className="text-[#FF5B5C]">{metrics.incorrectChars}</strong>
             </div>
             <div>
-              Total Typed: <strong className="text-slate-200">{metrics.totalTypedChars}</strong>
+              Total Typed: <strong className="text-[#F0F3F4]">{metrics.totalTypedChars}</strong>
             </div>
             <div>
-              Elapsed Time: <strong className="text-slate-200">{Math.max(1, Math.round(metrics.elapsedSeconds))}s</strong>
+              Elapsed Time: <strong className="text-[#F0F3F4]">{Math.max(1, Math.round(metrics.elapsedSeconds))}s</strong>
             </div>
           </div>
 
           {/* Performance-Based Smart Recommendations */}
-          <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="p-4 rounded-2xl bg-[#111822] border border-[#39C0FA]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
-              <span className="text-[10px] font-mono font-bold uppercase text-emerald-400 flex items-center gap-1.5">
-                <Sparkles className="w-3.5 h-3.5" />
-                Adaptive Recommendation
+              <span className="text-xs font-medium text-[#39C0FA] block">
+                Adaptive recommendation
               </span>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-[#BABABA]">
                 {metrics.accuracy < 94 ? (
                   <>Your speed is solid at <strong>{metrics.netWpm} WPM</strong>, but accuracy was <strong>{metrics.accuracy}%</strong>. Focus on slow-paced accuracy drills to avoid finger misfires.</>
                 ) : metrics.netWpm >= 80 ? (
@@ -1432,22 +1427,22 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 onClick={() => setShowBiometrics(true)}
-                className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#F47025] hover:bg-[#DC601C] text-[#101214] transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Hand className="w-3.5 h-3.5 text-emerald-400" />
+                <Hand className="w-3.5 h-3.5" />
                 <span>Practice Weak Keys</span>
               </button>
             </div>
           </div>
 
           {/* Chart & Biometrics Selector */}
-          <div className="flex border-b border-slate-800 gap-4 text-xs font-bold pt-2">
+          <div className="flex border-b border-[#282F3A] gap-4 text-xs font-semibold pt-2">
             <button
               onClick={() => setShowBiometrics(false)}
               className={`pb-2.5 flex items-center gap-1.5 border-b-2 transition-all cursor-pointer ${
                 !showBiometrics
-                  ? 'border-emerald-400 text-emerald-400'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'border-[#39C0FA] text-[#39C0FA]'
+                  : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
               }`}
             >
               <TrendingUp className="w-3.5 h-3.5" />
@@ -1457,8 +1452,8 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
               onClick={() => setShowBiometrics(true)}
               className={`pb-2.5 flex items-center gap-1.5 border-b-2 transition-all cursor-pointer ${
                 showBiometrics
-                  ? 'border-emerald-400 text-emerald-400'
-                  : 'border-transparent text-slate-400 hover:text-slate-200'
+                  ? 'border-[#39C0FA] text-[#39C0FA]'
+                  : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
               }`}
             >
               <Hand className="w-3.5 h-3.5" />

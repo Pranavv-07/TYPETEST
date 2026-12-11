@@ -10,8 +10,7 @@ import {
   Flame,
   CheckCircle2,
   GraduationCap,
-  ArrowRight,
-  Sparkles
+  ArrowRight
 } from 'lucide-react';
 import { PerformanceOverTimeChart } from './PerformanceOverTimeChart';
 import { D3FingerHeatmap } from './D3FingerHeatmap';
@@ -118,98 +117,90 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
   return (
     <div className="space-y-6">
       {/* Student Top Performance Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#1C242F] border border-[#282F3A] p-6 rounded-3xl">
         <div>
-          <h2 className="text-xl font-black text-slate-100 flex items-center gap-2">
-            <span>Overall Diagnostic Performance Overview</span>
+          <h2 className="text-xl font-semibold text-[#F0F3F4]">
+            Overall Diagnostic Performance Overview
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#BABABA] mt-1">
             Real-time metric telemetry computed from institutional benchmarks and academy drills.
           </p>
         </div>
-        <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/20">
+        <span className="px-4 py-2 rounded-xl bg-[#03519B]/30 border border-[#39C0FA]/50 text-[#39C0FA] font-mono text-xs font-semibold shrink-0 self-start sm:self-auto">
           Verified Assessment Record
         </span>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
         {/* Streak Card */}
-        <div className="bg-gradient-to-br from-orange-500/15 via-orange-500/10 to-transparent border border-orange-500/30 rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+        <div className="bg-[#1C242F] border border-[#F47025] rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
           <div className="flex items-center gap-2 mb-2">
-            <div className="p-2 bg-orange-500/20 text-orange-400 rounded-xl">
-              <Flame size={18} className="fill-orange-400 animate-pulse" />
+            <div className="p-2 bg-[#F47025]/20 text-[#F47025] rounded-xl">
+              <Flame size={18} className="fill-[#F47025]" />
             </div>
-            <h3 className="text-xs font-bold text-orange-300 uppercase tracking-wider">Current Streak</h3>
+            <h3 className="text-xs font-semibold text-[#F47025] uppercase tracking-wide">CURRENT STREAK</h3>
           </div>
           <div className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-black text-slate-100">{stats.currentStreak}</span>
-            <span className="text-xs font-medium text-slate-400">days</span>
+            <span className="text-3xl font-semibold text-[#F0F3F4]">{stats.currentStreak}</span>
+            <span className="text-xs font-medium text-[#BABABA]">days</span>
           </div>
         </div>
 
         {/* Best WPM */}
-        <div className="bg-slate-900/90 border border-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
-          <div className="flex items-center space-x-2 text-slate-400 mb-2">
-            <Trophy className="w-4 h-4 text-amber-400" />
-            <span className="font-bold text-xs uppercase tracking-wider">Best WPM</span>
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
+          <div className="flex items-center space-x-2 text-[#BABABA] mb-2">
+            <Trophy className="w-4 h-4 text-[#39C0FA]" />
+            <span className="font-semibold text-xs text-[#BABABA] uppercase">BEST WPM</span>
           </div>
-          <div className="text-3xl font-black text-emerald-400">{stats.bestWpm}</div>
+          <div className="text-3xl font-semibold text-[#39C0FA]">{stats.bestWpm}</div>
         </div>
 
         {/* Avg WPM */}
-        <div className="bg-slate-900/90 border border-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
-          <div className="flex items-center space-x-2 text-slate-400 mb-2">
-            <Activity className="w-4 h-4 text-emerald-400" />
-            <span className="font-bold text-xs uppercase tracking-wider">Avg WPM</span>
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
+          <div className="flex items-center space-x-2 text-[#BABABA] mb-2">
+            <Activity className="w-4 h-4 text-[#39C0FA]" />
+            <span className="font-semibold text-xs text-[#BABABA] uppercase">AVG WPM</span>
           </div>
-          <div className="text-3xl font-black text-slate-100">{stats.avgWpm}</div>
+          <div className="text-3xl font-semibold text-[#F0F3F4]">{stats.avgWpm}</div>
         </div>
 
         {/* Accuracy */}
-        <div className="bg-slate-900/90 border border-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
-          <div className="flex items-center space-x-2 text-slate-400 mb-2">
-            <Target className="w-4 h-4 text-amber-400" />
-            <span className="font-bold text-xs uppercase tracking-wider">Accuracy</span>
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
+          <div className="flex items-center space-x-2 text-[#BABABA] mb-2">
+            <Target className="w-4 h-4 text-[#F47025]" />
+            <span className="font-semibold text-xs text-[#BABABA] uppercase">ACCURACY</span>
           </div>
-          <div className="text-3xl font-black text-amber-400">{stats.avgAccuracy || 100}%</div>
+          <div className="text-3xl font-semibold text-[#F47025]">{stats.avgAccuracy || 100}%</div>
         </div>
 
         {/* Tests Completed */}
-        <div className="bg-slate-900/90 border border-slate-800 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col justify-between">
-          <div className="flex items-center space-x-2 text-slate-400 mb-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span className="font-bold text-xs uppercase tracking-wider">Completed</span>
+        <div className="bg-[#1C242F] border border-[#282F3A] p-4 sm:p-5 rounded-2xl flex flex-col justify-between">
+          <div className="flex items-center space-x-2 text-[#BABABA] mb-2">
+            <CheckCircle2 className="w-4 h-4 text-[#39C0FA]" />
+            <span className="font-semibold text-xs text-[#BABABA] uppercase">COMPLETED</span>
           </div>
-          <div className="text-3xl font-black text-slate-100">{stats.testsCompleted}</div>
+          <div className="text-3xl font-semibold text-[#F0F3F4]">{stats.testsCompleted}</div>
         </div>
       </div>
 
       {/* Typing Academy Curriculum Featured Banner */}
-      <div className="bg-gradient-to-r from-amber-500/15 via-emerald-500/10 to-slate-900 border border-amber-500/30 rounded-3xl p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-5">
+      <div className="bg-[#1C242F] border border-[#F47025]/40 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-5">
         <div className="space-y-2 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1">
-              <GraduationCap className="w-3.5 h-3.5" /> Typing Academy
-            </span>
-            {isAcademyGloballyOpen() && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                ✓ Assigned for All Cohorts
-              </span>
-            )}
-            <span className="text-xs font-mono text-slate-300 font-semibold">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-mono text-[#F47025] font-semibold">
               {academyStats.mastered} of {academyStats.total} Lessons Mastered ({academyStats.percent}%)
             </span>
           </div>
-          <h3 className="text-lg font-black text-slate-100">
+          <h3 className="text-lg font-semibold text-[#F0F3F4]">
             {academyStats.currentLevel?.title || 'Touch Typing Academy Foundation'}
           </h3>
-          <p className="text-xs text-slate-300 leading-relaxed max-w-xl">
+          <p className="text-xs text-[#BABABA] leading-relaxed max-w-xl">
             {academyStats.currentLevel?.tagline || 'Master keyboard ergonomics and accuracy'} — Progressive touch-typing mastery with guided anatomical finger cues, rhythmic bigrams, and strict 95% accuracy assessments.
           </p>
 
-          <div className="w-full max-w-md h-2.5 bg-slate-950 rounded-full overflow-hidden mt-2 border border-slate-800">
+          <div className="w-full max-w-md h-2.5 bg-[#111822] rounded-full overflow-hidden mt-2 border border-[#282F3A]">
             <div
-              className="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full transition-all duration-500"
+              className="h-full bg-[#F47025] rounded-full transition-all duration-500"
               style={{ width: `${academyStats.percent}%` }}
             />
           </div>
@@ -218,7 +209,7 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
         {onOpenAcademy && (
           <button
             onClick={onOpenAcademy}
-            className="px-5 py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-amber-500/20 flex items-center gap-2 shrink-0 cursor-pointer"
+            className="px-5 py-3 rounded-2xl bg-[#F47025] hover:bg-[#DC601C] text-[#101214] font-semibold text-xs transition-all flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <span>Open Academy</span>
             <ArrowRight className="w-4 h-4" />

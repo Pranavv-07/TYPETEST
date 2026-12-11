@@ -28,7 +28,6 @@ import { CertificationMedallion } from './CertificationMedallion';
 import { formatISTDate, formatISTDateTime } from '../../utils/dateUtils';
 import {
   GraduationCap,
-  Sparkles,
   Lock,
   CheckCircle2,
   Play,
@@ -226,29 +225,25 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
   return (
     <div className="max-w-6xl mx-auto px-4 py-8 space-y-6">
       {/* Academy Header Banner */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-2xl relative overflow-hidden">
-        <div className="space-y-2 z-10">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 flex items-center gap-1">
-              <GraduationCap className="w-3.5 h-3.5 text-emerald-400" />
-              TYPETEST Touch Typing Academy
-            </span>
-            <span className="text-xs font-mono text-slate-400">
-              Professional Typing & Keyboard Mastery Program
+            <span className="text-xs font-mono text-[#F47025] font-medium">
+              Touch Typing & Keyboard Mastery Program
             </span>
             {profile.streakDays > 0 && (
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-orange-500/15 text-orange-400 border border-orange-500/30 flex items-center gap-1">
-                <Flame className="w-3.5 h-3.5 text-orange-400 fill-orange-400 animate-pulse" />
-                {profile.streakDays} Day Streak
+              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#F47025]/15 text-[#F47025] border border-[#F47025]/30 flex items-center gap-1">
+                <Flame className="w-3.5 h-3.5 text-[#F47025]" />
+                {profile.streakDays} day streak
               </span>
             )}
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4] tracking-tight">
             Touch Typing Mastery Curriculum
           </h1>
-          <p className="text-xs text-slate-300 max-w-xl leading-relaxed">
-            Progressive 7-level touch-typing program designed for engineering candidates. Build blind tactile muscle memory, key reach agility, and ergonomic keystroke chaining.
+          <p className="text-xs text-[#BABABA] max-w-xl leading-relaxed">
+            Progressive 7-level touch-typing program. Build blind tactile muscle memory, key reach agility, and consistent keystroke flow.
           </p>
         </div>
 
@@ -259,73 +254,67 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
               onClick={toggleGlobalOpen}
               className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition-all border flex items-center gap-2 cursor-pointer ${
                 globallyOpen
-                  ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                  : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                  ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/35'
+                  : 'bg-[#111822] text-[#BABABA] border-[#282F3A] hover:bg-[#22272E]'
               }`}
             >
-              {globallyOpen ? <Unlock className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-amber-400" />}
+              {globallyOpen ? <Unlock className="w-4 h-4 text-emerald-400" /> : <Lock className="w-4 h-4 text-[#FF8F3C]" />}
               <span>{globallyOpen ? 'Academy Open for All' : 'Strict Assignment Mode'}</span>
             </button>
           )}
 
           <button
             onClick={() => setDiagnosticOpen(true)}
-            className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+            className="px-4 py-2.5 rounded-2xl bg-[#111822] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
           >
-            <Crosshair className="w-4 h-4 text-emerald-400" />
+            <Crosshair className="w-4 h-4 text-[#39C0FA]" />
             <span>Placement Test</span>
           </button>
 
           {weakKeys.length > 0 && (
             <button
               onClick={() => setWeakKeysOpen(true)}
-              className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-rose-300 border border-rose-500/30 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+              className="px-4 py-2.5 rounded-2xl bg-[#F47025] hover:bg-[#DC601C] text-[#101214] font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              <Zap className="w-4 h-4 text-rose-400" />
+              <Zap className="w-4 h-4 text-[#101214]" />
               <span>Target Weak Keys</span>
             </button>
           )}
 
           <button
             onClick={onExit}
-            className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-100 border border-slate-700 font-bold text-xs transition-all cursor-pointer"
+            className="px-4 py-2.5 rounded-2xl bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A] font-bold text-xs transition-all cursor-pointer"
           >
             Exit Academy
           </button>
         </div>
-
-        {/* Decorative background glow */}
-        <div className="absolute -right-20 -top-20 w-64 h-64 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* Active Faculty Schedule / Assignments Banner */}
       {assignments.length > 0 && (
-        <div className="bg-slate-900 border border-emerald-500/30 rounded-3xl p-5 shadow-lg space-y-3">
+        <div className="bg-[#1C242F] border border-[#39C0FA]/30 rounded-3xl p-5 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-emerald-400" />
-              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-200">
+              <Calendar className="w-4 h-4 text-[#39C0FA]" />
+              <h3 className="text-xs font-medium text-[#F0F3F4]">
                 Active Faculty Schedule & Assignments (IST)
               </h3>
             </div>
-            <span className="text-[11px] font-mono text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
-              TYPETEST Global Academy
-            </span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {assignments.map(assign => (
               <div
                 key={assign.id}
-                className="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 space-y-1.5"
+                className="bg-[#111822] p-3.5 rounded-2xl border border-[#282F3A] space-y-1.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-100">{assign.title}</span>
-                  <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded">
-                    ACTIVE
+                  <span className="text-xs font-semibold text-[#F0F3F4]">{assign.title}</span>
+                  <span className="text-xs font-medium text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded">
+                    Active
                   </span>
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono flex items-center justify-between">
+                <div className="text-xs text-[#BABABA] font-mono flex items-center justify-between">
                   <span>Target: {assign.className || 'All Students'}</span>
                   <span>Due: {formatISTDateTime(assign.dueDate)}</span>
                 </div>
@@ -337,48 +326,48 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
 
       {/* OVERVIEW METRICS STRIP */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-1 shadow-lg">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span>CURRICULUM MASTERY</span>
-            <Target className="w-4 h-4 text-emerald-400" />
+        <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl space-y-1">
+          <div className="flex items-center justify-between text-xs font-medium text-[#BABABA]">
+            <span>Curriculum mastery</span>
+            <Target className="w-4 h-4 text-[#F47025]" />
           </div>
-          <div className="text-3xl font-black font-mono text-slate-100 pt-1">
+          <div className="text-3xl font-semibold font-mono text-[#F0F3F4] pt-1">
             {stats.completionPercent}%
           </div>
-          <div className="text-[11px] font-mono text-slate-500">
-            {stats.masteredLessons} of {stats.totalLessons} Lessons Mastered
+          <div className="text-xs font-mono text-[#808080]">
+            {stats.masteredLessons} of {stats.totalLessons} lessons mastered
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-1 shadow-lg">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span>PEAK SPEED</span>
-            <Zap className="w-4 h-4 text-emerald-400" />
+        <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl space-y-1">
+          <div className="flex items-center justify-between text-xs font-medium text-[#BABABA]">
+            <span>Peak speed</span>
+            <Zap className="w-4 h-4 text-[#39C0FA]" />
           </div>
-          <div className="text-3xl font-black font-mono text-emerald-400 pt-1">
-            {stats.highestWpm} <span className="text-xs text-slate-400 font-normal">WPM</span>
+          <div className="text-3xl font-semibold font-mono text-[#39C0FA] pt-1">
+            {stats.highestWpm} <span className="text-xs text-[#BABABA] font-normal">WPM</span>
           </div>
-          <div className="text-[11px] font-mono text-slate-500">
+          <div className="text-xs font-mono text-[#808080]">
             Avg: {stats.avgWpm} WPM
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-1 shadow-lg">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span>PEAK ACCURACY</span>
-            <Trophy className="w-4 h-4 text-amber-400" />
+        <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl space-y-1">
+          <div className="flex items-center justify-between text-xs font-medium text-[#BABABA]">
+            <span>Peak accuracy</span>
+            <Trophy className="w-4 h-4 text-[#F47025]" />
           </div>
-          <div className="text-3xl font-black font-mono text-amber-400 pt-1">
+          <div className="text-3xl font-semibold font-mono text-[#F47025] pt-1">
             {stats.highestAcc}%
           </div>
-          <div className="text-[11px] font-mono text-slate-500">
-            Target benchmark: &ge;95%
+          <div className="text-xs font-mono text-[#808080]">
+            Target benchmark: ≥95%
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl space-y-1 shadow-lg">
-          <div className="flex items-center justify-between text-xs font-mono text-slate-400">
-            <span>WEAK KEY TARGETS</span>
+        <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl space-y-1">
+          <div className="flex items-center justify-between text-xs font-medium text-[#BABABA]">
+            <span>Weak key targets</span>
             <Crosshair className="w-4 h-4 text-rose-400" />
           </div>
           <div className="pt-1 flex items-center gap-1.5 flex-wrap">
@@ -386,16 +375,16 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
               weakKeys.map(k => (
                 <span
                   key={k.key}
-                  className="px-2 py-0.5 rounded-lg bg-rose-500/20 text-rose-300 font-mono font-bold text-xs border border-rose-500/30"
+                  className="px-2 py-0.5 rounded-lg bg-rose-500/15 text-rose-400 font-mono font-semibold text-xs border border-rose-500/30"
                 >
                   {k.key.toUpperCase()}
                 </span>
               ))
             ) : (
-              <span className="text-xs text-slate-500 font-mono">None detected</span>
+              <span className="text-xs text-[#808080] font-mono">None detected</span>
             )}
           </div>
-          <div className="text-[11px] font-mono text-slate-500">
+          <div className="text-xs font-mono text-[#808080]">
             Calibrated focus
           </div>
         </div>
@@ -403,27 +392,27 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
 
       {/* Graduation Certificate Banner (Unlocked when completed) */}
       {(stats.completionPercent >= 100 || profile.certificateEarned) && (
-        <div className="p-6 rounded-3xl bg-gradient-to-r from-emerald-500/20 via-emerald-500/10 to-transparent border border-emerald-500/40 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl">
+        <div className="p-6 rounded-3xl bg-[#1C242F] border border-[#F47025]/40 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400 flex items-center justify-center text-emerald-400">
+            <div className="w-14 h-14 rounded-2xl bg-[#F47025]/15 border border-[#F47025]/40 flex items-center justify-center text-[#F47025]">
               <Award className="w-8 h-8" />
             </div>
             <div>
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 block">
-                Academy Graduation Milestone
+              <span className="text-xs font-medium text-[#F47025] block">
+                Academy graduation milestone
               </span>
-              <h2 className="text-xl font-black text-slate-100">
-                Official Touch Typing Certificate Ready
+              <h2 className="text-xl font-semibold text-[#F0F3F4]">
+                Touch Typing Certificate Ready
               </h2>
-              <p className="text-xs text-slate-300">
-                Issued by TYPETEST Global Certification Board with cryptographically verified credentials.
+              <p className="text-xs text-[#BABABA]">
+                Verified proficiency certificate ready for download.
               </p>
             </div>
           </div>
 
           <button
             onClick={handleClaimCertificate}
-            className="px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-2 cursor-pointer"
+            className="px-6 py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center gap-2 cursor-pointer"
           >
             <Award className="w-4 h-4" />
             <span>View & Download Certificate</span>
@@ -432,36 +421,31 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
       )}
 
       {/* 7-TIER CERTIFICATION MEDALLIONS */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-5">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#282F3A] pb-5">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shadow-md">
+            <div className="w-12 h-12 rounded-2xl bg-[#F8B81F]/15 border border-[#F8B81F]/30 flex items-center justify-center text-[#F8B81F]">
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-xl font-black text-slate-100">
-                  Official Certification Medallions
-                </h2>
-                <span className="px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-400 text-[10px] font-mono font-bold border border-amber-500/20">
-                  7-Tier Hierarchy
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Progression from Level 1 Foundations to the Grandmaster Titanium Apex Medallion.
+              <h2 className="text-xl font-semibold text-[#F0F3F4]">
+                Certification Medallions
+              </h2>
+              <p className="text-xs text-[#BABABA] mt-0.5">
+                Progression from Level 1 Foundations to the Level 7 Capstone Medallion.
               </p>
             </div>
           </div>
           
-          <div className="flex items-center gap-2 bg-slate-950 px-4 py-2 rounded-2xl border border-slate-800 text-xs font-mono">
-            <span className="text-slate-400">Mastered:</span>
-            <strong className="text-amber-400 text-sm">
+          <div className="flex items-center gap-2 bg-[#111822] px-4 py-2 rounded-2xl border border-[#282F3A] text-xs font-mono">
+            <span className="text-[#BABABA]">Mastered:</span>
+            <strong className="text-[#F8B81F] text-sm">
               {KEYBOARD_BADGES.filter(b => {
                 const lvl = curriculum.levels.find(l => l.id === b.levelNumber);
                 return lvl && lvl.lessons.every(l => profile.lessonProgress[l.id]?.status === 'mastered');
               }).length}
             </strong>
-            <span className="text-slate-500">/ 7 Badges</span>
+            <span className="text-[#808080]">/ 7 Badges</span>
           </div>
         </div>
 
@@ -490,11 +474,11 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
 
       {/* BADGE INSPECTION DETAIL MODAL */}
       {selectedBadge && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-6 text-center animate-in zoom-in duration-300">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#101214]/85 animate-in fade-in duration-200">
+          <div className="relative bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-6 text-center animate-in zoom-in duration-300">
             <button
               onClick={() => setSelectedBadge(null)}
-              className="absolute top-4 right-4 p-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-xl text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E] transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
@@ -511,13 +495,13 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
               />
             </div>
 
-            <div className="space-y-2 text-left bg-slate-950 p-4 rounded-2xl border border-slate-800">
+            <div className="space-y-2 text-left bg-[#111822] p-4 rounded-2xl border border-[#282F3A]">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-mono font-bold uppercase text-amber-400">
-                  Credential Specification
+                <span className="text-xs font-medium text-[#F47025]">
+                  Credential specification
                 </span>
                 <span
-                  className="text-[10px] font-mono px-2 py-0.5 rounded uppercase font-bold"
+                  className="text-xs font-mono px-2 py-0.5 rounded font-medium capitalize"
                   style={{
                     backgroundColor: `${selectedBadge.color}20`,
                     color: selectedBadge.color
@@ -526,28 +510,28 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
                   {selectedBadge.rarity}
                 </span>
               </div>
-              <h3 className="text-base font-bold text-slate-100">
+              <h3 className="text-base font-semibold text-[#F0F3F4]">
                 {selectedBadge.name}
               </h3>
-              <p className="text-xs text-slate-300 leading-relaxed">
+              <p className="text-xs text-[#BABABA] leading-relaxed">
                 {selectedBadge.description}
               </p>
               
-              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-slate-800/80 text-[11px] font-mono">
+              <div className="grid grid-cols-2 gap-2 pt-3 border-t border-[#282F3A] text-xs font-mono">
                 <div>
-                  <span className="text-slate-500 block">Hardware Tier:</span>
-                  <span className="text-slate-200 font-bold">{selectedBadge.keyboardType}</span>
+                  <span className="text-[#808080] block">Hardware tier:</span>
+                  <span className="text-[#F0F3F4] font-semibold">{selectedBadge.keyboardType}</span>
                 </div>
                 <div>
-                  <span className="text-slate-500 block">Switch Dynamics:</span>
-                  <span className="text-slate-200 font-bold">{selectedBadge.switchType}</span>
+                  <span className="text-[#808080] block">Switch dynamics:</span>
+                  <span className="text-[#F0F3F4] font-semibold">{selectedBadge.switchType}</span>
                 </div>
               </div>
             </div>
 
             <button
               onClick={() => setSelectedBadge(null)}
-              className="w-full py-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition-all shadow-md cursor-pointer"
+              className="w-full py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all cursor-pointer"
             >
               Close Inspector
             </button>
@@ -559,12 +543,12 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <LayoutGrid className="w-5 h-5 text-emerald-400" />
-            <h2 className="text-xl font-black text-slate-100">
+            <LayoutGrid className="w-5 h-5 text-[#39C0FA]" />
+            <h2 className="text-xl font-semibold text-[#F0F3F4]">
               Curriculum Roadmap
             </h2>
           </div>
-          <span className="text-xs font-mono text-slate-500">
+          <span className="text-xs font-mono text-[#808080]">
             {curriculum.levels.length} Progressive Levels
           </span>
         </div>
@@ -586,23 +570,23 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
             return (
               <div
                 key={level.id}
-                className={`bg-slate-900 border rounded-3xl overflow-hidden transition-all shadow-lg ${
+                className={`bg-[#1C242F] border rounded-3xl overflow-hidden transition-all ${
                   isLevelMastered
                     ? 'border-emerald-500/40'
-                    : 'border-slate-800 hover:border-emerald-500/30'
+                    : 'border-[#282F3A] hover:border-[#39C0FA]/40'
                 }`}
               >
                 {/* Level Header Bar */}
                 <button
                   onClick={() => setExpandedLevelId(isExpanded ? 0 : level.id)}
-                  className="w-full p-5 sm:p-6 flex items-center justify-between text-left transition-colors hover:bg-slate-800/40 cursor-pointer"
+                  className="w-full p-5 sm:p-6 flex items-center justify-between text-left transition-colors hover:bg-[#22272E] cursor-pointer"
                 >
                   <div className="flex items-center gap-4">
                     <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center font-mono font-black text-base border ${
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center font-mono font-semibold text-base border ${
                         isLevelMastered
-                          ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-400'
-                          : 'bg-slate-950 border-slate-800 text-slate-300'
+                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-400'
+                          : 'bg-[#111822] border-[#282F3A] text-[#F0F3F4]'
                       }`}
                     >
                       {isLevelMastered ? (
@@ -614,19 +598,19 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
 
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
+                        <span className="text-xs font-medium text-[#F47025]">
                           Level {level.id}
                         </span>
                         {isLevelMastered && (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                          <span className="px-2 py-0.5 rounded text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
                             Completed
                           </span>
                         )}
                       </div>
-                      <h3 className="text-lg font-black text-slate-100">
+                      <h3 className="text-lg font-semibold text-[#F0F3F4]">
                         {level.title}
                       </h3>
-                      <p className="text-xs text-slate-400 hidden sm:block">
+                      <p className="text-xs text-[#BABABA] hidden sm:block">
                         {level.tagline}
                       </p>
                     </div>
@@ -634,12 +618,12 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
 
                   <div className="flex items-center gap-4">
                     <div className="text-right font-mono text-xs hidden sm:block">
-                      <span className="text-slate-400">
+                      <span className="text-[#BABABA]">
                         {completedInLevel} / {levelLessons.length} Lessons
                       </span>
                     </div>
 
-                    <div className="p-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-400">
+                    <div className="p-2 rounded-xl bg-[#111822] border border-[#282F3A] text-[#BABABA]">
                       {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
                     </div>
                   </div>
@@ -647,8 +631,8 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
 
                 {/* Level Lessons List */}
                 {isExpanded && (
-                  <div className="p-5 sm:p-6 pt-0 border-t border-slate-800/80 space-y-3 mt-2">
-                    <p className="text-xs text-slate-400 pt-3 pb-2 leading-relaxed">
+                  <div className="p-5 sm:p-6 pt-0 border-t border-[#282F3A] space-y-3 mt-2">
+                    <p className="text-xs text-[#BABABA] pt-3 pb-2 leading-relaxed">
                       {level.description}
                     </p>
 
@@ -664,57 +648,57 @@ export const AcademyDashboard: React.FC<AcademyDashboardProps> = ({
                             key={lesson.id}
                             className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
                               isMastered
-                                ? 'bg-slate-950/80 border-emerald-500/30'
+                                ? 'bg-[#111822] border-emerald-500/35'
                                 : !isAccessible
-                                ? 'bg-slate-950/40 border-slate-800/60 opacity-75'
-                                : 'bg-slate-950 border-slate-800 hover:border-emerald-500/40 shadow-md'
+                                ? 'bg-[#111822]/60 border-[#282F3A] opacity-75'
+                                : 'bg-[#111822] border-[#282F3A] hover:border-[#39C0FA]/40'
                             }`}
                           >
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between">
-                                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400">
+                                <span className="text-xs font-medium text-[#F47025]">
                                   Lesson {lesson.order}
                                 </span>
                                 {isMastered ? (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+                                  <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
                                     <CheckCircle2 className="w-3 h-3" /> Mastered
                                   </span>
                                 ) : !isAccessible ? (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-900 text-amber-400 border border-amber-500/30 flex items-center gap-1">
-                                    <Lock className="w-3 h-3" /> Faculty Assigned Only
+                                  <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#1C242F] text-[#FF8F3C] border border-[#FF8F3C]/30 flex items-center gap-1">
+                                    <Lock className="w-3 h-3" /> Locked
                                   </span>
                                 ) : (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                                  <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#39C0FA]/10 text-[#39C0FA] border border-[#39C0FA]/30">
                                     Ready
                                   </span>
                                 )}
                               </div>
 
-                              <h4 className="text-sm font-bold text-slate-100">
+                              <h4 className="text-sm font-semibold text-[#F0F3F4]">
                                 {lesson.title}
                               </h4>
-                              <p className="text-xs text-slate-400 line-clamp-2">
+                              <p className="text-xs text-[#BABABA] line-clamp-2">
                                 {lesson.objective}
                               </p>
                             </div>
 
                             {/* Benchmark Requirements or Access Lock Notice */}
                             {!isAccessible ? (
-                              <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-amber-300/80 flex items-start gap-2">
-                                <Lock className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                              <div className="p-2.5 rounded-xl bg-[#1C242F] border border-[#282F3A] text-xs text-[#FF8F3C] flex items-start gap-2">
+                                <Lock className="w-3.5 h-3.5 text-[#FF8F3C] shrink-0 mt-0.5" />
                                 <span>{accessCheck.reason || 'Assigned by Trainer Only. Contact your mentor to unlock.'}</span>
                               </div>
                             ) : (
                               <div className="flex items-center justify-between pt-1">
-                                <div className="flex items-center gap-2 font-mono text-[11px] text-slate-400">
-                                  <span>Acc: <strong className="text-emerald-400">{lesson.minAccuracy}%</strong></span>
+                                <div className="flex items-center gap-2 font-mono text-xs text-[#BABABA]">
+                                  <span>Acc: <strong className="text-[#F47025]">{lesson.minAccuracy}%</strong></span>
                                   <span>•</span>
-                                  <span>WPM: <strong className="text-slate-200">{lesson.minWpm}</strong></span>
+                                  <span>WPM: <strong className="text-[#39C0FA]">{lesson.minWpm}</strong></span>
                                 </div>
 
                                 <button
                                   onClick={() => setActiveLesson({ lesson, level })}
-                                  className="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition-all shadow flex items-center gap-1.5 cursor-pointer"
+                                  className="px-3.5 py-1.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
                                 >
                                   <span>{isMastered ? 'Review' : 'Start'}</span>
                                   <ArrowRight className="w-3 h-3" />

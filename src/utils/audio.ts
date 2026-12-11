@@ -9,11 +9,11 @@ export interface SwitchProfileInfo {
 }
 
 export const SWITCH_PROFILES: SwitchProfileInfo[] = [
-  { id: 'blue', name: 'Cherry MX Blue', category: 'Clicky', description: 'Crisp, high-pitched mechanical click with tactile snap', color: '#38bdf8' },
-  { id: 'brown', name: 'Cherry MX Brown', category: 'Tactile', description: 'Balanced tactile bump with medium clack', color: '#b45309' },
-  { id: 'red', name: 'Cherry MX Red', category: 'Linear', description: 'Smooth linear actuation, soft bottom-out', color: '#ef4444' },
-  { id: 'panda', name: 'Holy Panda U4T', category: 'Thocky', description: 'Deep acoustic resonance and satisfying bass thock', color: '#f59e0b' },
-  { id: 'topre', name: 'Topre 45g', category: 'Electrostatic', description: 'Silky smooth raindrop pop with muffled bottom-out', color: '#a855f7' }
+  { id: 'blue', name: 'Cherry MX Blue', category: 'Clicky', description: 'Crisp, high-pitched mechanical click with tactile snap', color: '#39C0FA' },
+  { id: 'brown', name: 'Cherry MX Brown', category: 'Tactile', description: 'Balanced tactile bump with medium clack', color: '#F47025' },
+  { id: 'red', name: 'Cherry MX Red', category: 'Linear', description: 'Smooth linear actuation, soft bottom-out', color: '#FF8F3C' },
+  { id: 'panda', name: 'Holy Panda U4T', category: 'Thocky', description: 'Deep acoustic resonance and satisfying bass thock', color: '#F8B81F' },
+  { id: 'topre', name: 'Topre 45g', category: 'Electrostatic', description: 'Silky smooth raindrop pop with muffled bottom-out', color: '#BABABA' }
 ];
 
 // Web Audio API mechanical keyboard sound synthesizer

@@ -37,7 +37,6 @@ import {
   CheckCircle2,
   Lock,
   Unlock,
-  Sparkles,
   Search,
   Filter,
   Eye,
@@ -348,16 +347,10 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       {/* Dashboard Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="z-10">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              Training & Assessment Administration
-            </span>
-            <span className="text-xs text-slate-400 font-mono">TYPETEST Enterprise & Academy</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-100 mt-2">Trainer & Instructor Console</h1>
-          <p className="text-xs text-slate-400 mt-1 max-w-2xl">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4]">Trainer & Instructor Console</h1>
+          <p className="text-xs text-[#BABABA] mt-1 max-w-2xl">
             Create test banks, assign timed assessments on-demand in IST, import students via Excel, and monitor candidate speed metrics in real-time.
           </p>
         </div>
@@ -365,32 +358,30 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
         <div className="flex flex-wrap items-center gap-2.5 z-10">
           <button
             onClick={() => setShowExcelImportModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 transition-all cursor-pointer shadow-sm"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold bg-[#111822] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] transition-all cursor-pointer"
           >
-            <FileSpreadsheet className="w-4 h-4 text-emerald-400" />
+            <FileSpreadsheet className="w-4 h-4 text-[#39C0FA]" />
             <span>Excel Student Import</span>
           </button>
 
           <button
             onClick={() => setShowCreateTestModal(true)}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all shadow-md shadow-emerald-500/20 cursor-pointer"
+            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-[#03519B] hover:bg-[#0464BC] text-white transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Create Test (Saved Bank)</span>
           </button>
         </div>
-
-        <div className="absolute -right-16 -top-16 w-60 h-60 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* Main Tabs Navigation */}
-      <div className="flex border-b border-slate-800 gap-6 text-sm font-semibold overflow-x-auto">
+      <div className="flex border-b border-[#282F3A] gap-6 text-sm font-semibold overflow-x-auto">
         <button
           onClick={() => setActiveTab('monitoring')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'monitoring'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <UserCheck className="w-4 h-4" />
@@ -401,8 +392,8 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           onClick={() => setActiveTab('testbank')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'testbank'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Code2 className="w-4 h-4" />
@@ -413,8 +404,8 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           onClick={() => setActiveTab('students')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'students'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Users className="w-4 h-4" />
@@ -425,8 +416,8 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           onClick={() => setActiveTab('classes')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'classes'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <BookOpen className="w-4 h-4" />
@@ -437,8 +428,8 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           onClick={() => setActiveTab('reports')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'reports'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <FileText className="w-4 h-4" />
@@ -449,8 +440,8 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           onClick={() => setActiveTab('certificates')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'certificates'
-              ? 'border-emerald-400 text-emerald-400'
-              : 'border-transparent text-slate-400 hover:text-slate-200'
+              ? 'border-[#39C0FA] text-[#39C0FA]'
+              : 'border-transparent text-[#BABABA] hover:text-[#F0F3F4]'
           }`}
         >
           <Award className="w-4 h-4" />
@@ -461,11 +452,11 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           onClick={() => setActiveTab('academy')}
           className={`pb-3 flex items-center gap-2 border-b-2 whitespace-nowrap transition-all cursor-pointer ${
             activeTab === 'academy'
-              ? 'border-amber-400 text-amber-400'
-              : 'border-transparent text-amber-400/80 hover:text-amber-300'
+              ? 'border-[#F47025] text-[#F47025]'
+              : 'border-transparent text-[#F47025]/80 hover:text-[#F47025]'
           }`}
         >
-          <GraduationCap className="w-4 h-4 text-amber-400" />
+          <GraduationCap className="w-4 h-4 text-[#F47025]" />
           <span>Academy Assignments</span>
         </button>
       </div>
@@ -474,25 +465,25 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
       {activeTab === 'monitoring' && (
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
-              <div className="text-xs font-mono text-slate-400 uppercase">Assigned Candidates</div>
-              <div className="text-3xl font-black text-slate-100 mt-1">{monitoringRows.length}</div>
+            <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-2xl">
+              <div className="text-xs font-medium text-[#BABABA]">Assigned candidates</div>
+              <div className="text-3xl font-semibold text-[#F0F3F4] mt-1">{monitoringRows.length}</div>
             </div>
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
-              <div className="text-xs font-mono text-emerald-400 uppercase">Completed Attempts</div>
-              <div className="text-3xl font-black text-emerald-400 mt-1">
+            <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-2xl">
+              <div className="text-xs font-medium text-[#3EB75E]">Completed attempts</div>
+              <div className="text-3xl font-semibold text-[#3EB75E] mt-1">
                 {monitoringRows.filter(r => r.status === 'completed').length}
               </div>
             </div>
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
-              <div className="text-xs font-mono text-amber-400 uppercase">Pending Submissions</div>
-              <div className="text-3xl font-black text-amber-400 mt-1">
+            <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-2xl">
+              <div className="text-xs font-medium text-[#FF8F3C]">Pending submissions</div>
+              <div className="text-3xl font-semibold text-[#FF8F3C] mt-1">
                 {monitoringRows.filter(r => r.status === 'not-attempted').length}
               </div>
             </div>
-            <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-sm">
-              <div className="text-xs font-mono text-emerald-400 uppercase">Average Cohort WPM</div>
-              <div className="text-3xl font-black text-emerald-400 mt-1">
+            <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-2xl">
+              <div className="text-xs font-medium text-[#39C0FA]">Average cohort WPM</div>
+              <div className="text-3xl font-semibold text-[#39C0FA] mt-1">
                 {submissions.length > 0
                   ? Math.round(submissions.reduce((a, b) => a + b.netWpm, 0) / submissions.length)
                   : 0}
@@ -501,12 +492,12 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           </div>
 
           {/* Monitoring Controls */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
               <select
                 value={selectedMonitorTestId}
                 onChange={e => setSelectedMonitorTestId(e.target.value)}
-                className="bg-slate-950 border border-slate-800 text-xs text-slate-200 rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-emerald-500"
+                className="bg-[#111822] border border-[#282F3A] text-xs text-[#F0F3F4] rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-[#39C0FA]"
               >
                 <option value="all">All Assessments</option>
                 {tests.map(t => (
@@ -516,13 +507,13 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                 ))}
               </select>
 
-              <div className="flex rounded-xl bg-slate-950 border border-slate-800 p-1 text-xs">
+              <div className="flex rounded-xl bg-[#111822] border border-[#282F3A] p-1 text-xs">
                 <button
                   onClick={() => setMonitorStatusFilter('all')}
                   className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
                     monitorStatusFilter === 'all'
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#03519B] text-white'
+                      : 'text-[#BABABA] hover:text-[#F0F3F4]'
                   }`}
                 >
                   All
@@ -531,8 +522,8 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                   onClick={() => setMonitorStatusFilter('completed')}
                   className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
                     monitorStatusFilter === 'completed'
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#03519B] text-white'
+                      : 'text-[#BABABA] hover:text-[#F0F3F4]'
                   }`}
                 >
                   Completed
@@ -541,8 +532,8 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                   onClick={() => setMonitorStatusFilter('not-attempted')}
                   className={`px-3 py-1 rounded-lg font-semibold transition-colors cursor-pointer ${
                     monitorStatusFilter === 'not-attempted'
-                      ? 'bg-emerald-500/20 text-emerald-300'
-                      : 'text-slate-400 hover:text-slate-200'
+                      ? 'bg-[#03519B] text-white'
+                      : 'text-[#BABABA] hover:text-[#F0F3F4]'
                   }`}
                 >
                   Pending
@@ -551,64 +542,64 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#808080] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search candidate or roll..."
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#111822] border border-[#282F3A] rounded-xl pl-9 pr-4 py-2 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
               />
             </div>
           </div>
 
           {/* Candidate Monitoring Table */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-950/80 text-slate-400 font-mono uppercase text-[10px] tracking-wider border-b border-slate-800">
+              <table className="w-full text-left text-xs text-[#BABABA]">
+                <thead className="bg-[#111822] text-[#BABABA] font-medium text-xs border-b border-[#282F3A]">
                   <tr>
-                    <th className="py-3 px-4">Roll Number</th>
-                    <th className="py-3 px-4">Candidate Name</th>
-                    <th className="py-3 px-4">Class</th>
-                    <th className="py-3 px-4 text-right">Net WPM</th>
-                    <th className="py-3 px-4 text-right">Accuracy</th>
-                    <th className="py-3 px-4 text-right">Submitted At (IST)</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 font-medium">Roll number</th>
+                    <th className="py-3 px-4 font-medium">Candidate name</th>
+                    <th className="py-3 px-4 font-medium">Class</th>
+                    <th className="py-3 px-4 text-right font-medium">Net WPM</th>
+                    <th className="py-3 px-4 text-right font-medium">Accuracy</th>
+                    <th className="py-3 px-4 text-right font-medium">Submitted at (IST)</th>
+                    <th className="py-3 px-4 text-center font-medium">Status</th>
+                    <th className="py-3 px-4 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-sans">
+                <tbody className="divide-y divide-[#282F3A] font-sans">
                   {filteredMonitoringRows.map(row => (
-                    <tr key={row.student.id} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-emerald-400">
+                    <tr key={row.student.id} className="hover:bg-[#22272E] transition-colors">
+                      <td className="py-3 px-4 font-mono font-semibold text-[#39C0FA]">
                         {row.student.rollNo}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-200">
+                      <td className="py-3 px-4 font-semibold text-[#F0F3F4]">
                         <div className="flex items-center gap-2.5">
                           <StudentAvatar rollNo={row.student.rollNo} name={row.student.name} avatarUrl={row.student.avatarUrl} size="sm" rounded="rounded-xl" />
                           <span>{row.student.name}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-400">
+                      <td className="py-3 px-4 font-mono text-[#BABABA]">
                         {classes.find(c => c.id === row.student.classId)?.name || 'CSE Alpha'}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-slate-100">
+                      <td className="py-3 px-4 text-right font-mono font-semibold text-[#39C0FA]">
                         {row.submission ? `${row.submission.netWpm} WPM` : '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-amber-400">
+                      <td className="py-3 px-4 text-right font-mono font-semibold text-[#F47025]">
                         {row.submission ? `${row.submission.accuracy}%` : '—'}
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-400 text-[11px]">
+                      <td className="py-3 px-4 text-right font-mono text-[#808080] text-xs">
                         {row.submission ? formatISTDateTime(row.submission.timestamp) : 'Not Started'}
                       </td>
                       <td className="py-3 px-4 text-center">
                         {row.status === 'completed' ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/30">
                             <CheckCircle2 className="w-3 h-3" /> Submitted
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-400 border border-slate-700">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#111822] text-[#BABABA] border border-[#282F3A]">
                             <Clock className="w-3 h-3" /> Pending
                           </span>
                         )}
@@ -624,7 +615,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                               )
                             }
                             title="Reset attempt for re-take"
-                            className="px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[11px] font-mono transition-colors cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[#FF0003]/15 hover:bg-[#FF0003]/25 text-rose-400 border border-[#FF0003]/30 text-xs font-mono transition-colors cursor-pointer"
                           >
                             Reset Attempt
                           </button>
@@ -668,37 +659,37 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
         return (
           <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-5 rounded-3xl shadow-sm">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl">
               <div>
                 <div className="flex items-center gap-2.5">
-                  <h2 className="text-lg font-bold text-slate-100">Faculty Saved Test Bank</h2>
-                  <span className="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                    {displayedTests.length} {testBankFilter === 'usermade' ? 'Usermade Tests' : 'Total Tests'}
+                  <h2 className="text-lg font-semibold text-[#F0F3F4]">Faculty Saved Test Bank</h2>
+                  <span className="text-xs font-mono font-medium text-[#39C0FA]">
+                    ({displayedTests.length} {testBankFilter === 'usermade' ? 'usermade tests' : 'total tests'})
                   </span>
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
-                  Create, save, and stockpile custom faculty typing exams. All dummy practice tests have been permanently removed.
+                <p className="text-xs text-[#BABABA] mt-1">
+                  Create, save, and stockpile custom faculty typing exams.
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
-                <div className="flex items-center bg-slate-950 border border-slate-800 rounded-2xl p-1 text-xs">
+                <div className="flex items-center bg-[#111822] border border-[#282F3A] rounded-2xl p-1 text-xs">
                   <button
                     onClick={() => setTestBankFilter('usermade')}
-                    className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                       testBankFilter === 'usermade'
-                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#03519B] text-white'
+                        : 'text-[#BABABA] hover:text-[#F0F3F4]'
                     }`}
                   >
                     Usermade ({usermadeTests.length})
                   </button>
                   <button
                     onClick={() => setTestBankFilter('all')}
-                    className={`px-3 py-1.5 rounded-xl font-bold transition-all cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-xl font-semibold transition-all cursor-pointer ${
                       testBankFilter === 'all'
-                        ? 'bg-emerald-500 text-slate-950 shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#03519B] text-white'
+                        : 'text-[#BABABA] hover:text-[#F0F3F4]'
                     }`}
                   >
                     All Modules ({validTests.length})
@@ -709,7 +700,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                   onClick={handlePurge}
                   disabled={isPurgingTests}
                   title="Purge any leftover PRACTICE_MODE dummy rows from database"
-                  className="px-3.5 py-2 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-2xl bg-[#111822] hover:bg-[#22272E] text-[#BABABA] border border-[#282F3A] font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5 text-rose-400" />
                   <span>{isPurgingTests ? 'Cleaning...' : 'Purge Practice Records'}</span>
@@ -717,7 +708,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
                 <button
                   onClick={() => setShowCreateTestModal(true)}
-                  className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create New Test</span>
@@ -727,21 +718,21 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
             {/* Test Bank Grid or Empty State */}
             {displayedTests.length === 0 ? (
-              <div className="bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center space-y-4 shadow-xl">
-                <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
-                  <Sparkles className="w-8 h-8" />
+              <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-12 text-center space-y-4">
+                <div className="w-16 h-16 rounded-2xl bg-[#03519B]/20 border border-[#39C0FA]/30 text-[#39C0FA] flex items-center justify-center mx-auto">
+                  <Code2 className="w-8 h-8" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-slate-100">
+                  <h3 className="text-lg font-semibold text-[#F0F3F4]">
                     {testBankFilter === 'usermade' ? 'No Faculty Tests Created Yet' : 'No Tests Found in Bank'}
                   </h3>
-                  <p className="text-xs text-slate-400 max-w-md mx-auto">
-                    All dummy practice tests have been wiped. Click below to craft your first custom institutional exam with custom passages, duration, and class assignments.
+                  <p className="text-xs text-[#BABABA] max-w-md mx-auto">
+                    Click below to craft your first custom institutional exam with custom passages, duration, and class assignments.
                   </p>
                 </div>
                 <button
                   onClick={() => setShowCreateTestModal(true)}
-                  className="px-5 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow inline-flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all inline-flex items-center gap-2 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create New Test</span>
@@ -760,53 +751,56 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                   return (
                     <div
                       key={test.id}
-                      className="bg-slate-900 border border-slate-800 hover:border-emerald-500/40 rounded-3xl p-6 flex flex-col justify-between gap-4 shadow-xl transition-all"
+                      className="bg-[#1C242F] border border-[#282F3A] hover:border-[#39C0FA]/50 rounded-3xl p-6 flex flex-col justify-between gap-4 transition-all"
                     >
                       <div className="space-y-2.5">
                         <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className="px-2.5 py-0.5 rounded text-[10px] font-mono uppercase font-bold tracking-wider bg-slate-800 text-slate-300">
+                          <div className="flex items-center gap-2 text-xs font-mono">
+                            <span className="capitalize text-[#BABABA]">
                               {test.category}
                             </span>
                             {isUsermade && (
-                              <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                                Faculty Custom
-                              </span>
+                              <>
+                                <span className="text-[#808080]">·</span>
+                                <span className="text-[#39C0FA]">
+                                  Custom
+                                </span>
+                              </>
                             )}
                           </div>
-                          <span className="text-xs font-mono text-slate-400">{test.timeLimit}s limit</span>
+                          <span className="text-xs font-mono text-[#BABABA]">{test.timeLimit}s limit</span>
                         </div>
 
-                        <h3 className="text-base font-bold text-slate-100">{test.title}</h3>
-                        <p className="text-xs text-slate-400 line-clamp-3">
+                        <h3 className="text-base font-semibold text-[#F0F3F4]">{test.title}</h3>
+                        <p className="text-xs text-[#BABABA] line-clamp-3">
                           {test.description || test.content?.slice(0, 140) || 'Custom institutional examination passage.'}
                         </p>
 
-                        <div className="p-2.5 bg-slate-950 rounded-xl border border-slate-800 text-[11px] font-mono text-slate-400 space-y-1">
+                        <div className="p-2.5 bg-[#111822] rounded-xl border border-[#282F3A] text-xs font-mono text-[#BABABA] space-y-1">
                           <div className="flex items-center justify-between">
                             <span>Min Accuracy:</span>
-                            <span className="text-emerald-400 font-bold">{test.minAccuracy}%</span>
+                            <span className="text-[#F47025] font-semibold">{test.minAccuracy}%</span>
                           </div>
                           <div className="flex items-center justify-between">
                             <span>Assignment Status:</span>
-                            <span className={`font-bold ${isAssigned ? 'text-emerald-400' : 'text-amber-400'}`}>
+                            <span className={`font-semibold ${isAssigned ? 'text-[#3EB75E]' : 'text-[#FF8F3C]'}`}>
                               {isAssigned ? `Active (${assignedClassNames.length || 1} Batch)` : 'Saved in Bank (Unassigned)'}
                             </span>
                           </div>
                           {test.endAt && (
-                            <div className="text-[10px] text-amber-300">
+                            <div className="text-xs text-[#FF8F3C]">
                               Deadline (IST): {formatISTDateTime(test.endAt)}
                             </div>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 pt-3 border-t border-slate-800">
+                      <div className="flex items-center gap-2 pt-3 border-t border-[#282F3A]">
                         {onLaunchTest && (
                           <button
                             onClick={() => onLaunchTest(test)}
                             title="Open & Preview Test"
-                            className="p-2.5 rounded-xl bg-slate-800 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-400 transition-colors border border-slate-700 cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
+                            className="p-2.5 rounded-xl bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#39C0FA] transition-colors border border-[#282F3A] cursor-pointer flex items-center gap-1.5 text-xs font-semibold"
                           >
                             <Play className="w-3.5 h-3.5 fill-current" />
                             <span>Launch</span>
@@ -819,7 +813,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                             setAssignTargetClassIds(test.assignedClassIds || []);
                             setAssignDuration(test.timeLimit || 120);
                           }}
-                          className="flex-1 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow flex items-center justify-center gap-1.5 cursor-pointer"
+                          className="flex-1 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                         >
                           <Send className="w-3.5 h-3.5" />
                           <span>{isAssigned ? 'Re-Assign / Edit' : 'Assign to Batches'}</span>
@@ -832,7 +826,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                             }
                           }}
                           title="Delete Test"
-                          className="p-2.5 rounded-xl bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors border border-slate-700 cursor-pointer"
+                          className="p-2.5 rounded-xl bg-[#111822] hover:bg-[#FF0003]/15 text-[#808080] hover:text-rose-400 transition-colors border border-[#282F3A] cursor-pointer"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -849,10 +843,10 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
       {/* TAB 3: STUDENTS & EXCEL CRUD */}
       {activeTab === 'students' && (
         <div className="space-y-6">
-          <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-100">Student Directory & Database Management</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-lg font-bold text-[#F0F3F4]">Student Directory & Database Management</h2>
+              <p className="text-xs text-[#BABABA]">
                 Manage candidate enrollments, passwords, and batch assignments. Upload or download full rosters via Excel (.xlsx).
               </p>
             </div>
@@ -860,7 +854,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 onClick={() => setShowExcelImportModal(true)}
-                className="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm"
+                className="px-3.5 py-2 rounded-xl bg-[#111822] hover:bg-[#22272E] text-[#39C0FA] border border-[#39C0FA]/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Upload className="w-3.5 h-3.5" />
                 <span>Import Students (Bulk)</span>
@@ -868,23 +862,23 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
               <button
                 onClick={() => downloadStudentImportTemplate(classes.map(c => ({ id: c.id, name: c.name })), 'xlsx')}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#111822] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <Download className="w-3.5 h-3.5 text-[#39C0FA]" />
                 <span>Download Template</span>
               </button>
 
               <button
                 onClick={() => exportStudentsToExcel(students)}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#111822] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-3.5 h-3.5 text-amber-400" />
+                <Download className="w-3.5 h-3.5 text-[#F47025]" />
                 <span>Export Students (.xlsx)</span>
               </button>
 
               <button
                 onClick={() => setShowAddStudentModal(true)}
-                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer shadow-md"
+                className="px-4 py-2 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Student</span>
@@ -893,12 +887,12 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           </div>
 
           {/* Student Filter Bar */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3 w-full sm:w-auto">
               <select
                 value={studentClassFilter}
                 onChange={e => setStudentClassFilter(e.target.value)}
-                className="bg-slate-950 border border-slate-800 text-xs text-slate-200 rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-emerald-500"
+                className="bg-[#111822] border border-[#282F3A] text-xs text-[#F0F3F4] rounded-xl px-3 py-2 font-mono focus:outline-none focus:border-[#39C0FA]"
               >
                 <option value="all">All Classes & Sections</option>
                 {classes.map(c => (
@@ -910,62 +904,62 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#808080] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search roll number or name..."
                 value={studentSearch}
                 onChange={e => setStudentSearch(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#111822] border border-[#282F3A] rounded-xl pl-9 pr-4 py-2 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
               />
             </div>
           </div>
 
           {/* Student Table */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-950/80 text-slate-400 font-mono uppercase text-[10px] tracking-wider border-b border-slate-800">
+              <table className="w-full text-left text-xs text-[#BABABA]">
+                <thead className="bg-[#111822] text-[#BABABA] font-medium text-xs border-b border-[#282F3A]">
                   <tr>
-                    <th className="py-3 px-4">Roll Number</th>
-                    <th className="py-3 px-4">Full Name</th>
-                    <th className="py-3 px-4">Email</th>
-                    <th className="py-3 px-4">Class</th>
-                    <th className="py-3 px-4">Password</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 font-medium">Roll number</th>
+                    <th className="py-3 px-4 font-medium">Full name</th>
+                    <th className="py-3 px-4 font-medium">Email</th>
+                    <th className="py-3 px-4 font-medium">Class</th>
+                    <th className="py-3 px-4 font-medium">Password</th>
+                    <th className="py-3 px-4 text-center font-medium">Status</th>
+                    <th className="py-3 px-4 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-sans">
+                <tbody className="divide-y divide-[#282F3A] font-sans">
                   {filteredStudents.map(std => (
-                    <tr key={std.id} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-emerald-400">{std.rollNo}</td>
-                      <td className="py-3 px-4 font-semibold text-slate-200">
+                    <tr key={std.id} className="hover:bg-[#22272E] transition-colors">
+                      <td className="py-3 px-4 font-mono font-semibold text-[#39C0FA]">{std.rollNo}</td>
+                      <td className="py-3 px-4 font-semibold text-[#F0F3F4]">
                         <div className="flex items-center gap-2.5">
                           <StudentAvatar rollNo={std.rollNo} name={std.name} avatarUrl={std.avatarUrl} size="sm" rounded="rounded-xl" />
                           <span>{std.name}</span>
                         </div>
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-400">{std.email || '—'}</td>
-                      <td className="py-3 px-4 font-mono text-slate-300">
+                      <td className="py-3 px-4 font-mono text-[#BABABA]">{std.email || '—'}</td>
+                      <td className="py-3 px-4 font-mono text-[#F0F3F4]">
                         {classes.find(c => c.id === std.classId)?.name || 'CSE Alpha'}
                       </td>
-                      <td className="py-3 px-4 font-mono text-slate-400">{std.password || '1234'}</td>
+                      <td className="py-3 px-4 font-mono text-[#808080]">{std.password || '1234'}</td>
                       <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium capitalize bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/30">
                           {std.status || 'active'}
                         </span>
                       </td>
                       <td className="py-3 px-4 text-right space-x-2">
                         <button
                           onClick={() => setEditingStudent(std)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-400 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#39C0FA] transition-colors cursor-pointer"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onClick={() => deleteStudent(std.id)}
-                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
+                          className="p-1.5 rounded-lg bg-[#111822] hover:bg-[#FF0003]/15 text-[#808080] hover:text-rose-400 transition-colors cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
@@ -1006,14 +1000,14 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
             />
           ) : (
             <div className="space-y-6">
-              <div className="flex items-center justify-between bg-slate-900 border border-slate-800 p-5 rounded-3xl shadow-sm">
+              <div className="flex items-center justify-between bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl">
                 <div>
-                  <h2 className="text-lg font-bold text-slate-100">Academic Cohorts & Sections</h2>
-                  <p className="text-xs text-slate-400">Manage class sections and assigned mentor faculty.</p>
+                  <h2 className="text-lg font-bold text-[#F0F3F4]">Academic Cohorts & Sections</h2>
+                  <p className="text-xs text-[#BABABA]">Manage class sections and assigned mentor faculty.</p>
                 </div>
                 <button
                   onClick={() => setShowCreateClassModal(true)}
-                  className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all shadow-md flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create New Class</span>
@@ -1038,10 +1032,10 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
       {/* TAB 5: SUBMISSIONS & REPORTS */}
       {activeTab === 'reports' && (
         <div className="space-y-6">
-          <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-100">Official Submissions Report Log (IST)</h2>
-              <p className="text-xs text-slate-400">
+              <h2 className="text-lg font-bold text-[#F0F3F4]">Official Submissions Report Log (IST)</h2>
+              <p className="text-xs text-[#BABABA]">
                 Authoritative examination records with net speed, gross speed, accuracy, and proctoring audit log.
               </p>
             </div>
@@ -1049,49 +1043,49 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
             <div className="flex items-center gap-3">
               <button
                 onClick={() => exportSubmissionsToExcel(submissions)}
-                className="px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-2xl bg-[#111822] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <Download className="w-4 h-4 text-emerald-400" />
+                <Download className="w-4 h-4 text-[#39C0FA]" />
                 <span>Export Submissions (.xlsx)</span>
               </button>
             </div>
           </div>
 
           {/* Submissions Table */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-950/80 text-slate-400 font-mono uppercase text-[10px] tracking-wider border-b border-slate-800">
+              <table className="w-full text-left text-xs text-[#BABABA]">
+                <thead className="bg-[#111822] text-[#BABABA] font-medium text-xs border-b border-[#282F3A]">
                   <tr>
-                    <th className="py-3 px-4">Roll Number</th>
-                    <th className="py-3 px-4">Candidate Name</th>
-                    <th className="py-3 px-4">Test Title</th>
-                    <th className="py-3 px-4 text-right">Net WPM</th>
-                    <th className="py-3 px-4 text-right">Accuracy</th>
-                    <th className="py-3 px-4 text-right">Timestamp (IST)</th>
-                    <th className="py-3 px-4 text-center">Result</th>
+                    <th className="py-3 px-4 font-medium">Roll number</th>
+                    <th className="py-3 px-4 font-medium">Candidate name</th>
+                    <th className="py-3 px-4 font-medium">Test title</th>
+                    <th className="py-3 px-4 text-right font-medium">Net WPM</th>
+                    <th className="py-3 px-4 text-right font-medium">Accuracy</th>
+                    <th className="py-3 px-4 text-right font-medium">Timestamp (IST)</th>
+                    <th className="py-3 px-4 text-center font-medium">Result</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-sans">
+                <tbody className="divide-y divide-[#282F3A]/80 font-sans">
                   {submissions.map(sub => (
-                    <tr key={sub.id} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 px-4 font-mono font-bold text-emerald-400">
+                    <tr key={sub.id} className="hover:bg-[#22272E] transition-colors">
+                      <td className="py-3 px-4 font-mono font-semibold text-[#39C0FA]">
                         {sub.rollNo || sub.studentUsername || '—'}
                       </td>
-                      <td className="py-3 px-4 font-semibold text-slate-200">{sub.studentName || '—'}</td>
-                      <td className="py-3 px-4 text-slate-300">{sub.testTitle}</td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-emerald-400">
+                      <td className="py-3 px-4 font-semibold text-[#F0F3F4]">{sub.studentName || '—'}</td>
+                      <td className="py-3 px-4 text-[#BABABA]">{sub.testTitle}</td>
+                      <td className="py-3 px-4 text-right font-mono font-semibold text-[#39C0FA]">
                         {sub.netWpm} WPM
                       </td>
-                      <td className="py-3 px-4 text-right font-mono font-bold text-amber-400">
+                      <td className="py-3 px-4 text-right font-mono font-semibold text-[#F47025]">
                         {sub.accuracy}%
                       </td>
-                      <td className="py-3 px-4 text-right font-mono text-slate-400 text-[11px]">
+                      <td className="py-3 px-4 text-right font-mono text-[#808080] text-xs">
                         {formatISTDateTime(sub.timestamp)}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                          PASSED
+                        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/30">
+                          Passed
                         </span>
                       </td>
                     </tr>
@@ -1106,20 +1100,20 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
       {/* TAB 6: CERTIFICATES & CREDENTIAL MANAGEMENT */}
       {activeTab === 'certificates' && (
         <div className="space-y-6">
-          <div className="bg-slate-900 border border-slate-800 p-5 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div className="bg-[#1C242F] border border-[#282F3A] p-5 rounded-3xl flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                <Award className="w-5 h-5 text-emerald-400" />
+              <h2 className="text-lg font-semibold text-[#F0F3F4] flex items-center gap-2">
+                <Award className="w-5 h-5 text-[#F47025]" />
                 <span>Certificate Registry & Credential Management</span>
               </h2>
-              <p className="text-xs text-slate-400">
-                Authoritative registry of issued certificates, performance velocity, verification codes, and revocation controls.
+              <p className="text-xs text-[#BABABA]">
+                Registry of issued certificates, performance velocity, verification codes, and revocation controls.
               </p>
             </div>
 
             <button
               onClick={() => setShowGenCertModal(true)}
-              className="px-4 py-2.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-md shadow-emerald-500/20"
+              className="px-4 py-2.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Issue New Certificate</span>
@@ -1127,17 +1121,17 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
           </div>
 
           {/* Filter Bar */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-400 font-mono">Status:</span>
+              <span className="text-xs text-[#BABABA] font-mono">Status:</span>
               {(['all', 'valid', 'revoked'] as const).map(st => (
                 <button
                   key={st}
                   onClick={() => setCertStatusFilter(st)}
                   className={`px-3 py-1 rounded-xl text-xs capitalize font-semibold transition-all cursor-pointer ${
                     certStatusFilter === st
-                      ? 'bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold'
-                      : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
+                      ? 'bg-[#03519B] border border-[#39C0FA]/40 text-white'
+                      : 'bg-[#111822] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A]'
                   }`}
                 >
                   {st}
@@ -1146,38 +1140,38 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
             </div>
 
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#808080] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="Search certificate ID, candidate, or test..."
                 value={certSearchQuery}
                 onChange={e => setCertSearchQuery(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                className="w-full bg-[#111822] border border-[#282F3A] rounded-xl pl-9 pr-4 py-2 text-xs text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
               />
             </div>
           </div>
 
           {/* Certificates Table */}
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-2xl overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-950/80 text-slate-400 font-mono uppercase text-[10px] tracking-wider border-b border-slate-800">
+              <table className="w-full text-left text-xs text-[#BABABA]">
+                <thead className="bg-[#111822] text-[#BABABA] font-medium text-xs border-b border-[#282F3A]">
                   <tr>
-                    <th className="py-3 px-4">Certificate ID</th>
-                    <th className="py-3 px-4">Recipient Name</th>
-                    <th className="py-3 px-4">Roll / ID</th>
-                    <th className="py-3 px-4">Achievement</th>
-                    <th className="py-3 px-4 text-right">Net WPM</th>
-                    <th className="py-3 px-4 text-right">Accuracy</th>
-                    <th className="py-3 px-4 text-right">Issued Date (IST)</th>
-                    <th className="py-3 px-4 text-center">Status</th>
-                    <th className="py-3 px-4 text-right">Actions</th>
+                    <th className="py-3 px-4 font-medium">Certificate ID</th>
+                    <th className="py-3 px-4 font-medium">Recipient name</th>
+                    <th className="py-3 px-4 font-medium">Roll / ID</th>
+                    <th className="py-3 px-4 font-medium">Achievement</th>
+                    <th className="py-3 px-4 text-right font-medium">Net WPM</th>
+                    <th className="py-3 px-4 text-right font-medium">Accuracy</th>
+                    <th className="py-3 px-4 text-right font-medium">Issued date (IST)</th>
+                    <th className="py-3 px-4 text-center font-medium">Status</th>
+                    <th className="py-3 px-4 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-sans">
+                <tbody className="divide-y divide-[#282F3A]/80 font-sans">
                   {filteredCertificates.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="py-8 text-center text-slate-500 font-mono text-xs">
+                      <td colSpan={9} className="py-8 text-center text-[#808080] font-mono text-xs">
                         No certificates matching search filter.
                       </td>
                     </tr>
@@ -1185,30 +1179,30 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                     filteredCertificates.map(cert => {
                       const isRev = cert.status === 'revoked';
                       return (
-                        <tr key={cert.id} className="hover:bg-slate-800/40 transition-colors">
-                          <td className="py-3 px-4 font-mono font-bold text-emerald-400">
+                        <tr key={cert.id} className="hover:bg-[#22272E] transition-colors">
+                          <td className="py-3 px-4 font-mono font-semibold text-[#F47025]">
                             {cert.id || cert.certificateNumber || cert.verificationCode}
                           </td>
-                          <td className="py-3 px-4 font-semibold text-slate-100">{cert.studentName}</td>
-                          <td className="py-3 px-4 font-mono text-slate-400">{cert.rollNo || '—'}</td>
-                          <td className="py-3 px-4 text-slate-300">{cert.achievementTitle || cert.testTitle}</td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-emerald-400">
+                          <td className="py-3 px-4 font-semibold text-[#F0F3F4]">{cert.studentName}</td>
+                          <td className="py-3 px-4 font-mono text-[#BABABA]">{cert.rollNo || '—'}</td>
+                          <td className="py-3 px-4 text-[#BABABA]">{cert.achievementTitle || cert.testTitle}</td>
+                          <td className="py-3 px-4 text-right font-mono font-semibold text-[#39C0FA]">
                             {cert.wpm} WPM
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-bold text-amber-400">
+                          <td className="py-3 px-4 text-right font-mono font-semibold text-[#F47025]">
                             {cert.accuracy}%
                           </td>
-                          <td className="py-3 px-4 text-right font-mono text-slate-400 text-[11px]">
+                          <td className="py-3 px-4 text-right font-mono text-[#808080] text-xs">
                             {formatISTDate(cert.issuedAt)}
                           </td>
                           <td className="py-3 px-4 text-center">
                             {isRev ? (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30">
-                                REVOKED
+                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#FF0003]/15 text-rose-400 border border-[#FF0003]/30">
+                                Revoked
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                                VALID
+                              <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/30">
+                                Valid
                               </span>
                             )}
                           </td>
@@ -1218,7 +1212,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                                 setSelectedViewCert(cert);
                                 setIsCertModalOpen(true);
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-[11px] transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-[#111822] hover:bg-[#22272E] text-[#F0F3F4] border border-[#282F3A] font-semibold text-xs transition-colors cursor-pointer"
                               title="Inspect & Print"
                             >
                               View
@@ -1229,7 +1223,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                                   onOpenVerification(cert.id || cert.verificationCode);
                                 }
                               }}
-                              className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold text-[11px] transition-colors cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-[#03519B]/20 hover:bg-[#03519B]/35 text-[#39C0FA] border border-[#39C0FA]/30 font-semibold text-xs transition-colors cursor-pointer"
                               title="Verify Online in Registry"
                             >
                               Verify
@@ -1237,7 +1231,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                             {isRev ? (
                               <button
                                 onClick={() => updateCertificateStatus(cert.id, 'valid')}
-                                className="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 font-semibold text-[11px] transition-colors cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[#3EB75E]/20 hover:bg-[#3EB75E]/30 text-[#3EB75E] font-semibold text-xs transition-colors cursor-pointer"
                                 title="Re-activate Certificate"
                               >
                                 Re-activate
@@ -1245,7 +1239,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                             ) : (
                               <button
                                 onClick={() => updateCertificateStatus(cert.id, 'revoked')}
-                                className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-400 font-semibold text-[11px] transition-colors cursor-pointer"
+                                className="px-2.5 py-1 rounded-lg bg-[#FF0003]/15 hover:bg-[#FF0003]/25 text-rose-400 font-semibold text-xs transition-colors cursor-pointer"
                                 title="Revoke Certificate"
                               >
                                 Revoke
@@ -1275,16 +1269,16 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
       {/* MODAL 1: CREATE TEST BANK ITEM */}
       {showCreateTestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2">
-                <Code2 className="w-5 h-5 text-emerald-400" />
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-in fade-in">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-2xl w-full space-y-5 max-h-[92vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-[#282F3A]">
+              <h2 className="text-lg font-bold text-[#F0F3F4] flex items-center gap-2">
+                <Code2 className="w-5 h-5 text-[#39C0FA]" />
                 Create New Test (Saved Test Bank)
               </h2>
               <button
                 onClick={() => setShowCreateTestModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-slate-800 transition-colors"
+                className="p-1.5 rounded-xl text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E] transition-colors cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1292,24 +1286,24 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
             <form onSubmit={handleSaveToTestBank} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Test Title</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Test Title</label>
                 <input
                   type="text"
                   required
                   value={testTitle}
                   onChange={e => setTestTitle(e.target.value)}
                   placeholder="e.g. Python: Hash Map Indexing & Two Sum"
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">Category</label>
+                  <label className="block text-xs font-semibold text-[#BABABA] mb-1">Category</label>
                   <select
                     value={testCategory}
                     onChange={e => setTestCategory(e.target.value as TestCategory)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA] font-mono"
                   >
                     <option value="code">Coding Assessment</option>
                     <option value="story">Contextual Story Passage</option>
@@ -1318,14 +1312,14 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#BABABA] mb-1">
                     Programming Language
                   </label>
                   <select
                     disabled={testCategory !== 'code'}
                     value={testLang}
                     onChange={e => setTestLang(e.target.value as ProgrammingLanguage)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500 font-mono disabled:opacity-50"
+                    className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA] font-mono disabled:opacity-50"
                   >
                     <option value="python">Python</option>
                     <option value="javascript">JavaScript</option>
@@ -1338,7 +1332,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#BABABA] mb-1">
                     Default Time Limit (Seconds)
                   </label>
                   <input
@@ -1347,12 +1341,12 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                     max={600}
                     value={testTimeLimit}
                     onChange={e => setTestTimeLimit(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] font-mono focus:outline-none focus:border-[#39C0FA]"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block text-xs font-semibold text-[#BABABA] mb-1">
                     Minimum Target Accuracy (%)
                   </label>
                   <input
@@ -1361,24 +1355,24 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                     max={100}
                     value={testMinAccuracy}
                     onChange={e => setTestMinAccuracy(Number(e.target.value))}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] font-mono focus:outline-none focus:border-[#39C0FA]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Description</label>
                 <input
                   type="text"
                   value={testDescription}
                   onChange={e => setTestDescription(e.target.value)}
                   placeholder="Objective or algorithm concept summary..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">
                   Passage / Code Content
                 </label>
                 <textarea
@@ -1387,21 +1381,21 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                   value={testContent}
                   onChange={e => setTestContent(e.target.value)}
                   placeholder="Enter the exact passage or code snippet for examinees to type..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-slate-100 font-mono focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl p-3 text-xs text-[#F0F3F4] font-mono focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#282F3A]">
                 <button
                   type="button"
                   onClick={() => setShowCreateTestModal(false)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className="px-4 py-2.5 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20"
+                  className="px-5 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-bold text-xs cursor-pointer"
                 >
                   Save to Test Bank
                 </button>
@@ -1413,16 +1407,16 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
       {/* MODAL 2: ASSIGN TEST TO BATCHES DIALOG */}
       {showAssignTestModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-in fade-in">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-[#282F3A]">
               <div>
-                <h2 className="text-lg font-bold text-slate-100">Assign Test to Batches</h2>
-                <p className="text-xs text-emerald-400 font-mono">{showAssignTestModal.title}</p>
+                <h2 className="text-lg font-bold text-[#F0F3F4]">Assign Test to Batches</h2>
+                <p className="text-xs text-[#39C0FA] font-mono">{showAssignTestModal.title}</p>
               </div>
               <button
                 onClick={() => setShowAssignTestModal(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-200"
+                className="p-1.5 rounded-xl text-[#BABABA] hover:text-[#F0F3F4] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1431,7 +1425,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
             <form onSubmit={handleConfirmAssignTest} className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <label className="block text-xs font-semibold text-slate-300">
+                  <label className="block text-xs font-semibold text-[#BABABA]">
                     Select Target Classes / Sections
                   </label>
                   {classes.length > 0 && (
@@ -1442,19 +1436,19 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                         const allSelected = allIds.every(id => assignTargetClassIds.includes(id));
                         setAssignTargetClassIds(allSelected ? [] : allIds);
                       }}
-                      className="text-[11px] font-mono text-emerald-400 hover:text-emerald-300 font-semibold cursor-pointer"
+                      className="text-xs font-mono text-[#39C0FA] hover:underline font-semibold cursor-pointer"
                     >
                       {classes.every(c => assignTargetClassIds.includes(c.id)) ? 'Clear All' : 'Select All Classes'}
                     </button>
                   )}
                 </div>
-                <div className="space-y-2 max-h-36 overflow-y-auto p-3 bg-slate-950 rounded-2xl border border-slate-800">
+                <div className="space-y-2 max-h-36 overflow-y-auto p-3 bg-[#111822] rounded-2xl border border-[#282F3A]">
                   {classes.map(cls => {
                     const isChecked = assignTargetClassIds.includes(cls.id);
                     return (
                       <label
                         key={cls.id}
-                        className="flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer select-none"
+                        className="flex items-center gap-2.5 text-xs text-[#BABABA] cursor-pointer select-none"
                       >
                         <input
                           type="checkbox"
@@ -1466,7 +1460,7 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                               setAssignTargetClassIds([...assignTargetClassIds, cls.id]);
                             }
                           }}
-                          className="rounded border-slate-700 bg-slate-900 text-emerald-500 focus:ring-emerald-500"
+                          className="rounded border-[#282F3A] bg-[#1C242F] accent-[#03519B]"
                         />
                         <span>{cls.name}</span>
                       </label>
@@ -1477,32 +1471,32 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
               <div className="grid grid-cols-2 gap-3 font-mono text-xs">
                 <div>
-                  <label className="block font-sans text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block font-sans text-xs font-semibold text-[#BABABA] mb-1">
                     Start Window (IST)
                   </label>
                   <input
                     type="datetime-local"
                     value={assignStartAt}
                     onChange={e => setAssignStartAt(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200"
+                    className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-2 text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                   />
                 </div>
 
                 <div>
-                  <label className="block font-sans text-xs font-semibold text-slate-300 mb-1">
+                  <label className="block font-sans text-xs font-semibold text-[#BABABA] mb-1">
                     Deadline (IST)
                   </label>
                   <input
                     type="datetime-local"
                     value={assignEndAt}
                     onChange={e => setAssignEndAt(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200"
+                    className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-2 text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">
                   Test Duration (Seconds per attempt)
                 </label>
                 <input
@@ -1511,21 +1505,21 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
                   max={600}
                   value={assignDuration}
                   onChange={e => setAssignDuration(Number(e.target.value))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2 text-xs text-slate-100 font-mono"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2 text-xs text-[#F0F3F4] font-mono focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#282F3A]">
                 <button
                   type="button"
                   onClick={() => setShowAssignTestModal(null)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className="px-4 py-2.5 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20"
+                  className="px-5 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-bold text-xs cursor-pointer"
                 >
                   Confirm & Activate Test
                 </button>
@@ -1544,13 +1538,13 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
       {/* MODAL 4: ADD SINGLE STUDENT */}
       {showAddStudentModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-lg font-bold text-slate-100">Add Student Examinee</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-in fade-in">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#282F3A]">
+              <h2 className="text-lg font-bold text-[#F0F3F4]">Add Student Examinee</h2>
               <button
                 onClick={() => setShowAddStudentModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-200"
+                className="p-1.5 rounded-xl text-[#BABABA] hover:text-[#F0F3F4] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1558,35 +1552,35 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
             <form onSubmit={handleAddStudentSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Roll Number</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Roll Number</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. 24B11CS355"
                   value={newRollNo}
                   onChange={e => setNewRollNo(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 font-mono uppercase focus:border-emerald-500"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] font-mono uppercase focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Pranav Vedula"
                   value={newName}
                   onChange={e => setNewName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 focus:border-emerald-500"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Class Section</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Class Section</label>
                 <select
                   value={newClassId || classes[0]?.id || ''}
                   onChange={e => setNewClassId(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:border-emerald-500 font-mono"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA] font-mono"
                 >
                   {classes.map(c => (
                     <option key={c.id} value={c.id}>
@@ -1597,26 +1591,26 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Password</label>
                 <input
                   type="text"
                   value={newPassword}
                   onChange={e => setNewPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 font-mono focus:border-emerald-500"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] font-mono focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#282F3A]">
                 <button
                   type="button"
                   onClick={() => setShowAddStudentModal(false)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className="px-4 py-2.5 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-500/20"
+                  className="px-5 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-bold text-xs cursor-pointer"
                 >
                   Add Candidate
                 </button>
@@ -1628,13 +1622,13 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
       {/* MODAL 5: EDIT STUDENT */}
       {editingStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-lg font-bold text-slate-100">Edit Student Record</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-in fade-in">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#282F3A]">
+              <h2 className="text-lg font-bold text-[#F0F3F4]">Edit Student Record</h2>
               <button
                 onClick={() => setEditingStudent(null)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-200"
+                className="p-1.5 rounded-xl text-[#BABABA] hover:text-[#F0F3F4] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1642,48 +1636,48 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
             <form onSubmit={handleEditStudentSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Roll Number</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Roll Number</label>
                 <input
                   type="text"
                   required
                   value={editingStudent.rollNo}
                   onChange={e => setEditingStudent({ ...editingStudent, rollNo: e.target.value.toUpperCase() })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 font-mono uppercase"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] font-mono uppercase focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Full Name</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Full Name</label>
                 <input
                   type="text"
                   required
                   value={editingStudent.name}
                   onChange={e => setEditingStudent({ ...editingStudent, name: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Password</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Password</label>
                 <input
                   type="text"
                   value={editingStudent.password || '1234'}
                   onChange={e => setEditingStudent({ ...editingStudent, password: e.target.value })}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100 font-mono"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] font-mono focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#282F3A]">
                 <button
                   type="button"
                   onClick={() => setEditingStudent(null)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className="px-4 py-2.5 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
+                  className="px-5 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-bold text-xs cursor-pointer"
                 >
                   Save Changes
                 </button>
@@ -1695,13 +1689,13 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
       {/* MODAL 6: CREATE CLASS */}
       {showCreateClassModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <h2 className="text-lg font-bold text-slate-100">Create Academic Section</h2>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 animate-in fade-in">
+          <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-[#282F3A]">
+              <h2 className="text-lg font-bold text-[#F0F3F4]">Create Academic Section</h2>
               <button
                 onClick={() => setShowCreateClassModal(false)}
-                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-200"
+                className="p-1.5 rounded-xl text-[#BABABA] hover:text-[#F0F3F4] cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1709,39 +1703,39 @@ export const TrainerDashboard: React.FC<TrainerDashboardProps> = ({ onLaunchTest
 
             <form onSubmit={handleCreateClassSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Section Name</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Section Name</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. CSE Section A (2024-28)"
                   value={newClassName}
                   onChange={e => setNewClassName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">Description</label>
+                <label className="block text-xs font-semibold text-[#BABABA] mb-1">Description</label>
                 <input
                   type="text"
                   placeholder="Program & Track Details..."
                   value={newClassDesc}
                   onChange={e => setNewClassDesc(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-2.5 text-xs text-slate-100"
+                  className="w-full bg-[#111822] border border-[#282F3A] rounded-xl px-4 py-2.5 text-xs text-[#F0F3F4] focus:outline-none focus:border-[#39C0FA]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#282F3A]">
                 <button
                   type="button"
                   onClick={() => setShowCreateClassModal(false)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs"
+                  className="px-4 py-2.5 rounded-xl bg-[#111822] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] font-bold text-xs cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
+                  className="px-5 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-bold text-xs cursor-pointer"
                 >
                   Create Class
                 </button>

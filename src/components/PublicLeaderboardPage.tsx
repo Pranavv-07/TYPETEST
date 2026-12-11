@@ -89,7 +89,7 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({
       <div className="flex items-center justify-between">
         <button
           onClick={onBackToApp}
-          className="flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-emerald-400 transition-colors"
+          className="flex items-center gap-2 text-xs font-semibold text-[#BABABA] hover:text-[#39C0FA] transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Return to Application</span>
@@ -97,10 +97,10 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({
 
         <button
           onClick={handleCopyLink}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all ${
+          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer ${
             copied
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-              : 'bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700'
+              ? 'bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/40'
+              : 'bg-[#1C242F] text-[#F0F3F4] hover:bg-[#22272E] border border-[#282F3A]'
           }`}
         >
           {copied ? <Check className="w-3.5 h-3.5" /> : <Share2 className="w-3.5 h-3.5" />}
@@ -108,39 +108,34 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({
         </button>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl shadow-2xl overflow-hidden">
         {/* Header Strip */}
-        <div className="p-6 sm:p-8 border-b border-slate-800 bg-slate-950/60">
-          <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold tracking-wider uppercase bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-              Official Assessment Leaderboard
-            </span>
-            <span className="text-xs text-slate-400 font-mono">
-              TYPETEST Leaderboard • Public Rankings
-            </span>
+        <div className="p-6 sm:p-8 border-b border-[#282F3A] bg-[#111822]">
+          <div className="text-xs text-[#BABABA] font-medium">
+            Public leaderboard
           </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-100 mt-2 flex items-center gap-2.5">
-            <Trophy className="w-7 h-7 text-amber-400" />
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4] mt-2 flex items-center gap-2.5">
+            <Trophy className="w-7 h-7 text-[#F8B81F]" />
             <span>{test ? test.title : 'Typing Assessment Leaderboard'}</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
+          <p className="text-xs sm:text-sm text-[#BABABA] mt-1 max-w-2xl">
             {test?.description || 'Real-time speed and accuracy rankings for candidates and global typists.'}
           </p>
 
           {/* Test Parameters Bar */}
           {test && (
-            <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-mono pt-4 border-t border-slate-800/80">
-              <div className="flex items-center gap-1.5 text-slate-300">
-                <Clock className="w-4 h-4 text-slate-400" />
+            <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-mono pt-4 border-t border-[#282F3A]">
+              <div className="flex items-center gap-1.5 text-[#BABABA]">
+                <Clock className="w-4 h-4 text-[#808080]" />
                 <span>Time Limit: {test.timeLimit}s</span>
               </div>
-              <div className="text-slate-700">•</div>
-              <div className="flex items-center gap-1.5 text-emerald-400">
+              <div className="text-[#282F3A]">•</div>
+              <div className="flex items-center gap-1.5 text-[#F47025]">
                 <Target className="w-4 h-4" />
                 <span>Min Accuracy: {test.minAccuracy}%</span>
               </div>
-              <div className="text-slate-700">•</div>
-              <div className="flex items-center gap-1.5 text-amber-400">
+              <div className="text-[#282F3A]">•</div>
+              <div className="flex items-center gap-1.5 text-[#39C0FA]">
                 <Award className="w-4 h-4" />
                 <span>Top Speed: {rankedData.length > 0 ? `${rankedData[0].wpm} WPM` : 'N/A'}</span>
               </div>
@@ -148,77 +143,77 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({
           )}
         </div>
 
-        {/* Table Area matching user reference screenshot */}
+        {/* Table Area */}
         <div className="p-4 sm:p-6">
           {rankedData.length === 0 ? (
-            <div className="py-16 text-center text-slate-500 space-y-2">
-              <Trophy className="w-12 h-12 mx-auto text-slate-700 stroke-[1.5]" />
-              <p className="text-base font-semibold text-slate-400">No submissions recorded yet</p>
-              <p className="text-xs text-slate-600">
+            <div className="py-16 text-center text-[#808080] space-y-2">
+              <Trophy className="w-12 h-12 mx-auto text-[#282F3A] stroke-[1.5]" />
+              <p className="text-base font-semibold text-[#BABABA]">No submissions recorded yet</p>
+              <p className="text-xs text-[#808080]">
                 Candidate scores will automatically populate here as tests are completed.
               </p>
             </div>
           ) : (
-            <div className="border border-slate-800 rounded-2xl overflow-hidden bg-slate-950/40">
+            <div className="border border-[#282F3A] rounded-2xl overflow-hidden bg-[#111822]">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-800 text-xs font-mono text-slate-400 bg-slate-900/80">
+                  <tr className="border-b border-[#282F3A] text-xs font-mono text-[#BABABA] bg-[#1C242F]">
                     <th
                       onClick={() => handleSortToggle('rank')}
-                      className="py-3.5 px-4 font-semibold cursor-pointer hover:text-emerald-400 select-none w-16"
+                      className="py-3.5 px-4 font-semibold cursor-pointer hover:text-[#39C0FA] select-none w-16"
                     >
                       <div className="flex items-center gap-1">
                         <span>#</span>
-                        <ArrowUpDown className="w-3 h-3 text-slate-600" />
+                        <ArrowUpDown className="w-3 h-3 text-[#808080]" />
                       </div>
                     </th>
                     <th
                       onClick={() => handleSortToggle('rollNo')}
-                      className="py-3.5 px-4 font-semibold cursor-pointer hover:text-emerald-400 select-none"
+                      className="py-3.5 px-4 font-semibold cursor-pointer hover:text-[#39C0FA] select-none"
                     >
                       <div className="flex items-center gap-1">
                         <span>ROLL NO</span>
-                        <ArrowUpDown className="w-3 h-3 text-slate-600" />
+                        <ArrowUpDown className="w-3 h-3 text-[#808080]" />
                       </div>
                     </th>
                     <th
                       onClick={() => handleSortToggle('name')}
-                      className="py-3.5 px-4 font-semibold cursor-pointer hover:text-emerald-400 select-none"
+                      className="py-3.5 px-4 font-semibold cursor-pointer hover:text-[#39C0FA] select-none"
                     >
                       <div className="flex items-center gap-1">
                         <span>NAME</span>
-                        <ArrowUpDown className="w-3 h-3 text-slate-600" />
+                        <ArrowUpDown className="w-3 h-3 text-[#808080]" />
                       </div>
                     </th>
                     <th
                       onClick={() => handleSortToggle('wpm')}
-                      className="py-3.5 px-4 font-semibold text-right cursor-pointer hover:text-emerald-400 select-none"
+                      className="py-3.5 px-4 font-semibold text-right cursor-pointer hover:text-[#39C0FA] select-none"
                     >
                       <div className="flex items-center justify-end gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-emerald-400" />
+                        <Calendar className="w-3.5 h-3.5 text-[#39C0FA]" />
                         <span>NET WPM</span>
-                        <ArrowUpDown className="w-3 h-3 text-slate-600" />
+                        <ArrowUpDown className="w-3 h-3 text-[#808080]" />
                       </div>
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 text-sm">
+                <tbody className="divide-y divide-[#282F3A] text-sm">
                   {sortedData.map(row => {
                     const isCurrentUser =
                       currentUser?.role === 'student' &&
                       (currentUser.id === row.studentId || currentUser.rollNo === row.rollNo);
 
                     let rankBadgeClass =
-                      'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-slate-800 text-slate-400';
+                      'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-[#1C242F] border border-[#282F3A] text-[#BABABA]';
                     if (row.rank === 1) {
                       rankBadgeClass =
-                        'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-amber-500 text-slate-950';
+                        'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-[#F8B81F] text-[#101214]';
                     } else if (row.rank === 2) {
                       rankBadgeClass =
-                        'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-slate-200 text-slate-950';
+                        'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-[#F0F3F4] text-[#101214]';
                     } else if (row.rank === 3) {
                       rankBadgeClass =
-                        'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-emerald-500 text-slate-950';
+                        'w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs bg-[#F47025] text-[#101214]';
                     }
 
                     return (
@@ -226,35 +221,35 @@ export const PublicLeaderboardPage: React.FC<PublicLeaderboardPageProps> = ({
                         key={row.id}
                         className={`transition-colors ${
                           isCurrentUser
-                            ? 'bg-amber-500/10 border-l-4 border-amber-500'
-                            : 'hover:bg-slate-900/50'
+                            ? 'bg-[#03519B]/15 border-l-4 border-[#39C0FA]'
+                            : 'hover:bg-[#22272E]'
                         }`}
                       >
                         <td className="py-3 px-4">
                           <div className={rankBadgeClass}>{row.rank}</div>
                         </td>
 
-                        <td className="py-3 px-4 font-mono font-medium text-emerald-400">
+                        <td className="py-3 px-4 font-mono font-medium text-[#39C0FA]">
                           {row.rollNo}
                         </td>
 
-                        <td className="py-3 px-4 font-bold uppercase text-slate-100">
+                        <td className="py-3 px-4 font-semibold text-[#F0F3F4]">
                           <div className="flex items-center gap-2">
                             <span>{row.name}</span>
                             {isCurrentUser && (
-                              <span className="px-2 py-0.5 rounded-full text-[10px] font-black tracking-wider bg-amber-500 text-slate-950 uppercase">
-                                YOU
+                              <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-[#03519B] text-white">
+                                You
                               </span>
                             )}
                           </div>
                         </td>
 
                         <td className="py-3 px-4 text-right">
-                          <div className="font-mono font-black text-base text-slate-100">
+                          <div className="font-mono font-semibold text-base text-[#39C0FA]">
                             {row.wpm.toFixed(2)}
                           </div>
-                          <div className="text-[10px] font-mono text-slate-500">
-                            {row.accuracy}% acc • {row.rawWpm} raw
+                          <div className="text-xs font-mono text-[#BABABA]">
+                            <span className="text-[#F47025]">{row.accuracy}% acc</span> • {row.rawWpm} raw
                           </div>
                         </td>
                       </tr>

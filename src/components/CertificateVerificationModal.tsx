@@ -103,28 +103,28 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-slate-950/85 backdrop-blur-md animate-in fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#101214]/85 animate-in fade-in">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl max-w-xl w-full overflow-hidden shadow-2xl space-y-5 max-h-[92vh] overflow-y-auto">
         {/* Header */}
-        <div className="p-5 sm:p-6 pb-4 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+        <div className="p-5 sm:p-6 pb-4 border-b border-[#282F3A] flex items-center justify-between bg-[#111822]">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <div className="w-10 h-10 rounded-2xl bg-[#F47025]/10 border border-[#F47025]/30 flex items-center justify-center text-[#F47025]">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-black text-slate-100 flex items-center gap-2">
-                Official Credential Verification
+              <h2 className="text-base sm:text-lg font-semibold text-[#F0F3F4] flex items-center gap-2">
+                Certificate Verification
               </h2>
-              <p className="text-xs text-slate-400 flex items-center gap-1.5">
-                <Database className="w-3.5 h-3.5 text-emerald-400 inline" />
-                Persistent database-backed verification registry
+              <p className="text-xs text-[#BABABA] flex items-center gap-1.5">
+                <Database className="w-3.5 h-3.5 text-[#39C0FA] inline" />
+                Database-backed verification registry
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors cursor-pointer"
+            className="p-2 rounded-xl text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E] transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -134,19 +134,19 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
         <div className="px-5 sm:px-6 space-y-4">
           <form onSubmit={handleSearch} className="flex gap-2">
             <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#808080] absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchCode}
                 onChange={e => setSearchCode(e.target.value)}
                 placeholder="Enter Certificate ID (e.g. TT-2026-000184)"
-                className="w-full bg-slate-950 border border-slate-800 rounded-2xl pl-10 pr-4 py-3 text-xs font-mono text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 uppercase"
+                className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl pl-10 pr-4 py-3 text-xs font-mono text-[#F0F3F4] placeholder-[#808080] focus:outline-none focus:border-[#39C0FA] uppercase"
               />
             </div>
             <button
               type="submit"
               disabled={isLoading}
-              className="px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-bold text-xs transition-colors cursor-pointer shadow-md shadow-emerald-500/20 flex items-center gap-1.5"
+              className="px-5 py-3 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] disabled:opacity-50 text-white font-semibold text-xs transition-colors cursor-pointer flex items-center gap-1.5"
             >
               {isLoading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : null}
               <span>Verify</span>
@@ -154,8 +154,8 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
           </form>
 
           {/* Quick chips */}
-          <div className="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-400 font-mono">
-            <span className="text-slate-500">Quick Test:</span>
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[#BABABA] font-mono">
+            <span className="text-[#808080]">Quick test:</span>
             {['TT-2026-000184', 'AU-DOTT-2026-00042', 'TT-2026-000001', 'TT-2026-000002', 'TT-2026-REV-0099'].map(id => (
               <button
                 key={id}
@@ -166,8 +166,8 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
                 }}
                 className={`px-2 py-0.5 rounded border transition-colors cursor-pointer ${
                   searchCode.toUpperCase() === id.toUpperCase()
-                    ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
-                    : 'bg-slate-950 border-slate-800 hover:border-slate-700 text-slate-400'
+                    ? 'bg-[#03519B] border-[#39C0FA]/50 text-white'
+                    : 'bg-[#111822] border-[#282F3A] hover:bg-[#22272E] text-[#BABABA]'
                 }`}
               >
                 {id}
@@ -186,47 +186,47 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
             />
           ) : verifiedCert && isValid ? (
             /* 1. VALID VERIFIED RESULT */
-            <div className="bg-slate-950 border border-emerald-500/40 rounded-2xl p-5 space-y-4 shadow-xl">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+            <div className="bg-[#111822] border border-[#3EB75E]/40 rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[#282F3A]">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-1.5 rounded-xl bg-emerald-500/20 text-emerald-400">
+                  <div className="p-1.5 rounded-xl bg-[#3EB75E]/15 text-[#3EB75E]">
                     <CheckCircle2 className="w-5 h-5" />
                   </div>
                   <div>
-                    <span className="text-xs font-black text-emerald-400 uppercase tracking-wide block">
+                    <span className="text-xs font-semibold text-[#3EB75E] block">
                       Authentic Certificate Verified
                     </span>
-                    <span className="text-[10px] text-slate-400">
-                      ID: <strong className="font-mono text-slate-200">{verifiedCert.id || verifiedCert.certificateNumber}</strong>
+                    <span className="text-xs text-[#BABABA]">
+                      ID: <strong className="font-mono text-[#F0F3F4]">{verifiedCert.id || verifiedCert.certificateNumber}</strong>
                     </span>
                   </div>
                 </div>
 
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  VALID
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#3EB75E]/15 text-[#3EB75E] border border-[#3EB75E]/30">
+                  Valid
                 </span>
               </div>
 
               {/* Grid Info */}
               <div className="grid grid-cols-2 gap-3 text-xs">
-                <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-0.5">
-                  <span className="text-[10px] text-slate-500 uppercase font-mono block">Recipient</span>
-                  <span className="text-slate-100 font-bold block">{verifiedCert.studentName}</span>
-                  <span className="text-[10px] text-slate-400 font-mono block">Roll: {verifiedCert.rollNo}</span>
+                <div className="bg-[#1C242F] p-3 rounded-xl border border-[#282F3A] space-y-0.5">
+                  <span className="text-xs text-[#808080] font-medium block">Recipient</span>
+                  <span className="text-[#F0F3F4] font-semibold block">{verifiedCert.studentName}</span>
+                  <span className="text-xs text-[#BABABA] font-mono block">Roll: {verifiedCert.rollNo}</span>
                 </div>
 
-                <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-0.5">
-                  <span className="text-[10px] text-slate-500 uppercase font-mono block">Speed & Accuracy</span>
+                <div className="bg-[#1C242F] p-3 rounded-xl border border-[#282F3A] space-y-0.5">
+                  <span className="text-xs text-[#808080] font-medium block">Speed & Accuracy</span>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-base font-black font-mono text-emerald-400">{verifiedCert.wpm} WPM</span>
-                    <span className="text-xs font-bold font-mono text-amber-400">{verifiedCert.accuracy}% Acc</span>
+                    <span className="text-base font-semibold font-mono text-[#39C0FA]">{verifiedCert.wpm} WPM</span>
+                    <span className="text-xs font-semibold font-mono text-[#F47025]">{verifiedCert.accuracy}% Acc</span>
                   </div>
                 </div>
 
-                <div className="bg-slate-900 p-3 rounded-xl border border-slate-800 col-span-2 space-y-0.5">
-                  <span className="text-[10px] text-slate-500 uppercase font-mono block">Assessment Title</span>
-                  <span className="text-slate-200 font-semibold text-xs block">{verifiedCert.testTitle}</span>
-                  <span className="text-[10px] text-slate-400 block mt-0.5">
+                <div className="bg-[#1C242F] p-3 rounded-xl border border-[#282F3A] col-span-2 space-y-0.5">
+                  <span className="text-xs text-[#808080] font-medium block">Assessment Title</span>
+                  <span className="text-[#F0F3F4] font-semibold text-xs block">{verifiedCert.testTitle}</span>
+                  <span className="text-xs text-[#BABABA] block mt-0.5">
                     Issued by: {verifiedCert.issuingAuthority}
                   </span>
                 </div>
@@ -237,10 +237,10 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
                 <div className="flex items-center gap-1.5">
                   <button
                     onClick={handleCopyLink}
-                    className="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-semibold transition-colors cursor-pointer"
+                    className="p-2 rounded-xl bg-[#1C242F] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] text-xs font-semibold transition-colors cursor-pointer"
                     title="Copy Verification Link"
                   >
-                    {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                    {copiedLink ? <Check className="w-4 h-4 text-[#3EB75E]" /> : <Copy className="w-4 h-4" />}
                   </button>
                   {onOpenFullPage && (
                     <button
@@ -248,9 +248,9 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
                         onClose();
                         onOpenFullPage(verifiedCert.id || verifiedCert.verificationCode);
                       }}
-                      className="px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3 py-2 rounded-xl bg-[#1C242F] hover:bg-[#22272E] border border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <ExternalLink className="w-3.5 h-3.5 text-cyan-400" />
+                      <ExternalLink className="w-3.5 h-3.5 text-[#39C0FA]" />
                       <span>Full Verification Page</span>
                     </button>
                   )}
@@ -258,7 +258,7 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
 
                 <button
                   onClick={() => setShowFullCertModal(verifiedCert)}
-                  className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Award className="w-3.5 h-3.5" />
                   <span>View Certificate</span>
@@ -267,35 +267,35 @@ export const CertificateVerificationModal: React.FC<CertificateVerificationModal
             </div>
           ) : verifiedCert && isRevoked ? (
             /* 2. REVOKED ALERT */
-            <div className="bg-rose-950/30 border border-rose-500/50 rounded-2xl p-5 space-y-3">
+            <div className="bg-[#FF0003]/10 border border-[#FF0003]/40 rounded-2xl p-5 space-y-3">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-xl bg-rose-500/20 text-rose-400">
+                <div className="p-2 rounded-xl bg-[#FF0003]/15 text-[#FF0003]">
                   <XCircle className="w-6 h-6" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-bold text-rose-400 uppercase">
+                  <h3 className="text-sm font-semibold text-[#FF0003]">
                     Certificate Revoked / Inactive
                   </h3>
-                  <p className="text-xs text-slate-400">
-                    This certificate ID was officially revoked and is no longer valid.
+                  <p className="text-xs text-[#BABABA]">
+                    This certificate ID was revoked and is no longer valid.
                   </p>
                 </div>
               </div>
 
-              <div className="p-3 bg-slate-950 rounded-xl border border-rose-500/20 text-xs font-mono space-y-1 text-slate-300">
-                <div>ID: <strong className="text-rose-400">{verifiedCert.id || verifiedCert.certificateNumber}</strong></div>
-                <div>Candidate: <strong>{verifiedCert.studentName}</strong></div>
+              <div className="p-3 bg-[#111822] rounded-xl border border-[#FF0003]/25 text-xs font-mono space-y-1 text-[#BABABA]">
+                <div>ID: <strong className="text-[#FF0003]">{verifiedCert.id || verifiedCert.certificateNumber}</strong></div>
+                <div>Candidate: <strong className="text-[#F0F3F4]">{verifiedCert.studentName}</strong></div>
               </div>
             </div>
           ) : (
             /* 3. NOT FOUND */
-            <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 text-center space-y-2">
-              <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
-              <h3 className="text-sm font-bold text-slate-200">
-                Certificate Record Not Found in Database
+            <div className="bg-[#111822] border border-[#282F3A] rounded-2xl p-6 text-center space-y-2">
+              <AlertTriangle className="w-8 h-8 text-[#FF8F3C] mx-auto" />
+              <h3 className="text-sm font-semibold text-[#F0F3F4]">
+                Certificate Record Not Found
               </h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
-                {errorMessage || `No official database record exists in the TYPETEST credential registry for ID "${searchCode}".`}
+              <p className="text-xs text-[#BABABA] max-w-sm mx-auto">
+                {errorMessage || `No database record exists for ID "${searchCode}".`}
               </p>
             </div>
           )}

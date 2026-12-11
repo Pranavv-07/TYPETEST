@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { soundController, SWITCH_PROFILES, MechanicalSwitchType } from '../utils/audio';
-import { Volume2, VolumeX, Sparkles, ChevronDown, ChevronUp, Sliders } from 'lucide-react';
+import { Volume2, VolumeX, ChevronDown, ChevronUp } from 'lucide-react';
 
 export type KeyboardTheme = 'cyberpunk' | 'retro84' | 'stealth' | 'chalk';
 
@@ -152,36 +152,36 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
   // Theme styling configurations
   const themeStyles = {
     cyberpunk: {
-      chassis: 'bg-slate-950 border-cyan-500/30 shadow-2xl shadow-cyan-950/40',
-      keyBase: 'bg-slate-900 border-slate-700/80 text-slate-200 hover:border-cyan-400/60 shadow-sm shadow-slate-950',
-      keyPressed: 'bg-cyan-500 text-slate-950 border-cyan-300 shadow-lg shadow-cyan-400/50 translate-y-1',
-      accentKey: 'bg-cyan-950/70 border-cyan-500/50 text-cyan-300',
-      escKey: 'bg-rose-950/80 border-rose-500/50 text-rose-300',
-      spaceKey: 'border-slate-700/80',
+      chassis: 'bg-[#1C242F] border-[#39C0FA]/30',
+      keyBase: 'bg-[#111822] border-[#282F3A] text-[#F0F3F4] hover:border-[#39C0FA]/60',
+      keyPressed: 'bg-[#03519B] text-white border-[#39C0FA] translate-y-1',
+      accentKey: 'bg-[#03519B]/20 border-[#39C0FA]/40 text-[#39C0FA]',
+      escKey: 'bg-rose-950/70 border-rose-500/50 text-rose-300',
+      spaceKey: 'border-[#282F3A]',
     },
     retro84: {
-      chassis: 'bg-[#1e1e1e] border-[#38332a] shadow-2xl',
-      keyBase: 'bg-[#d8d3c5] border-[#b0a996] text-[#2c2824] hover:bg-[#eae5d8] shadow-sm',
-      keyPressed: 'bg-[#c57d3c] text-white border-[#8c5321] translate-y-1 shadow-inner',
-      accentKey: 'bg-[#9f9a8d] border-[#7d786d] text-slate-900 font-bold',
-      escKey: 'bg-[#c94a29] border-[#912d14] text-white font-bold',
+      chassis: 'bg-[#1e1e1e] border-[#38332a]',
+      keyBase: 'bg-[#d8d3c5] border-[#b0a996] text-[#2c2824] hover:bg-[#eae5d8]',
+      keyPressed: 'bg-[#F47025] text-[#101214] border-[#DC601C] translate-y-1',
+      accentKey: 'bg-[#9f9a8d] border-[#7d786d] text-slate-900 font-semibold',
+      escKey: 'bg-[#c94a29] border-[#912d14] text-white font-semibold',
       spaceKey: 'bg-[#d8d3c5] border-[#b0a996]',
     },
     stealth: {
-      chassis: 'bg-black border-slate-800 shadow-2xl',
-      keyBase: 'bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-600',
-      keyPressed: 'bg-emerald-500 text-neutral-950 border-emerald-400 shadow-lg shadow-emerald-500/30 translate-y-1',
-      accentKey: 'bg-neutral-800 border-neutral-700 text-neutral-400',
-      escKey: 'bg-neutral-800 border-neutral-700 text-emerald-400',
-      spaceKey: 'border-neutral-800',
+      chassis: 'bg-[#101214] border-[#282F3A]',
+      keyBase: 'bg-[#1C242F] border-[#282F3A] text-[#BABABA] hover:border-[#39C0FA]/50',
+      keyPressed: 'bg-[#03519B] text-white border-[#39C0FA] translate-y-1',
+      accentKey: 'bg-[#22272E] border-[#282F3A] text-[#BABABA]',
+      escKey: 'bg-[#22272E] border-[#282F3A] text-[#39C0FA]',
+      spaceKey: 'border-[#282F3A]',
     },
     chalk: {
-      chassis: 'bg-slate-900 border-slate-800 shadow-2xl',
-      keyBase: 'bg-slate-800 border-slate-700 text-slate-100 hover:border-amber-400/50',
-      keyPressed: 'bg-amber-400 text-slate-950 border-amber-300 shadow-lg shadow-amber-400/40 translate-y-1',
-      accentKey: 'bg-teal-900/60 border-teal-500/50 text-teal-300',
+      chassis: 'bg-[#1C242F] border-[#282F3A]',
+      keyBase: 'bg-[#22272E] border-[#282F3A] text-[#F0F3F4] hover:border-[#F47025]/60',
+      keyPressed: 'bg-[#F47025] text-[#101214] border-[#FF8F3C] translate-y-1',
+      accentKey: 'bg-[#03519B]/25 border-[#39C0FA]/40 text-[#39C0FA]',
       escKey: 'bg-rose-900/60 border-rose-500/50 text-rose-300',
-      spaceKey: 'border-slate-700',
+      spaceKey: 'border-[#282F3A]',
     }
   };
 
@@ -190,17 +190,17 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
   return (
     <div className={`w-full rounded-2xl border transition-all ${st.chassis} ${className}`}>
       {/* Mechanical Keyboard Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-slate-800/80 bg-slate-900/50 rounded-t-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-[#282F3A] bg-[#1C242F] rounded-t-2xl">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <span
               className="w-2.5 h-2.5 rounded-full animate-pulse"
               style={{ backgroundColor: currentSwitchInfo.color }}
             />
-            <span className="font-mono text-xs font-bold text-slate-200">
+            <span className="font-mono text-xs font-semibold text-[#F0F3F4]">
               {currentSwitchInfo.name}
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-slate-800 text-slate-400 border border-slate-700">
+            <span className="text-xs font-mono text-[#BABABA]">
               {currentSwitchInfo.category}
             </span>
           </div>
@@ -209,7 +209,7 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
         {/* Controls: Switch Selector, Theme, Sound, Collapse */}
         <div className="flex items-center gap-2 flex-wrap">
           {/* Switch Picker */}
-          <div className="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center gap-1 bg-[#111822] p-1 rounded-xl border border-[#282F3A]">
             {SWITCH_PROFILES.map(sw => (
               <button
                 key={sw.id}
@@ -218,10 +218,10 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
                   soundController.setSwitch(sw.id);
                   soundController.playKeyClick(sw.id);
                 }}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-mono transition-all ${
+                className={`px-2 py-0.5 rounded-lg text-xs font-mono transition-all cursor-pointer ${
                   switchType === sw.id
-                    ? 'bg-slate-800 text-white font-bold border border-slate-600 shadow-sm'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#03519B] text-white font-semibold'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
                 title={`${sw.name}: ${sw.description}`}
               >
@@ -231,15 +231,15 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
           </div>
 
           {/* Theme Picker */}
-          <div className="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800">
+          <div className="flex items-center gap-1 bg-[#111822] p-1 rounded-xl border border-[#282F3A]">
             {(['cyberpunk', 'retro84', 'stealth', 'chalk'] as KeyboardTheme[]).map(th => (
               <button
                 key={th}
                 onClick={() => setTheme(th)}
-                className={`px-2 py-0.5 rounded-lg text-[10px] font-mono capitalize transition-all ${
+                className={`px-2 py-0.5 rounded-lg text-xs font-mono capitalize transition-all cursor-pointer ${
                   theme === th
-                    ? 'bg-slate-800 text-cyan-300 font-bold border border-slate-600'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#22272E] text-[#39C0FA] font-semibold border border-[#39C0FA]/40'
+                    : 'text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                 }`}
               >
                 {th === 'retro84' ? 'Retro 84' : th}
@@ -254,10 +254,10 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
               setSoundOn(next);
               soundController.enabled = next;
             }}
-            className={`p-1.5 rounded-lg border text-xs transition-colors ${
+            className={`p-1.5 rounded-lg border text-xs transition-colors cursor-pointer ${
               soundOn
-                ? 'bg-slate-800 text-cyan-400 border-slate-700'
-                : 'bg-slate-950 text-slate-500 border-slate-800'
+                ? 'bg-[#22272E] text-[#39C0FA] border-[#39C0FA]/35'
+                : 'bg-[#111822] text-[#808080] border-[#282F3A]'
             }`}
             title={soundOn ? 'Switch sound enabled' : 'Muted'}
           >
@@ -267,7 +267,7 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
           {/* Toggle Expand/Collapse */}
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 border border-slate-700 text-xs"
+            className="p-1.5 rounded-lg bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A] text-xs cursor-pointer"
             title={isExpanded ? 'Hide Keyboard View' : 'Show Keyboard View'}
           >
             {isExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -278,7 +278,7 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
       {/* Interactive 60% Layout Keyboard Surface */}
       {isExpanded && (
         <div className="p-4 sm:p-5 overflow-x-auto select-none">
-          <div className="min-w-[620px] max-w-4xl mx-auto flex flex-col gap-1.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800/70 shadow-inner">
+          <div className="min-w-[620px] max-w-4xl mx-auto flex flex-col gap-1.5 p-3 rounded-xl bg-[#111822] border border-[#282F3A]">
             {KEYBOARD_ROWS.map((row, rIdx) => (
               <div key={rIdx} className="flex gap-1.5 justify-center">
                 {row.map(k => {
@@ -320,8 +320,8 @@ export const MechanicalKeyboard: React.FC<MechanicalKeyboardProps> = ({
             ))}
           </div>
 
-          <div className="mt-3 text-center text-[11px] font-mono text-slate-500">
-            <span>Actuation Feedback: Type on your physical keyboard to see mechanical switch actuation and hear real-time acoustic profiles</span>
+          <div className="mt-3 text-center text-xs font-mono text-slate-500">
+            <span>Actuation feedback: Type on your physical keyboard to see mechanical switch actuation and hear acoustic profiles.</span>
           </div>
         </div>
       )}

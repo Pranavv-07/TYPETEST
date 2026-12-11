@@ -10,7 +10,7 @@ import {
   Zap,
   Target,
   Filter,
-  Sparkles,
+  Layers,
   ArrowRight,
   Trophy,
   CheckCircle2,
@@ -95,51 +95,44 @@ export const ExploreTestsPage: React.FC<ExploreTestsPageProps> = ({ onLaunchTest
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-in fade-in duration-200">
       {/* Page Header */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-xl relative overflow-hidden">
-        <div className="space-y-2 z-10 max-w-2xl">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5" />
-              Public Test Library
-            </span>
-            <span className="text-xs font-mono text-slate-400">
+            <span className="text-xs font-mono text-[#808080]">
               {publicTests.length} Curated Modules
             </span>
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-100 tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4] tracking-tight">
             Explore Typing Tests & Challenges
           </h1>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Choose from code algorithms in Python, JavaScript, Java and C++, evocative prose stories, speed bursts, and technical precision benchmarks.
+          <p className="text-xs sm:text-sm text-[#BABABA] leading-relaxed">
+            Choose from code algorithms in Python, JavaScript, Java and C++, prose stories, speed sprints, and technical benchmarks.
           </p>
         </div>
 
         {/* Search Bar in Header */}
         <div className="w-full md:w-80 z-10">
           <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#808080] absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               placeholder="Search tests, languages, topics..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-2xl pl-10 pr-4 py-3 text-xs text-slate-100 font-sans placeholder-slate-500 focus:outline-none focus:border-emerald-500/60 shadow-inner"
+              className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl pl-10 pr-4 py-3 text-xs text-[#F0F3F4] font-sans placeholder-[#808080] focus:outline-none focus:border-[#39C0FA]"
             />
           </div>
         </div>
-
-        {/* Ambient background glow */}
-        <div className="absolute -right-12 -bottom-12 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none" />
       </div>
 
       {/* Filter and Category Ribbon */}
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#282F3A] pb-4">
           {/* Main Category Tabs */}
           <div className="flex flex-wrap items-center gap-1.5">
             {[
-              { id: 'all', label: 'All Tests', icon: Sparkles },
+              { id: 'all', label: 'All Tests', icon: Layers },
               { id: 'code', label: 'Code & Dev', icon: Code2 },
               { id: 'story', label: 'Prose & Stories', icon: BookOpen },
               { id: 'standard', label: 'Classic Drills', icon: Type },
@@ -155,11 +148,11 @@ export const ExploreTestsPage: React.FC<ExploreTestsPageProps> = ({ onLaunchTest
                   onClick={() => setSelectedCategory(cat.id)}
                   className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     isActive
-                      ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20'
-                      : 'bg-slate-900 border border-slate-800 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                      ? 'bg-[#03519B] text-white font-semibold'
+                      : 'bg-[#1C242F] border border-[#282F3A] text-[#BABABA] hover:text-[#F0F3F4] hover:bg-[#22272E]'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-slate-950' : 'text-emerald-400'}`} />
+                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : 'text-[#39C0FA]'}`} />
                   <span>{cat.label}</span>
                 </button>
               );
@@ -171,7 +164,7 @@ export const ExploreTestsPage: React.FC<ExploreTestsPageProps> = ({ onLaunchTest
             <select
               value={selectedDifficulty}
               onChange={e => setSelectedDifficulty(e.target.value)}
-              className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs focus:outline-none focus:border-emerald-500/60"
+              className="bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-2 text-[#F0F3F4] text-xs focus:outline-none focus:border-[#39C0FA]"
             >
               <option value="all">Difficulty: Any</option>
               <option value="easy">Easy</option>
@@ -183,7 +176,7 @@ export const ExploreTestsPage: React.FC<ExploreTestsPageProps> = ({ onLaunchTest
               <select
                 value={selectedLanguage}
                 onChange={e => setSelectedLanguage(e.target.value)}
-                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs focus:outline-none focus:border-emerald-500/60"
+                className="bg-[#111822] border border-[#282F3A] rounded-xl px-3 py-2 text-[#F0F3F4] text-xs focus:outline-none focus:border-[#39C0FA]"
               >
                 <option value="all">Language: All</option>
                 <option value="python">Python</option>
@@ -208,77 +201,77 @@ export const ExploreTestsPage: React.FC<ExploreTestsPageProps> = ({ onLaunchTest
             return (
               <div
                 key={test.id}
-                className="bg-slate-900 border border-slate-800 hover:border-slate-700 rounded-2xl p-5 flex flex-col justify-between transition-all hover:shadow-xl shadow-slate-950/20 group relative overflow-hidden"
+                className="bg-[#1C242F] border border-[#282F3A] hover:border-[#39C0FA]/40 rounded-2xl p-5 flex flex-col justify-between transition-all group relative overflow-hidden"
               >
                 <div className="space-y-3">
                   {/* Category, Difficulty & Language Tags */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold tracking-wider bg-slate-950 text-slate-300 border border-slate-800">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 flex-wrap text-xs font-medium">
+                      <span className="text-[#BABABA] capitalize">
                         {test.category}
                       </span>
                       {test.language && test.language !== 'none' && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                          {test.language}
+                        <span className="text-[#39C0FA] font-mono uppercase">
+                          · {test.language}
                         </span>
                       )}
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-mono capitalize ${
+                      <span className={`capitalize ${
                         test.difficulty === 'easy'
-                          ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
+                          ? 'text-[#3EB75E]'
                           : test.difficulty === 'hard'
-                          ? 'text-rose-400 bg-rose-500/10 border border-rose-500/20'
-                          : 'text-amber-400 bg-amber-500/10 border border-amber-500/20'
+                          ? 'text-rose-400'
+                          : 'text-[#FF8F3C]'
                       }`}>
-                        {test.difficulty || 'medium'}
+                        · {test.difficulty || 'medium'}
                       </span>
                     </div>
 
-                    <div className="text-[11px] font-mono text-slate-400 flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-slate-500" />
+                    <div className="text-xs font-mono text-[#808080] flex items-center gap-1.5 shrink-0">
+                      <Clock className="w-3.5 h-3.5 text-[#808080]" />
                       <span>{test.timeLimit}s</span>
-                      <span className="text-slate-600">•</span>
+                      <span className="text-[#282F3A]">•</span>
                       <span>{wordCount}w</span>
                     </div>
                   </div>
 
                   {/* Title & Description */}
                   <div>
-                    <h3 className="text-base font-bold text-slate-100 group-hover:text-emerald-300 transition-colors">
+                    <h3 className="text-base font-semibold text-[#F0F3F4] group-hover:text-[#39C0FA] transition-colors">
                       {test.title}
                     </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2 mt-1 leading-relaxed">
+                    <p className="text-xs text-[#BABABA] line-clamp-2 mt-1 leading-relaxed">
                       {test.description || 'Standard technical keyboard assessment module.'}
                     </p>
                   </div>
 
                   {/* Preview Snippet */}
-                  <div className="bg-slate-950 p-2.5 rounded-xl border border-slate-800/80 font-mono text-[11px] text-slate-400 line-clamp-2 select-none">
+                  <div className="bg-[#101214] p-2.5 rounded-xl border border-[#282F3A] font-mono text-xs text-[#808080] line-clamp-2 select-none">
                     {test.content}
                   </div>
                 </div>
 
                 {/* Footer Strip & Launch Button */}
-                <div className="pt-4 mt-4 border-t border-slate-800/80 space-y-3">
+                <div className="pt-4 mt-4 border-t border-[#282F3A] space-y-3">
                   <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-slate-500">Target Accuracy:</span>
-                    <span className="font-bold text-emerald-400">{test.minAccuracy}%</span>
+                    <span className="text-[#808080]">Target Accuracy:</span>
+                    <span className="font-semibold text-[#F47025]">{test.minAccuracy}%</span>
                   </div>
 
                   {pb && (
-                    <div className="p-2 rounded-xl bg-slate-950 border border-emerald-500/20 flex items-center justify-between text-xs font-mono">
-                      <span className="text-slate-400 flex items-center gap-1.5">
-                        <Trophy className="w-3.5 h-3.5 text-amber-400" />
+                    <div className="p-2 rounded-xl bg-[#101214] border border-[#39C0FA]/25 flex items-center justify-between text-xs font-mono">
+                      <span className="text-[#BABABA] flex items-center gap-1.5">
+                        <Trophy className="w-3.5 h-3.5 text-[#F8B81F]" />
                         <span>Best:</span>
                       </span>
-                      <span className="text-emerald-400 font-bold">
-                        {pb.wpm} WPM ({pb.accuracy}%)
+                      <span className="text-[#39C0FA] font-semibold">
+                        {pb.wpm} WPM <span className="text-[#F47025]">({pb.accuracy}%)</span>
                       </span>
                     </div>
                   )}
 
                   <button
                     onClick={() => onLaunchTest(test)}
-                    className="w-full py-2.5 rounded-xl font-bold text-xs bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-all flex items-center justify-center gap-2 shadow-md shadow-emerald-500/10 cursor-pointer"
+                    className="w-full py-2.5 rounded-xl font-semibold text-xs bg-[#03519B] hover:bg-[#0464BC] text-white transition-all flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>Start Test</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -289,10 +282,10 @@ export const ExploreTestsPage: React.FC<ExploreTestsPageProps> = ({ onLaunchTest
           })}
         </div>
       ) : (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-12 text-center space-y-3 max-w-lg mx-auto">
-          <Search className="w-10 h-10 text-slate-600 mx-auto" />
-          <h3 className="text-lg font-bold text-slate-200">No matching tests found</h3>
-          <p className="text-xs text-slate-400">
+        <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-12 text-center space-y-3 max-w-lg mx-auto">
+          <Search className="w-10 h-10 text-[#808080] mx-auto" />
+          <h3 className="text-lg font-bold text-[#F0F3F4]">No matching tests found</h3>
+          <p className="text-xs text-[#BABABA]">
             Try adjusting your search keywords or switching category filters.
           </p>
           <button
@@ -302,7 +295,7 @@ export const ExploreTestsPage: React.FC<ExploreTestsPageProps> = ({ onLaunchTest
               setSelectedDifficulty('all');
               setSelectedLanguage('all');
             }}
-            className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 hover:bg-slate-700 text-xs font-bold transition-colors cursor-pointer"
+            className="px-4 py-2 rounded-xl bg-[#111822] text-[#F0F3F4] hover:bg-[#22272E] border border-[#282F3A] text-xs font-bold transition-colors cursor-pointer"
           >
             Clear Filters
           </button>

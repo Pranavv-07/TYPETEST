@@ -9,7 +9,6 @@ import {
   Zap,
   Users,
   ArrowLeft,
-  Sparkles,
   RotateCcw,
   Car,
   Bot,
@@ -203,28 +202,29 @@ const MultiplayerWordRenderer: React.FC<{
   return (
     <span
       ref={isActive ? (activeWordRef as React.RefObject<HTMLSpanElement>) : null}
-      className={`inline-block py-1 px-1.5 mr-1 rounded transition-colors ${
-        isActive ? 'bg-slate-800/80 ring-1 ring-emerald-400/40' : ''
-      }`}
+      className="inline-block mr-[0.6ch]"
     >
       {word.split('').map((char, cIdx) => {
-        let charColor = 'text-slate-500';
+        let charColor = 'text-[var(--typing-untyped)]';
 
         if (isActive) {
           if (cIdx < currentInput.length) {
             charColor =
               currentInput[cIdx] === char
-                ? 'text-emerald-400'
-                : 'text-rose-400';
+                ? 'text-[var(--typing-correct)]'
+                : 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs';
           }
         } else if (typedWord !== undefined) {
           if (cIdx < typedWord.length) {
-            charColor = typedWord[cIdx] === char ? 'text-emerald-400' : 'text-rose-400';
+            charColor =
+              typedWord[cIdx] === char
+                ? 'text-[var(--typing-correct)]'
+                : 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs';
           } else {
             charColor =
               typedWord === word
-                ? 'text-emerald-400'
-                : 'text-rose-400/60 underline decoration-rose-500/40';
+                ? 'text-[var(--typing-correct)]'
+                : 'text-[var(--typing-incorrect)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 rounded-xs';
           }
         }
 
@@ -233,9 +233,9 @@ const MultiplayerWordRenderer: React.FC<{
         return (
           <span key={cIdx} className="relative inline-block">
             {isCaretHere && (
-              <span className="absolute -left-[1px] top-1 bottom-1 w-[2.5px] bg-emerald-400 animate-pulse rounded-full" />
+              <span className="absolute -left-px top-[0.15em] bottom-[0.15em] w-0.5 bg-[var(--typing-caret)] animate-[typetest-cursor-blink_1s_step-end_infinite]" />
             )}
-            <span className={`${charColor} font-medium rounded-sm`}>{char}</span>
+            <span className={charColor}>{char}</span>
           </span>
         );
       })}
@@ -247,11 +247,20 @@ const MultiplayerWordRenderer: React.FC<{
           .split('')
           .map((char, idx) => (
             <span key={`extra-${idx}`} className="relative inline-block">
-              <span className="text-rose-400 bg-rose-500/30 rounded-sm px-[0.5px] line-through">
+              {idx === currentInput.length - word.length - 1 && (
+                <span className="absolute -left-px top-[0.15em] bottom-[0.15em] w-0.5 bg-[var(--typing-caret)] animate-[typetest-cursor-blink_1s_step-end_infinite]" />
+              )}
+              <span className="text-[var(--typing-extra-character)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 line-through rounded-xs">
                 {char}
               </span>
             </span>
           ))}
+
+      {isActive && currentInput.length >= word.length && (
+        <span className="relative inline-block">
+          <span className="absolute -left-px top-[0.15em] bottom-[0.15em] w-0.5 bg-[var(--typing-caret)] animate-[typetest-cursor-blink_1s_step-end_infinite]" />
+        </span>
+      )}
 
       {!isActive &&
         typedWord !== undefined &&
@@ -261,7 +270,7 @@ const MultiplayerWordRenderer: React.FC<{
           .split('')
           .map((char, idx) => (
             <span key={`past-extra-${idx}`} className="relative inline-block">
-              <span className="text-rose-400/80 bg-rose-500/20 rounded-sm px-[0.5px] line-through">
+              <span className="text-[var(--typing-extra-character)] bg-[var(--typing-incorrect-bg)] underline decoration-2 underline-offset-4 line-through rounded-xs">
                 {char}
               </span>
             </span>
@@ -1973,19 +1982,13 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         <div className="flex items-center gap-4">
           <button
             onClick={onExit}
-            className="p-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 transition-colors shadow-md cursor-pointer"
+            className="p-2.5 rounded-2xl bg-[#1C242F] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
-            <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                Synchronized Arena
-              </span>
-              <span className="text-xs font-mono text-slate-400">TYPETEST Global Arena</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-100 flex items-center gap-2.5">
-              <Swords className="w-7 h-7 text-emerald-400" />
+            <h1 className="text-2xl sm:text-3xl font-semibold text-[#F0F3F4] flex items-center gap-2.5">
+              <Swords className="w-7 h-7 text-[#39C0FA]" />
               Multiplayer Speed Arena
             </h1>
           </div>
@@ -2008,16 +2011,15 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
         )}
 
         {/* Featured Solo vs AI Quick Match Banner */}
-        <div className="bg-slate-900 border-2 border-emerald-500/50 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
+        <div className="bg-[#1C242F] border-2 border-[#39C0FA]/45 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
           <div className="space-y-2 z-10 max-w-lg">
-            <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
-              <Sparkles className="w-4 h-4" />
-              <span>Instant Solo Race Mode</span>
+            <div className="text-[#39C0FA] font-medium text-xs">
+              Instant solo race mode
             </div>
-            <h2 className="text-2xl font-black text-slate-100">
-              ⚡ Quick Match vs 3 AI Competitors
+            <h2 className="text-2xl font-semibold text-[#F0F3F4]">
+              Quick Match vs 3 AI Competitors
             </h2>
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p className="text-xs text-[#BABABA] leading-relaxed">
               No waiting! Jump straight into a 4-player race against realistic human-paced AI racers with varied skill levels, natural speed changes, and fresh typing passages every match.
             </p>
           </div>
@@ -2025,47 +2027,45 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           <button
             disabled={busyAction !== null}
             onClick={handleStartQuickRaceWithBots}
-            className="z-10 px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-sm transition-all shadow-xl shadow-emerald-500/30 flex items-center gap-2 shrink-0 cursor-pointer"
+            className="z-10 px-6 py-3.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] disabled:opacity-60 text-white font-semibold text-sm transition-all flex items-center gap-2 shrink-0 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>Start Quick Race Now</span>
           </button>
-
-          <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none" />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Create Room Card */}
-          <div className="bg-slate-900 border border-slate-800 hover:border-emerald-500/40 rounded-3xl p-7 space-y-6 flex flex-col items-center justify-between text-center transition-all shadow-xl shadow-emerald-950/10">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10">
+          <div className="bg-[#1C242F] border border-[#282F3A] hover:border-[#39C0FA]/45 rounded-3xl p-7 space-y-6 flex flex-col items-center justify-between text-center transition-all">
+            <div className="w-16 h-16 rounded-2xl bg-[#F47025]/15 border border-[#F47025]/35 flex items-center justify-center text-[#F47025]">
               <Zap className="w-8 h-8" />
             </div>
             <div className="space-y-2">
-              <h2 className="text-xl font-black text-slate-100">Host Custom Race</h2>
-              <p className="text-xs text-slate-400 leading-relaxed">
+              <h2 className="text-xl font-semibold text-[#F0F3F4]">Host Custom Race</h2>
+              <p className="text-xs text-[#BABABA] leading-relaxed">
                 Generate a 6-letter room code. Invite peers across devices or add bots to compete in real-time.
               </p>
             </div>
             <button
               disabled={busyAction !== null}
               onClick={handleCreateRoom}
-              className="w-full py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-60 text-slate-100 font-bold text-sm transition-all border border-slate-700 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-[#F47025] hover:bg-[#DC601C] disabled:opacity-60 text-[#101214] font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
-              <Zap className="w-4 h-4 text-emerald-400 fill-current" />
+              <Zap className="w-4 h-4 fill-current" />
               <span>Create Room Code</span>
             </button>
           </div>
 
           {/* Join Room Card */}
-          <div className="bg-slate-900 border border-slate-800 hover:border-emerald-500/40 rounded-3xl p-7 space-y-6 flex flex-col items-center justify-between text-center transition-all shadow-xl shadow-emerald-950/10">
-            <div className="w-16 h-16 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shadow-lg shadow-emerald-500/10">
+          <div className="bg-[#1C242F] border border-[#282F3A] hover:border-[#39C0FA]/45 rounded-3xl p-7 space-y-6 flex flex-col items-center justify-between text-center transition-all">
+            <div className="w-16 h-16 rounded-2xl bg-[#39C0FA]/15 border border-[#39C0FA]/30 flex items-center justify-center text-[#39C0FA]">
               <Users className="w-8 h-8" />
             </div>
             <div className="w-full space-y-3">
-              <h2 className="text-xl font-black text-slate-100">Join Existing Race</h2>
+              <h2 className="text-xl font-semibold text-[#F0F3F4]">Join Existing Race</h2>
               <input
                 type="text"
-                placeholder="6-LETTER CODE"
+                placeholder="6-letter code"
                 value={joinCodeInput}
                 onChange={(e) => setJoinCodeInput(sanitizeRoomCode(e.target.value))}
                 onKeyDown={(e) => {
@@ -2074,13 +2074,13 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                   }
                 }}
                 maxLength={6}
-                className="w-full bg-slate-950 border border-slate-800 rounded-2xl px-4 py-3 text-center text-xl text-emerald-300 font-mono font-black tracking-widest focus:outline-none focus:border-emerald-500 transition-colors uppercase placeholder:text-slate-700"
+                className="w-full bg-[#111822] border border-[#282F3A] rounded-2xl px-4 py-3 text-center text-xl text-[#39C0FA] font-mono font-semibold tracking-wider focus:outline-none focus:border-[#39C0FA] transition-colors uppercase placeholder:text-[#808080] placeholder:normal-case placeholder:tracking-normal"
               />
             </div>
             <button
               disabled={joinCodeInput.trim().length < 6 || busyAction !== null}
               onClick={handleJoinRoom}
-              className="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 disabled:hover:bg-emerald-500 text-slate-950 font-black text-sm transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 rounded-2xl bg-[#03519B] hover:bg-[#0464BC] disabled:opacity-40 disabled:hover:bg-[#03519B] text-white font-semibold text-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
             >
               <Swords className="w-4 h-4" />
               <span>Enter Race Room</span>
@@ -2099,33 +2099,33 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       )}
 
       {/* Top Navigation & Status Bar */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-4 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <button
             onClick={handleLeaveRoom}
-            className="p-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-slate-400 hover:text-slate-200 border border-slate-800 transition-colors cursor-pointer"
+            className="p-2 rounded-xl bg-[#111822] hover:bg-[#22272E] text-[#BABABA] hover:text-[#F0F3F4] border border-[#282F3A] transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
           </button>
 
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-mono font-bold uppercase text-slate-400">
-                Room Code:
+              <span className="text-xs font-medium text-[#BABABA]">
+                Room code
               </span>
               <button
                 onClick={copyRoomCode}
-                className="px-2.5 py-0.5 rounded-lg bg-emerald-950/80 border border-emerald-800 text-emerald-400 font-mono font-black text-sm flex items-center gap-1.5 cursor-pointer hover:bg-emerald-900/80"
+                className="px-2.5 py-0.5 rounded-lg bg-[#39C0FA]/15 border border-[#39C0FA]/35 text-[#39C0FA] font-mono font-semibold text-sm flex items-center gap-1.5 cursor-pointer hover:bg-[#39C0FA]/25"
               >
                 <span>{roomCode}</span>
                 {copied ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-300" />
+                  <Check className="w-3.5 h-3.5 text-emerald-400" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
               </button>
             </div>
-            <p className="text-xs text-slate-400 mt-0.5">
+            <p className="text-xs text-[#BABABA] mt-0.5">
               {players.length} {players.length === 1 ? 'Racer' : 'Racers'} in Lobby
               {isReconnecting && ' · Reconnecting...'}
             </p>
@@ -2139,15 +2139,15 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               <button
                 disabled={botCount >= 5}
                 onClick={handleAddBots}
-                className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 border border-slate-700 font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-[#111822] hover:bg-[#22272E] disabled:opacity-40 text-[#F0F3F4] border border-[#282F3A] font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
               >
-                <Bot className="w-4 h-4 text-emerald-400" />
+                <Bot className="w-4 h-4 text-[#39C0FA]" />
                 <span>Add AI Bots (3 Racers)</span>
               </button>
 
               <button
                 onClick={handleStartRace}
-                className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Start Race</span>
@@ -2156,15 +2156,15 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           )}
 
           {roomState === 'waiting' && !isHost && (
-            <span className="text-xs font-mono text-slate-400 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="text-xs font-mono text-[#BABABA] px-3 py-2 rounded-xl bg-[#111822] border border-[#282F3A]">
               Waiting for host to start...
             </span>
           )}
 
           {roomState === 'countdown' && (
-            <div className="px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono font-black text-xs tabular-nums flex items-center gap-2">
-              <span className="uppercase tracking-wider">Starting in</span>
-              <span className="text-base text-emerald-400 min-w-[2.5ch] text-center">
+            <div className="px-4 py-2 rounded-xl bg-[#39C0FA]/15 border border-[#39C0FA]/40 text-[#39C0FA] font-mono font-semibold text-xs tabular-nums flex items-center gap-2">
+              <span>Starting in</span>
+              <span className="text-base text-[#39C0FA] min-w-[2.5ch] text-center">
                 {countdown > 0 ? countdown : 'GO!'}
               </span>
             </div>
@@ -2174,7 +2174,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
             <button
               disabled={busyAction === 'rematch'}
               onClick={handlePlayAgain}
-              className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 font-black text-xs transition-all shadow-lg shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#03519B] hover:bg-[#0464BC] disabled:opacity-60 text-white font-semibold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Race Again</span>
@@ -2182,7 +2182,7 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           )}
 
           {showPodium && !isHost && (
-            <span className="text-xs font-mono text-slate-400 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800">
+            <span className="text-xs font-mono text-[#BABABA] px-3 py-2 rounded-xl bg-[#111822] border border-[#282F3A]">
               Waiting for host rematch...
             </span>
           )}
@@ -2205,20 +2205,20 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
       )}
 
       {/* MULTIPLAYER RACE TRACK (fixed lane rows & tabular-nums eliminate vertical/horizontal jiggling) */}
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-3.5">
+      <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-5 sm:p-6 space-y-3.5">
         <div className="flex flex-wrap justify-between items-center gap-2 text-xs font-mono">
-          <span className="text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
-            <Car className="w-4 h-4 text-emerald-400" />
-            Live Race Distance & Speed
+          <span className="text-[#BABABA] font-medium flex items-center gap-1.5">
+            <Car className="w-4 h-4 text-[#39C0FA]" />
+            Live race distance & speed
           </span>
-          <div className="flex items-center gap-4 text-slate-400 tabular-nums">
-            <span className="inline-block min-w-[6ch]">⏱️ {formatDuration(elapsedTime)}</span>
+          <div className="flex items-center gap-4 text-[#BABABA] tabular-nums">
+            <span className="inline-block min-w-[6ch] text-[var(--typing-timer)] font-semibold">{formatDuration(elapsedTime)}</span>
             {remainingTime !== null && (roomState === 'racing' || roomState === 'countdown') && (
-              <span className="text-slate-500 inline-block min-w-[10ch]">
+              <span className="text-[var(--typing-timer)] font-semibold inline-block min-w-[10ch]">
                 Left: {formatDuration(remainingTime)}
               </span>
             )}
-            <span>🏁 Finish Line</span>
+            <span>Finish line</span>
           </div>
         </div>
 
@@ -2236,48 +2236,48 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                 key={player.id}
                 className={`p-3 rounded-2xl border ${
                   isPlayerDQ
-                    ? 'bg-rose-950/25 border-rose-500/50 shadow-md shadow-rose-950/20'
+                    ? 'bg-[#FF0003]/10 border-[#FF0003]/55'
                     : isMe
-                    ? 'bg-slate-950 border-emerald-500/40 shadow-md shadow-emerald-950/20'
-                    : 'bg-slate-950/60 border-slate-800/80'
+                    ? 'bg-[#111822] border-[#39C0FA]/50'
+                    : 'bg-[#111822]/70 border-[#282F3A]'
                 } ${isDisconnected ? 'opacity-60' : ''}`}
               >
                 <div className="flex flex-wrap justify-between items-center gap-2 text-xs mb-2">
                   <div className="flex items-center gap-2 min-w-0">
                     {(roomState === 'racing' || roomState === 'finished' || hasFinished) && (
                       isPlayerDQ ? (
-                        <span className="w-6 text-center text-[10px] font-mono font-black text-rose-400">
+                        <span className="w-6 text-center text-xs font-mono font-semibold text-[#FF0003]">
                           DQ
                         </span>
                       ) : liveRank !== undefined ? (
-                        <span className="w-6 text-center text-[10px] font-mono font-bold tabular-nums text-slate-400">
+                        <span className="w-6 text-center text-xs font-mono font-medium tabular-nums text-[#BABABA]">
                           #{liveRank}
                         </span>
                       ) : null
                     )}
                     <span className="text-base shrink-0">{renderAvatarEmoji(player.avatarIcon)}</span>
-                    <span className={`font-bold truncate ${isPlayerDQ ? 'text-rose-300' : isMe ? 'text-emerald-300' : 'text-slate-200'}`}>
+                    <span className={`font-semibold truncate ${isPlayerDQ ? 'text-[#FF5B5C]' : isMe ? 'text-[#39C0FA]' : 'text-[#F0F3F4]'}`}>
                       {player.name} {isMe && '(You)'}
                     </span>
                     {player.isHost && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 shrink-0">
-                        HOST
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[#39C0FA]/15 text-[#39C0FA] border border-[#39C0FA]/30 shrink-0">
+                        Host
                       </span>
                     )}
                     {player.isBot && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">
-                        {tierLabel ? `AI · ${tierLabel}` : 'AI BOT'}
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[#22272E] text-[#BABABA] shrink-0">
+                        {tierLabel ? `AI · ${tierLabel}` : 'AI Bot'}
                       </span>
                     )}
                     {isDisconnected && (
-                      <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 shrink-0">
+                      <span className="text-xs font-mono px-1.5 py-0.5 rounded bg-[#FF8F3C]/15 text-[#FF8F3C] shrink-0">
                         Reconnecting
                       </span>
                     )}
                     {roomState === 'waiting' && isHost && player.isBot && (
                       <button
                         onClick={() => handleRemoveBot(player.id)}
-                        className="text-slate-500 hover:text-rose-400 transition-colors cursor-pointer shrink-0"
+                        className="text-[#808080] hover:text-rose-400 transition-colors cursor-pointer shrink-0"
                         title="Remove bot"
                         aria-label={`Remove ${player.name}`}
                       >
@@ -2287,27 +2287,27 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                   </div>
 
                   {/* Fixed-width right-aligned stat cells prevent horizontal jiggling */}
-                  <div className="flex items-center gap-3 font-mono text-[11px] tabular-nums shrink-0">
-                    <span className={`${isPlayerDQ ? 'text-rose-400/70 line-through' : 'text-emerald-400'} font-bold w-16 text-right`}>
+                  <div className="flex items-center gap-3 font-mono text-xs tabular-nums shrink-0">
+                    <span className={`${isPlayerDQ ? 'text-[#FF5B5C]/70 line-through' : 'text-[#39C0FA]'} font-semibold w-16 text-right`}>
                       {player.wpm} WPM
                     </span>
-                    <span className="text-slate-500 hidden sm:inline-block w-14 text-right">
+                    <span className="text-[#808080] hidden sm:inline-block w-14 text-right">
                       Raw {player.rawWpm ?? player.wpm}
                     </span>
-                    <span className={`${isPlayerDQ ? 'text-rose-400' : 'text-amber-400/90'} w-10 text-right`}>
+                    <span className={`${isPlayerDQ ? 'text-[#FF5B5C]' : 'text-[#F47025]'} w-10 text-right`}>
                       {player.accuracy}%
                     </span>
-                    <span className="text-slate-400 w-10 text-right">
+                    <span className="text-[#BABABA] w-10 text-right">
                       {player.progress}%
                     </span>
                     {isPlayerDQ ? (
-                      <span className="px-2 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
-                        <Ban className="w-3 h-3" />
+                      <span className="px-2 py-0.5 rounded bg-[#FF0003]/15 border border-[#FF0003]/45 text-[#FF5B5C] font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
+                        <Ban className="w-3 h-3 text-[#FF0003]" />
                         DQ
                       </span>
                     ) : (
                       player.status === 'finished' && (
-                        <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
+                        <span className="px-2 py-0.5 rounded bg-[#F8B81F]/20 border border-[#F8B81F]/40 text-[#F8B81F] font-bold flex items-center gap-1 min-w-[3.2rem] justify-center">
                           <Trophy className="w-3 h-3" />
                           {player.finishRank ? `#${player.finishRank}` : 'Done'}
                         </span>
@@ -2317,16 +2317,16 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                 </div>
 
                 {/* Asphalt Track Bar with Smooth Horizontal Racer Movement */}
-                <div className="w-full h-8 bg-slate-900 rounded-xl overflow-hidden relative border border-slate-800 flex items-center px-1">
-                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-b border-dashed border-slate-700/60 pointer-events-none" />
+                <div className="w-full h-8 bg-[#1C242F] rounded-xl overflow-hidden relative border border-[#282F3A] flex items-center px-1">
+                  <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 border-b border-dashed border-[#282F3A] pointer-events-none" />
 
                   <div
                     className={`h-full absolute left-0 top-0 transition-[width] duration-200 ease-linear rounded-l-xl ${
                       isPlayerDQ
-                        ? 'bg-gradient-to-r from-rose-500/20 to-rose-500/35'
+                        ? 'bg-[#FF0003]/30'
                         : isMe
-                        ? 'bg-gradient-to-r from-emerald-500/20 to-emerald-500/40'
-                        : 'bg-gradient-to-r from-slate-700/20 to-slate-700/40'
+                        ? 'bg-[var(--typing-progress)]/75 border-r-2 border-[#39C0FA]'
+                        : 'bg-gradient-to-r from-[#282F3A]/40 to-[#282F3A]/70'
                     }`}
                     style={{ width: `${player.progress}%` }}
                   />
@@ -2352,11 +2352,11 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
       {/* TYPING TEXT BOX & INPUT (Pre-rendered during countdown so zero layout jump or paragraph buffer occurs on GO!) */}
       {(roomState === 'countdown' || roomState === 'racing' || roomState === 'finished') && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-5 shadow-2xl relative">
+        <div className="bg-[#1C242F] border border-[#282F3A] rounded-3xl p-6 sm:p-8 space-y-5 relative">
           {/* Race Paragraph Box (fixed height h-44) */}
           <div
             ref={passageContainerRef}
-            className={`p-5 sm:p-6 bg-slate-950 border border-slate-800 rounded-2xl text-lg sm:text-xl font-mono leading-relaxed h-44 overflow-y-auto select-none shadow-inner transition-opacity duration-200 ${
+            className={`p-5 sm:p-6 bg-[var(--typing-bg)] border border-[#282F3A] rounded-2xl text-lg sm:text-xl font-mono leading-relaxed h-44 overflow-y-auto select-none transition-opacity duration-200 ${
               roomState === 'countdown' ? 'opacity-75' : 'opacity-100'
             }`}
           >
@@ -2393,30 +2393,30 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                 onChange={handleInputChange}
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
-                className="w-full bg-slate-950 border-2 border-emerald-500/50 disabled:border-slate-800 disabled:text-slate-500 rounded-2xl px-5 py-4 text-slate-100 font-mono text-lg focus:outline-none focus:border-emerald-400 transition-colors shadow-lg"
+                className="w-full bg-[#111822] border-2 border-[#39C0FA]/50 disabled:border-[#282F3A] disabled:text-[#808080] rounded-2xl px-5 py-4 text-[#F0F3F4] font-mono text-lg focus:outline-none focus:border-[#39C0FA] transition-colors"
               />
-              <div className="flex flex-wrap justify-between gap-2 text-xs font-mono tabular-nums text-slate-400 px-2">
+              <div className="flex flex-wrap justify-between gap-2 text-xs font-mono tabular-nums text-[#BABABA] px-2">
                 <span>
                   Net:{' '}
-                  <strong className="text-emerald-400 inline-block min-w-[6.5ch]">
+                  <strong className="text-[#39C0FA] inline-block min-w-[6.5ch]">
                     {myWpm} WPM
                   </strong>
                 </span>
                 <span>
                   Raw:{' '}
-                  <strong className="text-slate-200 inline-block min-w-[6.5ch]">
+                  <strong className="text-[#F0F3F4] inline-block min-w-[6.5ch]">
                     {myRawWpm} WPM
                   </strong>
                 </span>
                 <span>
                   Accuracy:{' '}
-                  <strong className="text-amber-400 inline-block min-w-[4.5ch]">
+                  <strong className="text-[#F47025] inline-block min-w-[4.5ch]">
                     {myAccuracy}%
                   </strong>
                 </span>
                 <span>
                   Progress:{' '}
-                  <strong className="text-slate-200 inline-block min-w-[4.5ch]">
+                  <strong className="text-[#F0F3F4] inline-block min-w-[4.5ch]">
                     {myProgress}%
                   </strong>
                 </span>
@@ -2432,19 +2432,19 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
           {/* Post-Race Podium / Disqualification Showcase */}
           {showPodium && amIDisqualified && (
-            <div className="p-6 sm:p-8 bg-rose-950/30 border-2 border-rose-500/50 rounded-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-rose-500/20 border border-rose-500/40 flex items-center justify-center text-rose-400 shadow-lg">
+            <div className="p-6 sm:p-8 bg-[#FF0003]/10 border-2 border-[#FF0003]/60 rounded-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#FF0003]/15 border border-[#FF0003]/45 flex items-center justify-center text-[#FF0003]">
                 <ShieldAlert className="w-8 h-8" />
               </div>
 
               <div className="space-y-2 max-w-xl mx-auto">
-                <span className="inline-block px-3 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 font-mono font-black text-[11px] uppercase tracking-wider">
-                  Disqualified · Zero Result Awarded
+                <span className="inline-block px-3 py-1 rounded-full bg-[#FF0003]/15 border border-[#FF0003]/45 text-[#FF5B5C] font-mono font-semibold text-xs">
+                  Disqualified
                 </span>
-                <h3 className="text-2xl font-black text-rose-200">
+                <h3 className="text-2xl font-semibold text-[#F0F3F4]">
                   Malpractice Used &amp; Reported to Admin
                 </h3>
-                <p className="text-xs text-rose-200/80 font-mono leading-relaxed">
+                <p className="text-xs text-[#BABABA] font-mono leading-relaxed">
                   {disqualificationReason ||
                     myPlayerRecord?.disqualificationReason ||
                     'Word skipping or invalid completion accuracy was detected. Test results and placement rankings are withheld.'}
@@ -2452,10 +2452,10 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               </div>
 
               <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs font-mono">
-                <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+                <div className="px-4 py-2 rounded-xl bg-[#111822] border border-[#FF0003]/40 text-[#FF5B5C]">
                   Placement: <strong>Disqualified (DQ)</strong>
                 </div>
-                <div className="px-4 py-2 rounded-xl bg-slate-950 border border-rose-500/30 text-rose-300">
+                <div className="px-4 py-2 rounded-xl bg-[#111822] border border-[#FF0003]/40 text-[#FF5B5C]">
                   Incident Log: <strong>Reported to Admin</strong>
                 </div>
               </div>
@@ -2463,24 +2463,24 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
           )}
 
           {showPodium && !amIDisqualified && (
-            <div className="p-6 bg-slate-950 border border-emerald-500/30 rounded-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-3xl shadow-lg">
-                🏆
+            <div className="p-6 bg-[#111822] border border-[#39C0FA]/30 rounded-2xl text-center space-y-4 animate-in zoom-in-95 duration-200">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#F8B81F]/20 border border-[#F8B81F]/40 flex items-center justify-center text-[#F8B81F]">
+                <Trophy className="w-8 h-8" />
               </div>
 
               <div>
-                <h3 className="text-2xl font-black text-slate-100">
+                <h3 className="text-2xl font-semibold text-[#F0F3F4]">
                   {!hasFinished
-                    ? '⏱️ Race Time Expired'
+                    ? 'Race Time Expired'
                     : myAuthoritativeRank === 1
-                    ? '🥇 1st Place Victory!'
+                    ? '1st Place Victory'
                     : myAuthoritativeRank === 2
-                    ? '🥈 2nd Place Podium!'
+                    ? '2nd Place Podium'
                     : myAuthoritativeRank === 3
-                    ? '🥉 3rd Place Finish!'
-                    : '🏁 Race Completed!'}
+                    ? '3rd Place Finish'
+                    : 'Race Completed'}
                 </h3>
-                <p className="text-xs text-slate-400 font-mono tabular-nums mt-1">
+                <p className="text-xs text-[#BABABA] font-mono tabular-nums mt-1">
                   {hasFinished ? (
                     <>
                       You completed the race in{' '}
@@ -2499,27 +2499,27 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-xl mx-auto pt-2">
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                  <span className="text-[10px] font-mono text-slate-400 block">Net Speed</span>
-                  <span className="text-xl font-black font-mono tabular-nums text-emerald-400">
+                <div className="p-3 rounded-xl bg-[#1C242F] border border-[#282F3A] text-center">
+                  <span className="text-xs font-medium text-[#BABABA] block">Net speed</span>
+                  <span className="text-xl font-semibold font-mono tabular-nums text-[#39C0FA]">
                     {frozenStats ? frozenStats.wpm : myWpm} WPM
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                  <span className="text-[10px] font-mono text-slate-400 block">Raw Speed</span>
-                  <span className="text-xl font-black font-mono tabular-nums text-slate-200">
+                <div className="p-3 rounded-xl bg-[#1C242F] border border-[#282F3A] text-center">
+                  <span className="text-xs font-medium text-[#BABABA] block">Raw speed</span>
+                  <span className="text-xl font-semibold font-mono tabular-nums text-[#F0F3F4]">
                     {frozenStats ? frozenStats.rawWpm : myRawWpm} WPM
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                  <span className="text-[10px] font-mono text-slate-400 block">Accuracy</span>
-                  <span className="text-xl font-black font-mono tabular-nums text-emerald-400">
+                <div className="p-3 rounded-xl bg-[#1C242F] border border-[#282F3A] text-center">
+                  <span className="text-xs font-medium text-[#BABABA] block">Accuracy</span>
+                  <span className="text-xl font-semibold font-mono tabular-nums text-[#F47025]">
                     {frozenStats ? frozenStats.accuracy : myAccuracy}%
                   </span>
                 </div>
-                <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 text-center">
-                  <span className="text-[10px] font-mono text-slate-400 block">Finish Rank</span>
-                  <span className="text-xl font-black font-mono tabular-nums text-amber-400">
+                <div className="p-3 rounded-xl bg-[#1C242F] border border-[#282F3A] text-center">
+                  <span className="text-xs font-medium text-[#BABABA] block">Finish rank</span>
+                  <span className="text-xl font-semibold font-mono tabular-nums text-[#F8B81F]">
                     {myAuthoritativeRank ? `#${myAuthoritativeRank}` : 'DNF'}
                   </span>
                 </div>

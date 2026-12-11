@@ -46,14 +46,12 @@ export function getStudentInitials(name?: string | null, rollNo?: string | null)
 }
 
 const AVATAR_GRADIENTS = [
-  'from-emerald-600 to-teal-800 text-emerald-100',
-  'from-blue-600 to-indigo-800 text-blue-100',
-  'from-violet-600 to-purple-800 text-violet-100',
-  'from-amber-600 to-orange-800 text-amber-100',
-  'from-rose-600 to-pink-800 text-rose-100',
-  'from-cyan-600 to-blue-800 text-cyan-100',
-  'from-fuchsia-600 to-pink-800 text-fuchsia-100',
-  'from-teal-600 to-emerald-800 text-teal-100'
+  'from-[#03519B] to-[#111822] text-[#F0F3F4]',
+  'from-[#F47025] to-[#111822] text-[#F0F3F4]',
+  'from-[#0464BC] to-[#1C242F] text-[#F0F3F4]',
+  'from-[#282F3A] to-[#111822] text-[#F0F3F4]',
+  'from-[#39C0FA] to-[#03519B] text-[#101214]',
+  'from-[#F8B81F] to-[#F47025] text-[#101214]'
 ];
 
 export function getAvatarGradient(identifier?: string | null): string {

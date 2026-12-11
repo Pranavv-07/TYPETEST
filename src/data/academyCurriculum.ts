@@ -2,15 +2,15 @@ import { AcademyCurriculum, AcademyLevel, KeyFingerGuide } from '../types';
 
 // Finger guide helper
 export const FINGER_PALETTE: Record<string, { name: string; color: string; hand: 'left' | 'right' | 'both' }> = {
-  'left-pinky': { name: 'Left Pinky', color: '#ec4899', hand: 'left' },
-  'left-ring': { name: 'Left Ring', color: '#a855f7', hand: 'left' },
-  'left-middle': { name: 'Left Middle', color: '#6366f1', hand: 'left' },
-  'left-index': { name: 'Left Index', color: '#3b82f6', hand: 'left' },
-  'thumbs': { name: 'Thumb (Space)', color: '#10b981', hand: 'both' },
-  'right-index': { name: 'Right Index', color: '#06b6d4', hand: 'right' },
-  'right-middle': { name: 'Right Middle', color: '#14b8a6', hand: 'right' },
-  'right-ring': { name: 'Right Ring', color: '#f59e0b', hand: 'right' },
-  'right-pinky': { name: 'Right Pinky', color: '#ef4444', hand: 'right' },
+  'left-pinky': { name: 'Left Pinky', color: '#F47025', hand: 'left' },
+  'left-ring': { name: 'Left Ring', color: '#F8B81F', hand: 'left' },
+  'left-middle': { name: 'Left Middle', color: '#BABABA', hand: 'left' },
+  'left-index': { name: 'Left Index', color: '#39C0FA', hand: 'left' },
+  'thumbs': { name: 'Thumb (Space)', color: '#3EB75E', hand: 'both' },
+  'right-index': { name: 'Right Index', color: '#39C0FA', hand: 'right' },
+  'right-middle': { name: 'Right Middle', color: '#F0F3F4', hand: 'right' },
+  'right-ring': { name: 'Right Ring', color: '#F8B81F', hand: 'right' },
+  'right-pinky': { name: 'Right Pinky', color: '#F47025', hand: 'right' },
 };
 
 // Standard University Track Curriculum

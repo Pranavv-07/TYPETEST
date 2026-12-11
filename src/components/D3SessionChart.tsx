@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as d3 from 'd3';
 import { SubmissionHistoryPoint } from '../types';
 import { Activity, AlertCircle, TrendingUp } from 'lucide-react';
+import { useApp } from '../context/AppContext';
 
 interface ChartPoint extends SubmissionHistoryPoint {
   index: number;
@@ -21,6 +22,8 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
   className = '',
   isLive = false
 }) => {
+  const { theme } = useApp();
+  const isLight = theme === 'light';
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [containerWidth, setContainerWidth] = useState<number>(600);
@@ -91,8 +94,8 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
       .attr('x2', '0')
       .attr('y2', '1');
 
-    wpmGradient.append('stop').attr('offset', '0%').attr('stop-color', '#b9f36b').attr('stop-opacity', 0.30);
-    wpmGradient.append('stop').attr('offset', '100%').attr('stop-color', '#b9f36b').attr('stop-opacity', 0.0);
+    wpmGradient.append('stop').attr('offset', '0%').attr('stop-color', '#39C0FA').attr('stop-opacity', 0.30);
+    wpmGradient.append('stop').attr('offset', '100%').attr('stop-color', '#39C0FA').attr('stop-opacity', 0.0);
 
     // Error Rate Area Gradient
     const errGradient = defs
@@ -103,8 +106,8 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
       .attr('x2', '0')
       .attr('y2', '1');
 
-    errGradient.append('stop').attr('offset', '0%').attr('stop-color', '#ff7a59').attr('stop-opacity', 0.25);
-    errGradient.append('stop').attr('offset', '100%').attr('stop-color', '#ff7a59').attr('stop-opacity', 0.0);
+    errGradient.append('stop').attr('offset', '0%').attr('stop-color', '#FF0003').attr('stop-opacity', 0.25);
+    errGradient.append('stop').attr('offset', '100%').attr('stop-color', '#FF0003').attr('stop-opacity', 0.0);
 
     const g = svg.append('g').attr('transform', `translate(${margin.left},${margin.top})`);
 
@@ -122,9 +125,9 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
             .tickFormat(() => '')
         )
         .selectAll('line')
-        .attr('stroke', '#353d42')
+        .attr('stroke', '#282F3A')
         .attr('stroke-dasharray', '3,3')
-        .attr('stroke-opacity', 0.4);
+        .attr('stroke-opacity', 0.6);
 
       g.select('.domain').remove();
 
@@ -133,7 +136,7 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
         .attr('x', innerWidth / 2)
         .attr('y', innerHeight / 2)
         .attr('text-anchor', 'middle')
-        .attr('fill', '#78838a')
+        .attr('fill', '#808080')
         .attr('font-size', '12px')
         .attr('font-family', 'monospace')
         .text(isLive ? 'Telemetry awaiting typing progression...' : 'Progression curves will plot as you type...');
@@ -150,6 +153,11 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
     const yErrScale = d3.scaleLinear().domain([0, Math.max(15, Math.ceil(maxErrVal * 1.25))]).range([innerHeight, 0]).nice();
 
     // Horizontal Grid Lines
+    const gridStroke = isLight ? '#E2E8F0' : '#282F3A';
+    const wpmColor = isLight ? '#03519B' : '#39C0FA';
+    const tickTextColor = isLight ? '#475569' : '#BABABA';
+    const dotStrokeColor = isLight ? '#FFFFFF' : '#1C242F';
+
     g.append('g')
       .attr('class', 'grid grid-horizontal')
       .call(
@@ -160,9 +168,9 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
           .tickFormat(() => '')
       )
       .selectAll('line')
-      .attr('stroke', '#353d42')
+      .attr('stroke', gridStroke)
       .attr('stroke-dasharray', '3,3')
-      .attr('stroke-opacity', 0.35);
+      .attr('stroke-opacity', 0.8);
 
     g.selectAll('.grid .domain').remove();
 
@@ -198,11 +206,11 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
       .attr('fill', 'url(#d3-wpm-gradient)')
       .attr('d', wpmAreaGenerator);
 
-    // Draw Raw WPM Line (dashed subtle gold)
+    // Draw Raw WPM Line
     g.append('path')
       .datum(processedData)
       .attr('fill', 'none')
-      .attr('stroke', '#d2f89b')
+      .attr('stroke', isLight ? '#64748B' : '#7AD6FC')
       .attr('stroke-width', 1.5)
       .attr('stroke-dasharray', '4,4')
       .attr('stroke-opacity', 0.5)
@@ -212,7 +220,7 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
     g.append('path')
       .datum(processedData)
       .attr('fill', 'none')
-      .attr('stroke', '#b9f36b')
+      .attr('stroke', wpmColor)
       .attr('stroke-width', 2.5)
       .attr('d', wpmLineGenerator);
 
@@ -220,7 +228,7 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
     g.append('path')
       .datum(processedData)
       .attr('fill', 'none')
-      .attr('stroke', '#ff7a59')
+      .attr('stroke', '#FF0003')
       .attr('stroke-width', 2)
       .attr('d', errLineGenerator);
 
@@ -233,8 +241,8 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
       .attr('cx', (d: ChartPoint) => xScale(d.second))
       .attr('cy', (d: ChartPoint) => yErrScale(d.errorRate))
       .attr('r', 3)
-      .attr('fill', '#ff7a59')
-      .attr('stroke', '#191d20')
+      .attr('fill', '#FF0003')
+      .attr('stroke', dotStrokeColor)
       .attr('stroke-width', 1.5);
 
     // X Axis (Seconds)
@@ -248,24 +256,24 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
       .attr('transform', `translate(0,${innerHeight})`)
       .call(xAxis);
 
-    xAxisGroup.selectAll('text').attr('fill', '#a0a8ae').attr('font-size', '10px').attr('font-family', 'monospace');
-    xAxisGroup.select('.domain').attr('stroke', '#353d42');
-    xAxisGroup.selectAll('line').attr('stroke', '#353d42');
+    xAxisGroup.selectAll('text').attr('fill', tickTextColor).attr('font-size', '10px').attr('font-family', 'monospace');
+    xAxisGroup.select('.domain').attr('stroke', gridStroke);
+    xAxisGroup.selectAll('line').attr('stroke', gridStroke);
 
-    // Y Axis Left (WPM - Lime)
+    // Y Axis Left (WPM)
     const yWpmAxis = d3.axisLeft(yWpmScale).ticks(4);
     const yWpmGroup = g.append('g').call(yWpmAxis);
-    yWpmGroup.selectAll('text').attr('fill', '#b9f36b').attr('font-size', '10px').attr('font-family', 'monospace');
+    yWpmGroup.selectAll('text').attr('fill', wpmColor).attr('font-size', '10px').attr('font-family', 'monospace');
     yWpmGroup.select('.domain').remove();
     yWpmGroup.selectAll('line').remove();
 
-    // Y Axis Right (Error Rate - Coral)
+    // Y Axis Right (Error Rate - Semantic Red)
     const yErrAxis = d3
       .axisRight(yErrScale)
       .ticks(4)
       .tickFormat(d => `${d}%`);
     const yErrGroup = g.append('g').attr('transform', `translate(${innerWidth},0)`).call(yErrAxis);
-    yErrGroup.selectAll('text').attr('fill', '#ff7a59').attr('font-size', '10px').attr('font-family', 'monospace');
+    yErrGroup.selectAll('text').attr('fill', '#FF3B3D').attr('font-size', '10px').attr('font-family', 'monospace');
     yErrGroup.select('.domain').remove();
     yErrGroup.selectAll('line').remove();
 
@@ -277,7 +285,7 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
       .attr('class', 'hover-line')
       .attr('y1', 0)
       .attr('y2', innerHeight)
-      .attr('stroke', '#a0a8ae')
+      .attr('stroke', '#BABABA')
       .attr('stroke-width', 1)
       .attr('stroke-dasharray', '2,2')
       .style('opacity', 0)
@@ -286,8 +294,8 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
     const hoverDotWpm = g
       .append('circle')
       .attr('r', 5)
-      .attr('fill', '#b9f36b')
-      .attr('stroke', '#191d20')
+      .attr('fill', '#39C0FA')
+      .attr('stroke', '#1C242F')
       .attr('stroke-width', 2)
       .style('opacity', 0)
       .style('pointer-events', 'none');
@@ -295,8 +303,8 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
     const hoverDotErr = g
       .append('circle')
       .attr('r', 5)
-      .attr('fill', '#ff7a59')
-      .attr('stroke', '#191d20')
+      .attr('fill', '#FF0003')
+      .attr('stroke', '#1C242F')
       .attr('stroke-width', 2)
       .style('opacity', 0)
       .style('pointer-events', 'none');
@@ -345,7 +353,7 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
 
     overlay.on('mousemove touchmove', handlePointerMove);
     overlay.on('mouseleave touchend', handlePointerLeave);
-  }, [processedData, containerWidth, height, isLive]);
+  }, [processedData, containerWidth, height, isLive, isLight]);
 
   // Current stats summary
   const lastPoint = processedData[processedData.length - 1];
@@ -357,33 +365,33 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
     <div
       id="d3-session-chart-card"
       ref={containerRef}
-      className={`bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 relative overflow-hidden select-none ${className}`}
+      className={`bg-[#1C242F] border border-[#282F3A] rounded-2xl p-4 sm:p-5 relative overflow-hidden select-none ${className}`}
     >
       {/* Chart Header & Live Legends */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-xs mb-3 border-b border-slate-800/80 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-xs mb-3 border-b border-[#282F3A] pb-3">
         <div className="flex items-center gap-2">
-          <div className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+          <div className="p-1.5 rounded-lg bg-[#39C0FA]/10 text-[#39C0FA] border border-[#39C0FA]/25">
             <TrendingUp size={15} />
           </div>
           <div>
-            <h4 className="font-bold text-slate-100 text-sm">Session Velocity & Error Telemetry</h4>
-            <p className="text-[11px] text-slate-400 font-mono">D3.js dynamic performance curves</p>
+            <h4 className="font-semibold text-[#F0F3F4] text-sm">Session Velocity & Error Telemetry</h4>
+            <p className="text-xs text-[#BABABA] font-mono">Dynamic performance curves</p>
           </div>
         </div>
 
         {/* Dynamic Series Legend */}
-        <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono">
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-            <span className="w-2.5 h-0.5 bg-emerald-400 rounded-full" />
-            <span className="font-semibold">Net WPM:</span>
-            <span className="font-bold text-slate-100">{currentWpm}</span>
-            <span className="text-[10px] text-slate-400">(Peak: {maxWpm})</span>
+        <div className="flex flex-wrap items-center gap-4 text-xs font-mono">
+          <div className="flex items-center gap-1.5 text-[#39C0FA]">
+            <span className="w-2.5 h-0.5 bg-[#39C0FA] rounded-full" />
+            <span className="font-medium">Net WPM:</span>
+            <span className="font-semibold text-[#F0F3F4]">{currentWpm}</span>
+            <span className="text-[#BABABA]">(Peak: {maxWpm})</span>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/10 border border-rose-500/20 text-rose-300">
-            <span className="w-2.5 h-0.5 bg-rose-400 rounded-full" />
-            <span className="font-semibold">Error Rate:</span>
-            <span className="font-bold text-slate-100">{currentErrRate}%</span>
+          <div className="flex items-center gap-1.5 text-rose-400">
+            <span className="w-2.5 h-0.5 bg-rose-500 rounded-full" />
+            <span className="font-medium">Error Rate:</span>
+            <span className="font-semibold text-[#F0F3F4]">{currentErrRate}%</span>
           </div>
         </div>
       </div>
@@ -400,41 +408,41 @@ export const D3SessionChart: React.FC<D3SessionChartProps> = ({
         {/* Hover Crosshair Tooltip */}
         {hoverData && (
           <div
-            className="absolute z-20 pointer-events-none transform -translate-x-1/2 -translate-y-full mb-3 px-3 py-2 rounded-xl bg-slate-900/95 border border-slate-700 text-[11px] font-mono text-slate-200 space-y-1"
+            className="absolute z-20 pointer-events-none transform -translate-x-1/2 -translate-y-full mb-3 px-3 py-2 rounded-xl bg-[#111822] border border-[#282F3A] text-xs font-mono text-[#F0F3F4] space-y-1"
             style={{
               left: `${Math.min(Math.max(hoverData.x, 70), containerWidth - 70)}px`,
               top: `${Math.max(20, Math.min(hoverData.yWpm, height - 60))}px`
             }}
           >
-            <div className="text-[10px] text-slate-400 font-bold border-b border-slate-800 pb-0.5 flex justify-between gap-4">
-              <span>TIME: {hoverData.second}s</span>
+            <div className="text-xs text-[#BABABA] font-semibold border-b border-[#282F3A] pb-0.5 flex justify-between gap-4">
+              <span>Time: {hoverData.second}s</span>
               {hoverData.accuracy !== undefined && (
-                <span className="text-amber-400">{hoverData.accuracy}% ACC</span>
+                <span className="text-[#F47025]">{hoverData.accuracy}% acc</span>
               )}
             </div>
-            <div className="flex items-center justify-between gap-4 text-emerald-300">
+            <div className="flex items-center justify-between gap-4 text-[#39C0FA]">
               <span>Speed:</span>
-              <span className="font-bold">{hoverData.wpm} WPM</span>
+              <span className="font-semibold">{hoverData.wpm} WPM</span>
             </div>
             {hoverData.rawWpm && (
-              <div className="flex items-center justify-between gap-4 text-emerald-300/80 text-[10px]">
+              <div className="flex items-center justify-between gap-4 text-[#7AD6FC] text-xs">
                 <span>Raw Speed:</span>
                 <span>{hoverData.rawWpm} WPM</span>
               </div>
             )}
             <div className="flex items-center justify-between gap-4 text-rose-400">
               <span>Error Rate:</span>
-              <span className="font-bold">{hoverData.errorRate}% ({hoverData.errors} err)</span>
+              <span className="font-semibold">{hoverData.errorRate}% ({hoverData.errors} err)</span>
             </div>
           </div>
         )}
       </div>
 
       {/* Micro-footer metadata */}
-      <div className="flex items-center justify-between text-[10px] font-mono text-slate-500 mt-2 px-1">
-        <span>LEFT AXIS: Speed (WPM)</span>
-        <span>HORIZONTAL AXIS: Elapsed Time (Seconds)</span>
-        <span>RIGHT AXIS: Error Rate (%)</span>
+      <div className="flex items-center justify-between text-xs font-mono text-[#808080] mt-2 px-1">
+        <span>Left axis: Speed (WPM)</span>
+        <span>Horizontal axis: Elapsed time (seconds)</span>
+        <span>Right axis: Error rate (%)</span>
       </div>
     </div>
   );
