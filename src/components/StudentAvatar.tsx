@@ -75,7 +75,12 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
   const borderClass = border ? `border ${borderColor}` : '';
 
   return (
-    <div className={`relative inline-flex shrink-0 ${sizeClass} ${className}`}>
+    <div
+      draggable={false}
+      onDragStart={(e) => e.preventDefault()}
+      onContextMenu={(e) => e.preventDefault()}
+      className={`relative inline-flex shrink-0 select-none ${sizeClass} ${className}`}
+    >
       {currentSrc && !hasError ? (
         <>
           {/* Fallback visible while loading */}
@@ -91,11 +96,19 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
             alt={name ? `${name}'s photo` : (rollNo || 'Student')}
             loading="lazy"
             referrerPolicy="no-referrer"
+            draggable={false}
+            onDragStart={(e) => e.preventDefault()}
             onLoad={() => setIsLoaded(true)}
             onError={handleImageError}
-            className={`w-full h-full object-cover object-top ${rounded} ${borderClass} transition-opacity duration-200 ${
+            className={`w-full h-full object-cover object-top ${rounded} ${borderClass} pointer-events-none select-none transition-opacity duration-200 ${
               isLoaded ? 'opacity-100' : 'opacity-0'
             }`}
+          />
+          <span
+            aria-hidden="true"
+            draggable={false}
+            onDragStart={(e) => e.preventDefault()}
+            className={`absolute inset-0 z-10 ${rounded} select-none`}
           />
         </>
       ) : (
@@ -109,7 +122,7 @@ export const StudentAvatar: React.FC<StudentAvatarProps> = ({
       )}
 
       {showBadge && (
-        <div className="absolute -bottom-0.5 -right-0.5">
+        <div className="absolute -bottom-0.5 -right-0.5 z-20">
           {badgeContent || (
             <span className="w-2.5 h-2.5 rounded-full bg-[#3EB75E] ring-2 ring-[#1C242F] block" />
           )}

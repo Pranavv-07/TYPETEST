@@ -63,6 +63,13 @@
 html, body { background-color: #101214; color: #F0F3F4; transition: background-color 0.2s ease, color 0.2s ease; }
 input[type="date"] { color-scheme: dark; }
 [data-theme="light"] input[type="date"] { color-scheme: light; }
+img {
+  -webkit-user-drag: none;
+  user-drag: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
 ::selection { background: #03519B; color: #F0F3F4; }
 
 /* Typing interface (Dark mode default) */

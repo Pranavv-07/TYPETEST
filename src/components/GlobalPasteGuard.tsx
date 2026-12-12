@@ -200,6 +200,38 @@ export const GlobalPasteGuard: React.FC = () => {
       );
     };
 
+    const handleDragStart = (e: DragEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target instanceof HTMLImageElement ||
+        target?.tagName === 'IMG' ||
+        Boolean(target?.closest('img'))
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        triggerError(
+          'Image Action Blocked',
+          'Error: Dragging or opening photos in another tab is disabled for data privacy.'
+        );
+      }
+    };
+
+    const handleAuxClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target instanceof HTMLImageElement ||
+        target?.tagName === 'IMG' ||
+        Boolean(target?.closest('img'))
+      ) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        triggerError(
+          'Image Action Blocked',
+          'Error: Opening photos in another tab is disabled for data privacy.'
+        );
+      }
+    };
+
     const handleDrop = (e: DragEvent) => {
       // Allow intentional file uploads (e.g. Excel student roster import), block text/HTML drops
       const hasFiles = Boolean(e.dataTransfer?.files && e.dataTransfer.files.length > 0);
@@ -219,6 +251,8 @@ export const GlobalPasteGuard: React.FC = () => {
     window.addEventListener('beforeinput', handleBeforeInput as EventListener, { capture: true });
     window.addEventListener('input', handleInput, { capture: true });
     window.addEventListener('contextmenu', handleContextMenu, { capture: true });
+    window.addEventListener('dragstart', handleDragStart, { capture: true });
+    window.addEventListener('auxclick', handleAuxClick, { capture: true });
     window.addEventListener('drop', handleDrop, { capture: true });
 
     return () => {
@@ -229,6 +263,8 @@ export const GlobalPasteGuard: React.FC = () => {
       window.removeEventListener('beforeinput', handleBeforeInput as EventListener, { capture: true });
       window.removeEventListener('input', handleInput, { capture: true });
       window.removeEventListener('contextmenu', handleContextMenu, { capture: true });
+      window.removeEventListener('dragstart', handleDragStart, { capture: true });
+      window.removeEventListener('auxclick', handleAuxClick, { capture: true });
       window.removeEventListener('drop', handleDrop, { capture: true });
       if (hideTimerRef.current) {
         clearTimeout(hideTimerRef.current);
