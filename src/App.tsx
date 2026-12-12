@@ -22,6 +22,7 @@ import { GraduationCap, ShieldAlert } from 'lucide-react';
 import { trackPageView } from './services/analyticsService';
 import { TypeTestLoader } from './components/TypeTestLoader';
 import { ThemeToggle } from './components/ThemeToggle';
+import { GlobalPasteGuard } from './components/GlobalPasteGuard';
 
 const MainLayout: React.FC = () => {
   const { currentUser, tests, moduleControls, toggleModule, isModuleDisabled, isLoading, theme } = useApp();
@@ -475,6 +476,7 @@ const MainLayout: React.FC = () => {
 export default function App() {
   return (
     <AppProvider>
+      <GlobalPasteGuard />
       <MainLayout />
     </AppProvider>
   );
