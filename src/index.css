@@ -61,6 +61,8 @@
 }
 
 html, body { background-color: #101214; color: #F0F3F4; transition: background-color 0.2s ease, color 0.2s ease; }
+input[type="date"] { color-scheme: dark; }
+[data-theme="light"] input[type="date"] { color-scheme: light; }
 ::selection { background: #03519B; color: #F0F3F4; }
 
 /* Typing interface (Dark mode default) */
@@ -191,6 +193,10 @@ html[data-theme="light"] {
 
 [data-theme="light"] .text-\[\#F8B81F\] {
   color: #D97706;
+}
+
+[data-theme="light"] .text-\[\#818CF8\] {
+  color: #4F46E5;
 }
 
 [data-theme="light"] .text-\[\#FF5B5C\],
