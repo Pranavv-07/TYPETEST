@@ -463,7 +463,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
             </span>
             <span className="min-w-0 pr-2">
               <span className="block text-xs font-semibold whitespace-nowrap">
-                Overall Readiness
+                Overall Website
               </span>
               <span className="block text-[11px] text-[#808080] whitespace-nowrap mt-0.5">
                 All Batches · Practice · Assessments
