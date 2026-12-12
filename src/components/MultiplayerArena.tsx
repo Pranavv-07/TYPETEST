@@ -26,6 +26,12 @@ import { trackEvent } from '../services/analyticsService';
 import { TypeTestLoader } from './TypeTestLoader';
 import { getRecentPassages, recordRecentPassage } from '../utils/recentPassages';
 import {
+  AUTOMATION_BLOCKED_EVENT,
+  AutomationBlockedDetail,
+  emitAutomationBlocked,
+  isTouchDeviceViewport,
+} from '../utils/antiAutomation';
+import {
   PlayerState,
   RoomPhase,
   RoomSnapshot,
@@ -1571,6 +1577,164 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
     ]
   );
 
+  const disqualifyForAutomation = useCallback(
+    (reason: string) => {
+      if (roomStateRef.current !== 'racing' || hasFinishedRef.current) return;
+      clearProgressThrottle();
+
+      const elapsedMs = raceStartAtRef.current
+        ? Math.max(1000, Math.round(getServerNow() - raceStartAtRef.current))
+        : 1000;
+
+      const finalMetrics = computeTypingMetrics({
+        passage: raceTextRef.current,
+        typedWords: typedWordsRef.current,
+        currentInput: inputValRef.current,
+        totalKeystrokes: totalKeystrokesRef.current,
+        errorKeystrokes: errorKeystrokesRef.current,
+        elapsedMs,
+        isFinished: true,
+      });
+
+      hasFinishedRef.current = true;
+      setHasFinished(true);
+      setInputVal('');
+      inputValRef.current = '';
+      setIsDisqualified(true);
+      setDisqualificationReason(reason);
+      setFrozenStats(null);
+      setMyWpm(0);
+      setMyRawWpm(finalMetrics.rawWpm);
+      setMyAccuracy(finalMetrics.accuracy);
+      setMyProgress(finalMetrics.progress);
+
+      seqRef.current += 1;
+
+      const userRoll =
+        (currentUser as any)?.rollNo ||
+        (currentUser?.role ? currentUser.role.toUpperCase() : 'GUEST');
+      logViolation(
+        raceIdRef.current || `mp-${Date.now()}`,
+        activeUserRef.current.id,
+        'malpractice_disqualified',
+        {
+          studentName: activeUserRef.current.name,
+          rollNo: userRoll,
+          testTitle: `Multiplayer Speed Arena (Room ${roomCodeRef.current || 'LOCAL'})`,
+          roomCode: roomCodeRef.current,
+          reason,
+          wpm: 0,
+          rawWpm: finalMetrics.rawWpm,
+          accuracy: finalMetrics.accuracy,
+          progress: finalMetrics.progress,
+        }
+      ).catch(() => {});
+
+      if (transportModeRef.current === 'realtime') {
+        const disqualifiedMe: PlayerState = {
+          id: activeUserRef.current.id,
+          name: activeUserRef.current.name,
+          avatarIcon: activeUserRef.current.avatarIcon,
+          progress: finalMetrics.progress,
+          wpm: 0,
+          rawWpm: finalMetrics.rawWpm,
+          accuracy: finalMetrics.accuracy,
+          correctChars: finalMetrics.correctChars,
+          incorrectChars: finalMetrics.incorrectChars,
+          totalTypedChars: finalMetrics.totalTypedChars,
+          status: 'disqualified',
+          disqualified: true,
+          disqualificationReason: reason,
+          isHost: hostId === activeUserRef.current.id,
+          connected: true,
+          lastSeq: seqRef.current,
+        };
+        const room = fallbackRoomRef.current;
+        if (room && room.snapshot.hostId === activeUserRef.current.id) {
+          room.snapshot.players = applyAuthoritativeRanks(
+            room.snapshot.players.map((p) => (p.id === disqualifiedMe.id ? disqualifiedMe : p))
+          );
+          setPlayers(sortRacersDeterministically(room.snapshot.players));
+          broadcastRealtime('players_update', {
+            roomCode: room.snapshot.roomCode,
+            raceId: room.snapshot.raceId,
+            players: room.snapshot.players,
+          });
+          if (
+            room.snapshot.players.every(
+              (p) => p.status === 'finished' || isPlayerDisqualified(p)
+            )
+          ) {
+            clearFallbackRoomTimers();
+            room.snapshot.state = 'finished';
+            broadcastFallbackSnapshot(room);
+          }
+        } else {
+          setPlayers((prev) =>
+            applyAuthoritativeRanks(prev.map((p) => (p.id === disqualifiedMe.id ? disqualifiedMe : p)))
+          );
+          broadcastRealtime('player_state', {
+            raceId: raceIdRef.current,
+            player: disqualifiedMe,
+          });
+        }
+      } else {
+        sendWs({
+          type: 'player_finish',
+          roomCode: roomCodeRef.current,
+          raceId: raceIdRef.current,
+          seq: seqRef.current,
+          wpm: 0,
+          rawWpm: finalMetrics.rawWpm,
+          accuracy: 0,
+          correctChars: 0,
+          incorrectChars: Math.max(1, finalMetrics.totalTypedChars),
+          totalTypedChars: Math.max(1, finalMetrics.totalTypedChars),
+          finishTimeMs: elapsedMs,
+        });
+      }
+
+      trackEvent(
+        'multiplayer_race_disqualified',
+        {
+          final_wpm: 0,
+          raw_wpm: finalMetrics.rawWpm,
+          accuracy: finalMetrics.accuracy,
+          finish_time_ms: elapsedMs,
+          total_players: players.length,
+          disqualified: true,
+        },
+        'multiplayer'
+      );
+    },
+    [
+      broadcastFallbackSnapshot,
+      broadcastRealtime,
+      clearFallbackRoomTimers,
+      clearProgressThrottle,
+      currentUser,
+      getServerNow,
+      hostId,
+      logViolation,
+      players.length,
+      sendWs,
+    ]
+  );
+
+  useEffect(() => {
+    const handleAutomationBlocked = (ev: Event) => {
+      const custom = ev as CustomEvent<AutomationBlockedDetail>;
+      const reason =
+        custom.detail?.reason ||
+        'Automated typing extension or synthetic key injection detected.';
+      if (roomStateRef.current === 'racing' && !hasFinishedRef.current) {
+        disqualifyForAutomation(reason);
+      }
+    };
+    window.addEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationBlocked);
+    return () => window.removeEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationBlocked);
+  }, [disqualifyForAutomation]);
+
   // Room actions
   const handleCreateRoom = () => {
     setErrorMessage(null);
@@ -1785,6 +1949,12 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
   );
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!e.nativeEvent.isTrusted) {
+      e.preventDefault();
+      emitAutomationBlocked('Error: Untrusted synthetic keystrokes from a browser extension or script are disabled.');
+      return;
+    }
+
     if (roomState !== 'racing' || hasFinished) return;
 
     if (soundEnabled && (e.key === 'Backspace' || e.key.length === 1)) {
@@ -1813,15 +1983,31 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (roomState !== 'racing' || hasFinished) return;
+    const nativeInput = e.nativeEvent as InputEvent;
+    const isComposing = Boolean(nativeInput?.isComposing);
     const rawVal = e.target.value;
 
+    if (!e.nativeEvent.isTrusted) {
+      emitAutomationBlocked('Error: Untrusted synthetic text input from an extension was blocked.');
+      return;
+    }
+
     if (rawVal.endsWith(' ') && !rawVal.startsWith(' ')) {
-      submitCurrentWord(rawVal.slice(0, -1));
+      const wordBody = rawVal.slice(0, -1);
+      if (!isComposing && !isTouchDeviceViewport() && wordBody.length - inputValRef.current.length > 1) {
+        emitAutomationBlocked('Error: Automated multi-character text injection from an extension was blocked.');
+        return;
+      }
+      submitCurrentWord(wordBody);
       return;
     }
 
     const sanitizedVal = rawVal.replace(/\s/g, '');
     const prevVal = inputValRef.current;
+    if (!isComposing && !isTouchDeviceViewport() && sanitizedVal.length - prevVal.length > 1) {
+      emitAutomationBlocked('Error: Automated multi-character text injection from an extension was blocked.');
+      return;
+    }
     const targetWord = wordsRef.current[currentWordIndex] ?? '';
 
     if (sanitizedVal.length > targetWord.length + 15) {
@@ -2384,6 +2570,11 @@ export const MultiplayerArena: React.FC<{ onExit: () => void }> = ({ onExit }) =
                 autoCorrect="off"
                 autoCapitalize="off"
                 spellCheck={false}
+                data-typing-arena="true"
+                data-gramm="false"
+                data-gramm_editor="false"
+                data-enable-grammarly="false"
+                data-lt-active="false"
                 placeholder={
                   roomState === 'countdown'
                     ? `Race starting in ${countdown > 0 ? countdown : 'GO!'} — get ready on home row...`

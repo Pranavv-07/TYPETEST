@@ -2,6 +2,14 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { ShieldAlert, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { soundController } from '../utils/audio';
+import {
+  AUTOMATION_BLOCKED_EVENT,
+  AutomationBlockedDetail,
+  KeystrokeAutomationDetector,
+  emitAutomationBlocked,
+  isTouchDeviceViewport,
+  isTypingArenaElement,
+} from '../utils/antiAutomation';
 
 interface GuardError {
   id: number;
@@ -15,11 +23,12 @@ export const GlobalPasteGuard: React.FC = () => {
   const [errorAlert, setErrorAlert] = useState<GuardError | null>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTriggeredRef = useRef<number>(0);
+  const detectorRef = useRef<KeystrokeAutomationDetector>(new KeystrokeAutomationDetector());
 
   const triggerError = useCallback(
     (title: string, message: string) => {
       const now = Date.now();
-      // Avoid duplicate rapid fires when keydown + paste occur together
+      // Avoid duplicate rapid fires when keydown + beforeinput/paste occur together
       if (now - lastTriggeredRef.current < 150) return;
       lastTriggeredRef.current = now;
 
@@ -38,13 +47,36 @@ export const GlobalPasteGuard: React.FC = () => {
       }
       hideTimerRef.current = setTimeout(() => {
         setErrorAlert(null);
-      }, 4200);
+      }, 4500);
     },
     [soundEnabled]
   );
 
   useEffect(() => {
+    const detector = detectorRef.current;
+
+    const handleAutomationEvent = (ev: Event) => {
+      const custom = ev as CustomEvent<AutomationBlockedDetail>;
+      if (custom.detail?.reason) {
+        triggerError(
+          custom.detail.title || 'Automated Typing Extension Blocked',
+          custom.detail.reason
+        );
+      }
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Block untrusted synthetic keyboard events from browser extensions / scripts
+      if (!e.isTrusted) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const reason =
+          'Error: Untrusted synthetic keystrokes from a browser extension or script are disabled.';
+        triggerError('Extension Auto-Typing Blocked', reason);
+        emitAutomationBlocked(reason, 'Extension Auto-Typing Blocked');
+        return;
+      }
+
       const keyLower = (e.key || '').toLowerCase();
       const isCmdOrCtrlPaste = (e.metaKey || e.ctrlKey) && (keyLower === 'v' || e.code === 'KeyV');
       const isShiftInsert = e.shiftKey && e.key === 'Insert';
@@ -55,6 +87,36 @@ export const GlobalPasteGuard: React.FC = () => {
           'Paste Action Blocked',
           'Error: Pasting (Ctrl+V / Cmd+V) is strictly disabled across this website.'
         );
+        return;
+      }
+
+      // Run behavioral bot/extension detection on typing inputs
+      if (isTypingArenaElement(e.target) || isTypingArenaElement(document.activeElement)) {
+        const violationReason = detector.recordKeyDown(e);
+        if (violationReason) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          triggerError('Automated Typing Extension Blocked', violationReason);
+          emitAutomationBlocked(violationReason, 'Automated Typing Extension Blocked');
+        }
+      }
+    };
+
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (!e.isTrusted) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+
+      if (isTypingArenaElement(e.target) || isTypingArenaElement(document.activeElement)) {
+        const violationReason = detector.recordKeyUp(e);
+        if (violationReason) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          triggerError('Automated Typing Extension Blocked', violationReason);
+          emitAutomationBlocked(violationReason, 'Automated Typing Extension Blocked');
+        }
       }
     };
 
@@ -67,6 +129,16 @@ export const GlobalPasteGuard: React.FC = () => {
     };
 
     const handleBeforeInput = (e: InputEvent) => {
+      if (!e.isTrusted) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const reason =
+          'Error: Synthetic text injection from an extension or script is disabled.';
+        triggerError('Extension Auto-Typing Blocked', reason);
+        emitAutomationBlocked(reason, 'Extension Auto-Typing Blocked');
+        return;
+      }
+
       if (
         e.inputType === 'insertFromPaste' ||
         e.inputType === 'insertFromPasteAsQuotation' ||
@@ -77,6 +149,46 @@ export const GlobalPasteGuard: React.FC = () => {
           'Paste Action Blocked',
           'Error: Pasting content is strictly disabled across this website.'
         );
+        return;
+      }
+
+      // Guard typing arena inputs against direct extension text injection / multi-char bursts
+      if (isTypingArenaElement(e.target) && !e.isComposing) {
+        const isTextInsert =
+          e.inputType === 'insertText' || e.inputType === 'insertReplacementText';
+        if (isTextInsert) {
+          const injectedLen = typeof e.data === 'string' ? e.data.length : 0;
+          if (injectedLen > 1) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const reason =
+              'Error: Multi-character auto-fill or extension text injection is disabled.';
+            triggerError('Automated Typing Extension Blocked', reason);
+            emitAutomationBlocked(reason, 'Automated Typing Extension Blocked');
+            return;
+          }
+
+          if (!isTouchDeviceViewport() && !detector.hasRecentTrustedKeyDown(350)) {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            const reason =
+              'Error: Automated text insertion without physical keystrokes is disabled.';
+            triggerError('Automated Typing Extension Blocked', reason);
+            emitAutomationBlocked(reason, 'Automated Typing Extension Blocked');
+            return;
+          }
+        }
+      }
+    };
+
+    const handleInput = (e: Event) => {
+      if (!e.isTrusted) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const reason =
+          'Error: Direct input manipulation by a browser extension or script was blocked.';
+        triggerError('Extension Auto-Typing Blocked', reason);
+        emitAutomationBlocked(reason, 'Extension Auto-Typing Blocked');
       }
     };
 
@@ -100,16 +212,22 @@ export const GlobalPasteGuard: React.FC = () => {
       }
     };
 
+    window.addEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationEvent);
     window.addEventListener('keydown', handleKeyDown, { capture: true });
+    window.addEventListener('keyup', handleKeyUp, { capture: true });
     window.addEventListener('paste', handlePaste, { capture: true });
     window.addEventListener('beforeinput', handleBeforeInput as EventListener, { capture: true });
+    window.addEventListener('input', handleInput, { capture: true });
     window.addEventListener('contextmenu', handleContextMenu, { capture: true });
     window.addEventListener('drop', handleDrop, { capture: true });
 
     return () => {
+      window.removeEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationEvent);
       window.removeEventListener('keydown', handleKeyDown, { capture: true });
+      window.removeEventListener('keyup', handleKeyUp, { capture: true });
       window.removeEventListener('paste', handlePaste, { capture: true });
       window.removeEventListener('beforeinput', handleBeforeInput as EventListener, { capture: true });
+      window.removeEventListener('input', handleInput, { capture: true });
       window.removeEventListener('contextmenu', handleContextMenu, { capture: true });
       window.removeEventListener('drop', handleDrop, { capture: true });
       if (hideTimerRef.current) {

@@ -20,6 +20,11 @@ import {
 } from '../../services/academyService';
 import { trackEvent } from '../../services/analyticsService';
 import { soundController } from '../../utils/audio';
+import {
+  AUTOMATION_BLOCKED_EVENT,
+  emitAutomationBlocked,
+  isTouchDeviceViewport
+} from '../../utils/antiAutomation';
 import confetti from 'canvas-confetti';
 import {
   ArrowLeft,
@@ -236,10 +241,38 @@ export const LessonView: React.FC<LessonViewProps> = ({
     }
   }, [activeTab, activeDrillIndex]);
 
+  // Reset active drill/assessment progress if an auto-typer extension is blocked
+  useEffect(() => {
+    const handleAutomationBlocked = () => {
+      if (activeTab !== 'learn' && !showResultsModal) {
+        setInputText('');
+        setStartTime(null);
+        setCurrentKeystrokeErrors([]);
+        if (inputRef.current) inputRef.current.value = '';
+      }
+    };
+    window.addEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationBlocked);
+    return () => window.removeEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationBlocked);
+  }, [activeTab, showResultsModal]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!e.nativeEvent.isTrusted) {
+      e.preventDefault();
+      emitAutomationBlocked('Error: Untrusted synthetic keystrokes from a browser extension or script are disabled.');
+    }
+  };
+
   // Handle keystroke typing
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const nativeInput = e.nativeEvent as InputEvent;
+    const isComposing = Boolean(nativeInput?.isComposing);
     const val = e.target.value;
     const target = activeTargetText;
+
+    if (!e.nativeEvent.isTrusted || (!isComposing && !isTouchDeviceViewport() && val.length - inputText.length > 1)) {
+      emitAutomationBlocked('Error: Automated multi-character or synthetic text injection from an extension was blocked.');
+      return;
+    }
 
     if (!startTime && val.length > 0) {
       setStartTime(Date.now());
@@ -803,7 +836,17 @@ export const LessonView: React.FC<LessonViewProps> = ({
               type="text"
               value={inputText}
               onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
               autoFocus
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-typing-arena="true"
+              data-gramm="false"
+              data-gramm_editor="false"
+              data-enable-grammarly="false"
+              data-lt-active="false"
               className="absolute inset-0 opacity-0 cursor-default"
               aria-label="Typing drill input"
             />
@@ -930,7 +973,17 @@ export const LessonView: React.FC<LessonViewProps> = ({
                   type="text"
                   value={inputText}
                   onChange={handleInputChange}
+                  onKeyDown={handleKeyDown}
                   autoFocus
+                  autoComplete="off"
+                  autoCorrect="off"
+                  autoCapitalize="off"
+                  spellCheck={false}
+                  data-typing-arena="true"
+                  data-gramm="false"
+                  data-gramm_editor="false"
+                  data-enable-grammarly="false"
+                  data-lt-active="false"
                   className="absolute inset-0 opacity-0 cursor-default"
                   aria-label="Final assessment typing input"
                 />

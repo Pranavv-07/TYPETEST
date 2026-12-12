@@ -21,6 +21,12 @@ import {
 } from '../utils/typingCalculations';
 import { detectTypingMalpractice } from '../utils/multiplayerMetrics';
 import {
+  AUTOMATION_BLOCKED_EVENT,
+  AutomationBlockedDetail,
+  emitAutomationBlocked,
+  isTouchDeviceViewport
+} from '../utils/antiAutomation';
+import {
   RotateCcw,
   Clock,
   Type,
@@ -528,6 +534,110 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
     recordSubmission
   ]);
 
+  // Immediately disqualify active test if an auto-typer extension or synthetic macro is detected
+  const disqualifyForAutomation = useCallback(async (reason: string) => {
+    if (!testStarted || testFinished || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+    setTestFinished(true);
+    setDisqualificationReason(reason);
+
+    const finishTimestamp = Date.now();
+    const finalMetrics = evaluateTypingSession({
+      typedWords,
+      targetWords: words,
+      currentWordIndex,
+      currentInput: inputVal,
+      startTime: startTimeRef.current,
+      endTime: finishTimestamp,
+      history: speedHistory
+    });
+    setMetrics(finalMetrics);
+
+    const submissionPayload = {
+      testId: initialTest ? initialTest.id : `practice-${activeMode}-${Date.now()}`,
+      testTitle: initialTest ? initialTest.title : `TYPETEST Free Practice (${activeMode.toUpperCase()})`,
+      studentId: currentUser?.id || 'guest',
+      studentName: currentUser?.name || 'Guest Typist',
+      rollNo: currentUser?.rollNo || (currentUser?.role ? currentUser.role.toUpperCase() : 'GUEST'),
+      grossWpm: finalMetrics.grossWpm,
+      netWpm: 0,
+      accuracy: finalMetrics.accuracy,
+      errorCount: finalMetrics.errors,
+      characterCount: finalMetrics.totalTypedChars,
+      timeSpentSeconds: Math.max(1, Math.round(finalMetrics.elapsedSeconds)),
+      proctorBlurFlags: proctorBlurFlags + 1,
+      history: speedHistory,
+      passed: false,
+      status: 'disqualified' as const,
+      disqualificationReason: reason
+    };
+
+    await logViolation(
+      attemptIdRef.current || submissionPayload.testId,
+      submissionPayload.studentId,
+      'malpractice_disqualified',
+      {
+        studentName: submissionPayload.studentName,
+        rollNo: submissionPayload.rollNo,
+        testTitle: submissionPayload.testTitle,
+        reason,
+        wpm: finalMetrics.netWpm,
+        rawWpm: finalMetrics.grossWpm,
+        accuracy: finalMetrics.accuracy
+      }
+    );
+
+    trackEvent('test_disqualified', {
+      test_title: submissionPayload.testTitle,
+      category: activeMode,
+      net_wpm: 0,
+      gross_wpm: finalMetrics.grossWpm,
+      accuracy: finalMetrics.accuracy,
+      errors: finalMetrics.errors,
+      passed: false,
+      is_proctored: Boolean(initialTest),
+      disqualified: true
+    }, 'assessment');
+
+    if (attemptIdRef.current) {
+      await submitAttempt(attemptIdRef.current, submissionPayload);
+    } else {
+      await recordSubmission(submissionPayload);
+    }
+  }, [
+    testStarted,
+    testFinished,
+    typedWords,
+    words,
+    currentWordIndex,
+    inputVal,
+    speedHistory,
+    initialTest,
+    activeMode,
+    currentUser,
+    proctorBlurFlags,
+    logViolation,
+    submitAttempt,
+    recordSubmission
+  ]);
+
+  useEffect(() => {
+    const handleAutomationBlocked = (ev: Event) => {
+      const custom = ev as CustomEvent<AutomationBlockedDetail>;
+      const reason =
+        custom.detail?.reason ||
+        'Automated typing extension or synthetic input detected and blocked.';
+      if (testStarted && !testFinished) {
+        disqualifyForAutomation(reason);
+      } else if (!testStarted) {
+        setInputVal('');
+        if (inputRef.current) inputRef.current.value = '';
+      }
+    };
+    window.addEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationBlocked);
+    return () => window.removeEventListener(AUTOMATION_BLOCKED_EVENT, handleAutomationBlocked);
+  }, [testStarted, testFinished, disqualifyForAutomation]);
+
   // Timestamp-based live timer loop
   useEffect(() => {
     if (!testStarted || testFinished || isPaused) return;
@@ -657,6 +767,12 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
   // Keystroke Handler
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!e.nativeEvent.isTrusted) {
+      e.preventDefault();
+      emitAutomationBlocked('Error: Untrusted synthetic keystrokes from a browser extension or script are disabled.');
+      return;
+    }
+
     syncCapsLockState(e);
 
     if (e.key === 'Escape') {
@@ -772,7 +888,15 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (testFinished) return;
+    const nativeInput = e.nativeEvent as InputEvent;
+    const isComposing = Boolean(nativeInput?.isComposing);
     const val = e.target.value;
+
+    if (!e.nativeEvent.isTrusted || (!isComposing && !isTouchDeviceViewport() && val.length - inputVal.length > 1)) {
+      emitAutomationBlocked('Error: Automated multi-character or synthetic text injection from an extension was blocked.');
+      return;
+    }
+
     setInputVal(val);
 
     // If on the final word and the user has typed the target word completely
@@ -1132,6 +1256,15 @@ export const TypingArena: React.FC<TypingArenaProps> = ({
               onKeyUp={syncCapsLockState}
               onPaste={handlePaste}
               autoFocus
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              data-typing-arena="true"
+              data-gramm="false"
+              data-gramm_editor="false"
+              data-enable-grammarly="false"
+              data-lt-active="false"
               className="absolute inset-0 opacity-0 cursor-default"
               aria-label="Typing input area"
             />
