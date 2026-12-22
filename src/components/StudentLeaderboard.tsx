@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp } from '../context/AppContext';
 import {
   Trophy,
@@ -12,7 +13,8 @@ import {
   ArrowUpDown,
   ChevronLeft,
   ChevronRight,
-  Monitor
+  Monitor,
+  X
 } from 'lucide-react';
 import { TypeTestLoader } from './TypeTestLoader';
 import { StudentAvatar } from './StudentAvatar';
@@ -23,6 +25,21 @@ export interface StudentLeaderboardProps {
 
 type SortField = 'rank' | 'rollNo' | 'name' | 'speedPts' | 'accuracyPts' | 'testsPts' | 'totalPts';
 type RangePreset = 'week' | 'all' | 'custom';
+type MetricKey = 'speed' | 'accuracy' | 'tests' | 'total';
+
+interface ActivePopoverState {
+  student: RankedStudentEntry;
+  metric: MetricKey;
+  anchorRect: {
+    top: number;
+    left: number;
+    bottom: number;
+    width: number;
+    height: number;
+  };
+  pinned: boolean;
+  rowKey: string;
+}
 
 interface RankedStudentEntry {
   studentId: string;
@@ -92,7 +109,8 @@ function buildPageButtons(current: number, total: number): Array<number | 'ellip
 }
 
 export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultMode = 'batch' }) => {
-  const { students, submissions, classes, currentUser, isLoading } = useApp();
+  const { students, submissions, classes, currentUser, isLoading, theme } = useApp();
+  const isLight = theme === 'light';
 
   const [leaderboardMode, setLeaderboardMode] = useState<'batch' | 'overall'>(defaultMode);
 
@@ -143,6 +161,9 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
   const [sortBy, setSortBy] = useState<SortField>('rank');
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [activePopover, setActivePopover] = useState<ActivePopoverState | null>(null);
+  const popoverCardRef = useRef<HTMLDivElement | null>(null);
+  const hidePopoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (defaultClassId && !selectedClassId) {
@@ -248,8 +269,8 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
         return { ...s, avgWpm, avgAccuracy };
       });
 
-    const maxAvgWpm = Math.max(60, ...rawRows.map((r) => r.avgWpm));
-    const maxTests = Math.max(5, ...rawRows.map((r) => r.testsTaken));
+    const maxAvgWpm = Math.max(1, ...rawRows.map((r) => r.avgWpm));
+    const maxTests = Math.max(1, ...rawRows.map((r) => r.testsTaken));
 
     const scored = rawRows.map((r) => {
       if (r.testsTaken === 0) {
@@ -289,6 +310,57 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
       rank: idx + 1,
     }));
   }, [classes, dateFilteredSubmissions, leaderboardMode, selectedClassId, students]);
+
+  // Top performers & per-metric rank maps for relative comparison popovers
+  const comparisonBenchmarks = useMemo(() => {
+    const empty = {
+      topSpeed: null as RankedStudentEntry | null,
+      topAccuracy: null as RankedStudentEntry | null,
+      topTests: null as RankedStudentEntry | null,
+      topOverall: null as RankedStudentEntry | null,
+      speedRanks: new Map<string, number>(),
+      accuracyRanks: new Map<string, number>(),
+      testsRanks: new Map<string, number>(),
+      maxAvgWpm: 0,
+      maxAvgAccuracy: 0,
+      maxTests: 0,
+      maxTotalPts: 0,
+    };
+    if (rankedPool.length === 0) return empty;
+
+    const bySpeed = [...rankedPool].sort(
+      (a, b) => b.avgWpm - a.avgWpm || b.bestWpm - a.bestWpm || a.rank - b.rank
+    );
+    const byAccuracy = [...rankedPool].sort(
+      (a, b) => b.avgAccuracy - a.avgAccuracy || b.testsTaken - a.testsTaken || a.rank - b.rank
+    );
+    const byTests = [...rankedPool].sort(
+      (a, b) => b.testsTaken - a.testsTaken || b.avgWpm - a.avgWpm || a.rank - b.rank
+    );
+    const topOverall = rankedPool[0];
+
+    const speedRanks = new Map<string, number>();
+    const accuracyRanks = new Map<string, number>();
+    const testsRanks = new Map<string, number>();
+
+    bySpeed.forEach((entry, idx) => speedRanks.set(entry.studentId, idx + 1));
+    byAccuracy.forEach((entry, idx) => accuracyRanks.set(entry.studentId, idx + 1));
+    byTests.forEach((entry, idx) => testsRanks.set(entry.studentId, idx + 1));
+
+    return {
+      topSpeed: bySpeed[0],
+      topAccuracy: byAccuracy[0],
+      topTests: byTests[0],
+      topOverall,
+      speedRanks,
+      accuracyRanks,
+      testsRanks,
+      maxAvgWpm: bySpeed[0].avgWpm,
+      maxAvgAccuracy: byAccuracy[0].avgAccuracy,
+      maxTests: byTests[0].testsTaken,
+      maxTotalPts: topOverall.totalPts,
+    };
+  }, [rankedPool]);
 
   // Identify current user entry in the active leaderboard pool
   const currentStudentEntry = useMemo(() => {
@@ -395,6 +467,552 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
       <span className="inline-flex items-center justify-center w-6 h-6 font-mono text-xs font-medium text-[#64748B] tabular-nums">
         {rank}
       </span>
+    );
+  };
+
+  const clearHidePopoverTimer = useCallback(() => {
+    if (hidePopoverTimerRef.current) {
+      clearTimeout(hidePopoverTimerRef.current);
+      hidePopoverTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleHidePopover = useCallback(() => {
+    clearHidePopoverTimer();
+    hidePopoverTimerRef.current = setTimeout(() => {
+      setActivePopover((prev) => (prev && !prev.pinned ? null : prev));
+    }, 120);
+  }, [clearHidePopoverTimer]);
+
+  const openMetricPopover = useCallback(
+    (
+      e: React.MouseEvent<HTMLElement>,
+      student: RankedStudentEntry,
+      metric: MetricKey,
+      rowKey: string,
+      pin: boolean
+    ) => {
+      clearHidePopoverTimer();
+      const rect = e.currentTarget.getBoundingClientRect();
+      const anchorRect = {
+        top: rect.top,
+        left: rect.left,
+        bottom: rect.bottom,
+        width: rect.width,
+        height: rect.height,
+      };
+
+      setActivePopover((prev) => {
+        if (pin && prev?.pinned && prev.rowKey === rowKey && prev.metric === metric) {
+          return null;
+        }
+        if (!pin && prev?.pinned && (prev.rowKey !== rowKey || prev.metric !== metric)) {
+          return prev;
+        }
+        return {
+          student,
+          metric,
+          anchorRect,
+          pinned: pin || Boolean(prev?.pinned && prev.rowKey === rowKey && prev.metric === metric),
+          rowKey,
+        };
+      });
+    },
+    [clearHidePopoverTimer]
+  );
+
+  // Dismiss comparison popover on scroll, resize, Escape, or outside click
+  useEffect(() => {
+    if (!activePopover) return;
+
+    const handleKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setActivePopover(null);
+    };
+    const handleScrollOrResize = () => {
+      setActivePopover(null);
+    };
+    const handlePointerDown = (ev: MouseEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (popoverCardRef.current?.contains(target)) return;
+      if (target?.closest('[data-lb-metric-cell="true"]')) return;
+      setActivePopover(null);
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleScrollOrResize, { passive: true, capture: true });
+    window.addEventListener('resize', handleScrollOrResize);
+    document.addEventListener('mousedown', handlePointerDown);
+
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleScrollOrResize, true);
+      window.removeEventListener('resize', handleScrollOrResize);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [activePopover]);
+
+  useEffect(() => {
+    return () => clearHidePopoverTimer();
+  }, [clearHidePopoverTimer]);
+
+  const isCellActive = (rowKey: string, metric: MetricKey) =>
+    activePopover?.rowKey === rowKey && activePopover?.metric === metric;
+
+  const renderMetricCell = (
+    student: RankedStudentEntry,
+    metric: MetricKey,
+    rowKey: string,
+    displayValue: string,
+    accentHex: string
+  ) => {
+    const active = isCellActive(rowKey, metric);
+    return (
+      <td
+        data-lb-metric-cell="true"
+        onMouseEnter={(e) => openMetricPopover(e, student, metric, rowKey, false)}
+        onMouseLeave={scheduleHidePopover}
+        onClick={(e) => openMetricPopover(e, student, metric, rowKey, true)}
+        className={`py-3.5 px-4 text-center font-mono tabular-nums cursor-pointer select-none transition-colors relative ${
+          active
+            ? isLight
+              ? 'bg-[#EEF2FF] text-[#1E3A8A]'
+              : 'bg-[#1B263B] text-[#F0F3F4]'
+            : metric === 'total'
+            ? 'font-bold text-[#2563EB]'
+            : 'text-[#475569]'
+        }`}
+        style={
+          active
+            ? {
+                boxShadow: `inset 0 0 0 1.5px ${accentHex}`,
+              }
+            : undefined
+        }
+      >
+        <span
+          className={`underline underline-offset-4 ${
+            active
+              ? 'font-semibold decoration-solid'
+              : metric === 'total'
+              ? 'decoration-dotted decoration-[#93C5FD]'
+              : 'decoration-dotted decoration-[#CBD5E1]'
+          }`}
+          style={active ? { color: isLight ? '#1D4ED8' : accentHex } : undefined}
+        >
+          {displayValue}
+        </span>
+      </td>
+    );
+  };
+
+  const renderComparisonPopover = () => {
+    if (!activePopover || typeof document === 'undefined') return null;
+
+    const { student, metric, anchorRect } = activePopover;
+    const isSelf = Boolean(
+      currentUser &&
+        (currentUser.id === student.studentId ||
+          ((currentUser as any).rollNo && (currentUser as any).rollNo === student.rollNo))
+    );
+    const shortLabel = isSelf ? 'You' : student.name.split(/\s+/)[0] || 'Student';
+    const totalStudents = Math.max(1, rankedPool.length);
+
+    let title = 'Speed';
+    let maxPts = 40;
+    let score = student.speedPts;
+    let studentRaw = student.avgWpm;
+    let topRaw = comparisonBenchmarks.maxAvgWpm;
+    let topHolder = comparisonBenchmarks.topSpeed;
+    let metricRank = comparisonBenchmarks.speedRanks.get(student.studentId) || student.rank;
+    let studentValueLabel = `${student.avgWpm} WPM`;
+    let topValueLabel = `${comparisonBenchmarks.maxAvgWpm} WPM`;
+    let topBarLabel = "Top Performer's Speed";
+    let accent = '#6366F1';
+    let badgeBg = isLight ? 'bg-[#EEF2FF] text-[#4338CA] border-[#C7D2FE]' : 'bg-[#312E81]/60 text-[#C7D2FE] border-[#6366F1]/50';
+    let iconBg = isLight ? 'bg-[#EEF2FF] text-[#4F46E5]' : 'bg-[#312E81]/70 text-[#A5B4FC]';
+    let ringColor = '#6366F1';
+    let IconComp = Zap;
+    let formulaText = '';
+
+    const rawRatioPct =
+      topRaw > 0 ? Math.min(100, (studentRaw / topRaw) * 100) : 0;
+
+    if (metric === 'speed') {
+      const denom = Math.max(1, comparisonBenchmarks.maxAvgWpm);
+      formulaText = `${student.avgWpm} / ${denom} × 40 = ${student.speedPts.toFixed(2)} → ${rawRatioPct.toFixed(2)}%`;
+    } else if (metric === 'accuracy') {
+      title = 'Accuracy';
+      maxPts = 30;
+      score = student.accuracyPts;
+      studentRaw = student.avgAccuracy;
+      topRaw = comparisonBenchmarks.maxAvgAccuracy;
+      topHolder = comparisonBenchmarks.topAccuracy;
+      metricRank = comparisonBenchmarks.accuracyRanks.get(student.studentId) || student.rank;
+      studentValueLabel = `${student.avgAccuracy}%`;
+      topValueLabel = `${comparisonBenchmarks.maxAvgAccuracy}%`;
+      topBarLabel = "Top Performer's Accuracy";
+      accent = '#39C0FA';
+      ringColor = '#39C0FA';
+      badgeBg = isLight ? 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]' : 'bg-[#0C4A6E]/60 text-[#BAE6FD] border-[#39C0FA]/50';
+      iconBg = isLight ? 'bg-[#E0F2FE] text-[#0284C7]' : 'bg-[#0C4A6E]/70 text-[#7DD3FC]';
+      IconComp = CheckCircle2;
+      const accPct = topRaw > 0 ? Math.min(100, (studentRaw / topRaw) * 100) : 0;
+      formulaText = `${student.avgAccuracy} / 100 × 30 = ${student.accuracyPts.toFixed(2)} → ${accPct.toFixed(2)}%`;
+    } else if (metric === 'tests') {
+      title = 'Tests';
+      maxPts = 30;
+      score = student.testsPts;
+      studentRaw = student.testsTaken;
+      topRaw = comparisonBenchmarks.maxTests;
+      topHolder = comparisonBenchmarks.topTests;
+      metricRank = comparisonBenchmarks.testsRanks.get(student.studentId) || student.rank;
+      studentValueLabel = `${student.testsTaken}`;
+      topValueLabel = `${comparisonBenchmarks.maxTests}`;
+      topBarLabel = "Top Performer's Tests";
+      accent = '#3EB75E';
+      ringColor = '#3EB75E';
+      badgeBg = isLight ? 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]' : 'bg-[#14532D]/60 text-[#BBF7D0] border-[#3EB75E]/50';
+      iconBg = isLight ? 'bg-[#DCFCE7] text-[#16A34A]' : 'bg-[#14532D]/70 text-[#86EFAC]';
+      IconComp = Layers;
+      const denom = Math.max(1, comparisonBenchmarks.maxTests);
+      const tPct = topRaw > 0 ? Math.min(100, (studentRaw / topRaw) * 100) : 0;
+      formulaText = `${student.testsTaken} / ${denom} × 30 = ${student.testsPts.toFixed(2)} → ${tPct.toFixed(2)}%`;
+    } else {
+      title = 'Overall Score';
+      maxPts = 100;
+      score = student.totalPts;
+      studentRaw = student.totalPts;
+      topRaw = comparisonBenchmarks.maxTotalPts;
+      topHolder = comparisonBenchmarks.topOverall;
+      metricRank = student.rank;
+      studentValueLabel = `${student.totalPts.toFixed(2)}`;
+      topValueLabel = `${comparisonBenchmarks.maxTotalPts.toFixed(2)}`;
+      topBarLabel = "Top Performer's Score";
+      accent = '#39C0FA';
+      ringColor = '#39C0FA';
+      badgeBg = isLight ? 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]' : 'bg-[#03519B]/60 text-[#BAE6FD] border-[#39C0FA]/50';
+      iconBg = isLight ? 'bg-[#DBEAFE] text-[#2563EB]' : 'bg-[#03519B]/70 text-[#7DD3FC]';
+      IconComp = Trophy;
+      const totPct = topRaw > 0 ? Math.min(100, (studentRaw / topRaw) * 100) : 0;
+      formulaText = `${student.speedPts.toFixed(1)} + ${student.accuracyPts.toFixed(1)} + ${student.testsPts.toFixed(1)} = ${student.totalPts.toFixed(2)} → ${totPct.toFixed(2)}%`;
+    }
+
+    const pctOfTop = topRaw > 0 ? Math.min(100, (studentRaw / topRaw) * 100) : 0;
+    const isTopSelf = topHolder?.studentId === student.studentId && topRaw > 0;
+    const gapRaw = Math.max(0, Number((topRaw - studentRaw).toFixed(metric === 'total' ? 2 : 0)));
+
+    // SVG Circular Progress Ring geometry
+    const ringSize = 84;
+    const strokeWidth = 8;
+    const radius = (ringSize - strokeWidth) / 2;
+    const circumference = 2 * Math.PI * radius;
+    const dashOffset = circumference * (1 - pctOfTop / 100);
+
+    // Viewport-aware positioning (centered above cell, flips below if near top)
+    const popoverWidth = Math.min(352, window.innerWidth - 24);
+    const estimatedHeight = 290;
+    const cellCenterX = anchorRect.left + anchorRect.width / 2;
+    const placeBelow = anchorRect.top < estimatedHeight + 16;
+    const rawLeft = cellCenterX - popoverWidth / 2;
+    const left = Math.max(12, Math.min(window.innerWidth - popoverWidth - 12, rawLeft));
+    const arrowLeft = Math.max(20, Math.min(popoverWidth - 20, cellCenterX - left));
+
+    const style: React.CSSProperties = placeBelow
+      ? {
+          position: 'fixed',
+          top: anchorRect.bottom + 10,
+          left,
+          width: popoverWidth,
+          zIndex: 90,
+        }
+      : {
+          position: 'fixed',
+          bottom: window.innerHeight - anchorRect.top + 10,
+          left,
+          width: popoverWidth,
+          zIndex: 90,
+        };
+
+    const topNameDisplay = topHolder ? topHolder.name : '—';
+
+    return createPortal(
+      <div
+        ref={popoverCardRef}
+        role="dialog"
+        aria-label={`${title} comparison for ${student.name}`}
+        onMouseEnter={clearHidePopoverTimer}
+        onMouseLeave={scheduleHidePopover}
+        style={{
+          ...style,
+          borderColor: isLight ? `${accent}88` : `${accent}AA`,
+        }}
+        className={`rounded-2xl border overflow-visible animate-in fade-in duration-150 ${
+          isLight
+            ? 'bg-white text-[#0F172A] shadow-[0_20px_50px_rgba(15,23,42,0.18)]'
+            : 'bg-[#171E2E] text-[#F0F3F4] shadow-[0_20px_50px_rgba(0,0,0,0.72)]'
+        }`}
+      >
+        <div className="rounded-2xl overflow-hidden">
+          {/* Header */}
+          <div className="px-4 pt-3.5 pb-2.5 flex items-start justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${iconBg}`}>
+                <IconComp className="w-4 h-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="text-sm font-bold leading-tight flex items-center gap-1.5">
+                  <span>{title}</span>
+                  <span
+                    className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded-md tabular-nums ${
+                      isLight ? 'bg-[#F1F5F9] text-[#334155]' : 'bg-[#252F45] text-[#CBD5E1]'
+                    }`}
+                  >
+                    #{metricRank} / {totalStudents}
+                  </span>
+                </div>
+                <div
+                  className={`text-[11px] font-medium uppercase tracking-wide truncate mt-0.5 ${
+                    isLight ? 'text-[#64748B]' : 'text-[#94A3B8]'
+                  }`}
+                >
+                  {student.name}
+                  {student.rank !== metricRank ? ` · Overall #${student.rank}` : ''}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              <span
+                className={`px-2.5 py-1 rounded-full border text-xs font-mono font-bold tabular-nums whitespace-nowrap ${badgeBg}`}
+              >
+                {score.toFixed(2)} <span className="opacity-70 font-normal">/ {maxPts}</span>
+              </span>
+              {activePopover.pinned && (
+                <button
+                  type="button"
+                  onClick={() => setActivePopover(null)}
+                  aria-label="Close comparison card"
+                  className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                    isLight ? 'text-[#64748B] hover:bg-[#F1F5F9]' : 'text-[#94A3B8] hover:bg-[#252F45]'
+                  }`}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Date Range */}
+          <div
+            className={`px-4 pb-2.5 flex items-center justify-center gap-1.5 text-[11px] font-medium ${
+              isLight ? 'text-[#64748B]' : 'text-[#94A3B8]'
+            }`}
+          >
+            <Calendar className="w-3 h-3 opacity-80" />
+            <span className="font-mono tabular-nums">
+              {formatDisplayDate(fromDate)} to {formatDisplayDate(toDate)}
+            </span>
+          </div>
+
+          {/* Comparison Inner Panel */}
+          <div className="px-3.5 pb-3">
+            <div
+              className={`rounded-xl border p-3.5 flex items-center gap-4 ${
+                isLight
+                  ? 'bg-[#F8FAFC] border-[#E2E8F0]'
+                  : 'bg-[#0F1523] border-[#263047]'
+              }`}
+            >
+              {/* Circular Donut Ring */}
+              <div className="relative shrink-0" style={{ width: ringSize, height: ringSize }}>
+                <svg width={ringSize} height={ringSize} className="-rotate-90">
+                  <circle
+                    cx={ringSize / 2}
+                    cy={ringSize / 2}
+                    r={radius}
+                    fill="none"
+                    stroke={isLight ? '#E2E8F0' : '#252F45'}
+                    strokeWidth={strokeWidth}
+                  />
+                  <circle
+                    cx={ringSize / 2}
+                    cy={ringSize / 2}
+                    r={radius}
+                    fill="none"
+                    stroke={ringColor}
+                    strokeWidth={strokeWidth}
+                    strokeLinecap="round"
+                    strokeDasharray={circumference}
+                    strokeDashoffset={dashOffset}
+                    className="transition-[stroke-dashoffset] duration-300 ease-out"
+                  />
+                </svg>
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span
+                    className={`text-[13px] font-bold font-mono tabular-nums leading-none ${
+                      isLight ? 'text-[#0F172A]' : 'text-[#F0F3F4]'
+                    }`}
+                  >
+                    {pctOfTop.toFixed(1)}%
+                  </span>
+                  <span
+                    className={`text-[8px] font-semibold uppercase tracking-wider mt-1 leading-none ${
+                      isLight ? 'text-[#64748B]' : 'text-[#94A3B8]'
+                    }`}
+                  >
+                    OF TOP
+                  </span>
+                </div>
+              </div>
+
+              {/* Horizontal Comparison Bars */}
+              <div className="flex-1 min-w-0 space-y-3">
+                <div>
+                  <div className="flex items-baseline justify-between gap-2 text-xs mb-1">
+                    <span
+                      className={`font-medium truncate ${
+                        isLight ? 'text-[#334155]' : 'text-[#E2E8F0]'
+                      }`}
+                    >
+                      {shortLabel}
+                    </span>
+                    <span
+                      className={`font-mono font-bold tabular-nums shrink-0 ${
+                        isLight ? 'text-[#0F172A]' : 'text-white'
+                      }`}
+                    >
+                      {studentValueLabel}
+                    </span>
+                  </div>
+                  <div
+                    className={`w-full h-2 rounded-full overflow-hidden ${
+                      isLight ? 'bg-[#E2E8F0]' : 'bg-[#252F45]'
+                    }`}
+                  >
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.max(studentRaw > 0 ? 4 : 0, pctOfTop)}%`,
+                        backgroundColor: ringColor,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-baseline justify-between gap-2 text-xs mb-1">
+                    <span
+                      className={`font-medium leading-tight ${
+                        isLight ? 'text-[#475569]' : 'text-[#CBD5E1]'
+                      }`}
+                    >
+                      {topBarLabel}
+                    </span>
+                    <span
+                      className={`font-mono font-bold tabular-nums shrink-0 ${
+                        isLight ? 'text-[#0F172A]' : 'text-white'
+                      }`}
+                    >
+                      {topValueLabel}
+                    </span>
+                  </div>
+                  <div
+                    className={`w-full h-2 rounded-full overflow-hidden ${
+                      isLight ? 'bg-[#E2E8F0]' : 'bg-[#252F45]'
+                    }`}
+                  >
+                    <div
+                      className="h-full rounded-full bg-[#F47025]"
+                      style={{ width: topRaw > 0 ? '100%' : '0%' }}
+                    />
+                  </div>
+                </div>
+
+                <div
+                  className={`text-[10px] leading-snug truncate ${
+                    isLight ? 'text-[#64748B]' : 'text-[#94A3B8]'
+                  }`}
+                  title={topNameDisplay}
+                >
+                  {isTopSelf ? (
+                    <span className="text-[#3EB75E] font-semibold">
+                      #1 top performer in {title.toLowerCase()}
+                    </span>
+                  ) : topHolder ? (
+                    <>
+                      <span>Top: {topNameDisplay}</span>
+                      {gapRaw > 0 && (
+                        <span className="text-[#F47025] font-mono tabular-nums">
+                          {' '}
+                          (−{gapRaw}
+                          {metric === 'speed'
+                            ? ' WPM'
+                            : metric === 'accuracy'
+                            ? '%'
+                            : metric === 'tests'
+                            ? ''
+                            : ' pts'}
+                          )
+                        </span>
+                      )}
+                    </>
+                  ) : (
+                    <span>No benchmark data yet</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Formula Footer */}
+          <div
+            className={`px-4 py-2.5 border-t flex items-center justify-between gap-2 text-[11px] ${
+              isLight
+                ? 'bg-[#F8FAFC] border-[#E2E8F0]'
+                : 'bg-[#121826] border-[#263047]'
+            }`}
+          >
+            <span
+              className={`text-[10px] font-semibold uppercase tracking-wider shrink-0 ${
+                isLight ? 'text-[#64748B]' : 'text-[#808080]'
+              }`}
+            >
+              FORMULA
+            </span>
+            <span
+              className={`font-mono tabular-nums truncate ${
+                isLight ? 'text-[#334155]' : 'text-[#93C5FD]'
+              }`}
+              title={formulaText}
+            >
+              {formulaText}
+            </span>
+          </div>
+        </div>
+
+        {/* Caret Arrow pointing straight at the active cell */}
+        <span
+          aria-hidden="true"
+          className="absolute w-3 h-3 rotate-45 pointer-events-none"
+          style={{
+            left: arrowLeft - 6,
+            ...(placeBelow
+              ? {
+                  top: -6,
+                  backgroundColor: isLight ? '#FFFFFF' : '#171E2E',
+                  borderLeft: `1px solid ${isLight ? `${accent}88` : `${accent}AA`}`,
+                  borderTop: `1px solid ${isLight ? `${accent}88` : `${accent}AA`}`,
+                }
+              : {
+                  bottom: -6,
+                  backgroundColor: isLight ? '#F8FAFC' : '#121826',
+                  borderRight: `1px solid ${isLight ? `${accent}88` : `${accent}AA`}`,
+                  borderBottom: `1px solid ${isLight ? `${accent}88` : `${accent}AA`}`,
+                }),
+          }}
+        />
+      </div>,
+      document.body
     );
   };
 
@@ -776,33 +1394,34 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                       )}
                     </div>
                   </td>
-                  <td
-                    className="py-3.5 px-4 text-center font-mono tabular-nums text-[#475569]"
-                    title={`${currentStudentEntry.avgWpm} Avg WPM (${currentStudentEntry.bestWpm} Best WPM)`}
-                  >
-                    <span className="underline decoration-dotted decoration-[#CBD5E1] underline-offset-4 cursor-help">
-                      {currentStudentEntry.speedPts.toFixed(2)}
-                    </span>
-                  </td>
-                  <td
-                    className="py-3.5 px-4 text-center font-mono tabular-nums text-[#475569]"
-                    title={`${currentStudentEntry.avgAccuracy}% Avg Accuracy`}
-                  >
-                    <span className="underline decoration-dotted decoration-[#CBD5E1] underline-offset-4 cursor-help">
-                      {currentStudentEntry.accuracyPts.toFixed(2)}
-                    </span>
-                  </td>
-                  <td
-                    className="py-3.5 px-4 text-center font-mono tabular-nums text-[#475569]"
-                    title={`${currentStudentEntry.testsTaken} Completed Tests`}
-                  >
-                    <span className="underline decoration-dotted decoration-[#CBD5E1] underline-offset-4 cursor-help">
-                      {currentStudentEntry.testsPts.toFixed(2)}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-center font-mono font-bold text-[#2563EB] tabular-nums">
-                    {currentStudentEntry.totalPts.toFixed(2)}
-                  </td>
+                  {renderMetricCell(
+                    currentStudentEntry,
+                    'speed',
+                    'pinned',
+                    currentStudentEntry.speedPts.toFixed(2),
+                    '#6366F1'
+                  )}
+                  {renderMetricCell(
+                    currentStudentEntry,
+                    'accuracy',
+                    'pinned',
+                    currentStudentEntry.accuracyPts.toFixed(2),
+                    '#39C0FA'
+                  )}
+                  {renderMetricCell(
+                    currentStudentEntry,
+                    'tests',
+                    'pinned',
+                    currentStudentEntry.testsPts.toFixed(2),
+                    '#3EB75E'
+                  )}
+                  {renderMetricCell(
+                    currentStudentEntry,
+                    'total',
+                    'pinned',
+                    currentStudentEntry.totalPts.toFixed(2),
+                    '#39C0FA'
+                  )}
                 </tr>
               )}
 
@@ -852,33 +1471,34 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
                         )}
                       </div>
                     </td>
-                    <td
-                      className="py-3.5 px-4 text-center font-mono tabular-nums text-[#475569]"
-                      title={`${student.avgWpm} Avg WPM (${student.bestWpm} Best WPM)`}
-                    >
-                      <span className="underline decoration-dotted decoration-[#CBD5E1] underline-offset-4 cursor-help">
-                        {student.speedPts.toFixed(2)}
-                      </span>
-                    </td>
-                    <td
-                      className="py-3.5 px-4 text-center font-mono tabular-nums text-[#475569]"
-                      title={`${student.avgAccuracy}% Avg Accuracy`}
-                    >
-                      <span className="underline decoration-dotted decoration-[#CBD5E1] underline-offset-4 cursor-help">
-                        {student.accuracyPts.toFixed(2)}
-                      </span>
-                    </td>
-                    <td
-                      className="py-3.5 px-4 text-center font-mono tabular-nums text-[#475569]"
-                      title={`${student.testsTaken} Completed Tests`}
-                    >
-                      <span className="underline decoration-dotted decoration-[#CBD5E1] underline-offset-4 cursor-help">
-                        {student.testsPts.toFixed(2)}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 text-center font-mono font-bold text-[#2563EB] tabular-nums">
-                      {student.totalPts.toFixed(2)}
-                    </td>
+                    {renderMetricCell(
+                      student,
+                      'speed',
+                      student.studentId,
+                      student.speedPts.toFixed(2),
+                      '#6366F1'
+                    )}
+                    {renderMetricCell(
+                      student,
+                      'accuracy',
+                      student.studentId,
+                      student.accuracyPts.toFixed(2),
+                      '#39C0FA'
+                    )}
+                    {renderMetricCell(
+                      student,
+                      'tests',
+                      student.studentId,
+                      student.testsPts.toFixed(2),
+                      '#3EB75E'
+                    )}
+                    {renderMetricCell(
+                      student,
+                      'total',
+                      student.studentId,
+                      student.totalPts.toFixed(2),
+                      '#39C0FA'
+                    )}
                   </tr>
                 );
               })}
@@ -972,6 +1592,9 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({ defaultM
           </div>
         </div>
       </div>
+
+      {/* Relative Performance Comparison Popover */}
+      {renderComparisonPopover()}
     </div>
   );
 };

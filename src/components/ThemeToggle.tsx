@@ -22,46 +22,51 @@ export const ThemeToggle: React.FC = () => {
 
   return (
     <>
-      {/* Vertical right-edge theme pill matching reference light & dark toggle */}
+      {/* Vertical floating pill theme toggle with oversized knob matching reference */}
       <button
         type="button"
         onClick={toggleTheme}
         aria-label={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
         title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
-        className={`fixed right-0 top-1/2 -translate-y-1/2 z-50 w-12 sm:w-13 h-32 sm:h-36 px-1.5 py-3 rounded-l-2xl border-y border-l border-r-0 flex flex-col items-center justify-between transition-all duration-200 cursor-pointer select-none group ${
+        className={`fixed right-3 sm:right-4 top-1/2 -translate-y-1/2 z-50 w-[40px] h-[116px] rounded-full ring-[3px] flex flex-col items-center justify-between transition-colors duration-200 cursor-pointer select-none group overflow-visible focus-visible:outline-none focus-visible:ring-[#39C0FA] ${
           isLight
-            ? 'bg-white border-[#DCE6F2] text-[#475569] shadow-[-4px_6px_20px_rgba(15,23,42,0.12)] hover:bg-[#F8FAFC]'
-            : 'bg-[#1C242F] border-[#282F3A] text-[#BABABA] shadow-[-4px_6px_20px_rgba(0,0,0,0.55)] hover:bg-[#22272E]'
+            ? 'bg-[#E6ECF5] ring-[#CBD5E1] shadow-[0_8px_24px_rgba(15,23,42,0.12)]'
+            : 'bg-[#2C333F] ring-[#3B4250] shadow-[0_10px_28px_rgba(0,0,0,0.5)]'
         }`}
       >
-        {isLight ? (
-          <>
-            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-[#FFE8E8] flex items-center justify-center text-[#FF5B5C] shrink-0 shadow-sm transition-transform duration-200 group-hover:scale-105">
-              <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-[#FF5B5C]" />
-            </span>
-            <span
-              className="text-xs sm:text-[13px] font-semibold text-[#475569] tracking-wide select-none py-1 leading-none"
-              style={{ writingMode: 'vertical-rl' }}
-            >
-              Dark
-            </span>
-          </>
-        ) : (
-          <>
-            <span
-              className="text-xs sm:text-[13px] font-semibold text-[#CBD5E1] tracking-wide select-none py-1 leading-none"
-              style={{ writingMode: 'vertical-rl' }}
-            >
-              Light
-            </span>
-            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white flex items-center justify-center text-[#FF5B5C] shrink-0 shadow-md transition-transform duration-200 group-hover:scale-105">
-              <Moon className="w-4 h-4 sm:w-5 sm:h-5 fill-[#FF5B5C] text-[#FF5B5C]" />
-            </span>
-          </>
-        )}
+        {/* Vertical mode label sitting in the open half of the track */}
+        <span
+          className={`pointer-events-none select-none text-[13px] font-medium tracking-[0.04em] leading-none transition-opacity duration-200 ${
+            isLight
+              ? 'mt-auto mb-3.5 text-[#475569]'
+              : 'mt-3.5 mb-auto text-[#CBD5E1]'
+          }`}
+          style={{ writingMode: 'vertical-rl' }}
+        >
+          {isLight ? 'Dark' : 'Light'}
+        </span>
+
+        {/* Oversized protruding circular knob that glides smoothly between top and bottom */}
+        <span
+          className={`absolute left-1/2 -top-[6px] w-[52px] h-[52px] rounded-full bg-white flex items-center justify-center shadow-[0_6px_18px_rgba(0,0,0,0.32)] transition-transform duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] -translate-x-1/2 group-hover:scale-105 ${
+            isLight ? 'translate-y-0' : 'translate-y-[76px]'
+          }`}
+        >
+          <span
+            className={`w-[38px] h-[38px] rounded-full flex items-center justify-center transition-colors duration-200 ${
+              isLight ? 'bg-[#FFF0E0]' : 'bg-[#FFD4D4]'
+            }`}
+          >
+            {isLight ? (
+              <Sun className="w-[21px] h-[21px] text-[#F47025] fill-[#F47025]/25" strokeWidth={2.2} />
+            ) : (
+              <Moon className="w-[20px] h-[20px] text-[#FF5B5C] fill-[#FF5B5C]" strokeWidth={1.8} />
+            )}
+          </span>
+        </span>
       </button>
 
-      {/* Scroll-to-top button matching reference bottom-right circular indicator */}
+      {/* Scroll-to-top button matching bottom-right circular indicator */}
       {showScrollTop && (
         <button
           type="button"
